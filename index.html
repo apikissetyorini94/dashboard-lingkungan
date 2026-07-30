@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <style>
   :root{
     --pine:#173A2E; --pine-dark:#0F291F; --amber:#C98A2B; --rust:#B5482E;
@@ -61,6 +62,13 @@
   .hero .hstat .n{ font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:500; }
   .hero .hstat .l{ font-size:10.5px; color:#B9D4C6; margin-top:2px; }
   .kpi-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:20px; }
+  .policy-card{ display:flex; align-items:center; gap:14px; text-decoration:none; background:#fff; border:1px solid var(--line); border-left:3px solid var(--amber); border-radius:12px; padding:14px 18px; margin-bottom:20px; transition:box-shadow .15s,transform .15s; }
+  .policy-card:hover{ box-shadow:0 4px 14px rgba(0,0,0,.07); transform:translateY(-1px); }
+  .policy-ic{ width:42px; height:42px; border-radius:11px; background:#F6EBD8; color:var(--amber); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .policy-txt{ flex:1; min-width:0; }
+  .policy-title{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:14.5px; color:var(--ink); }
+  .policy-sub{ font-size:12px; color:var(--muted); margin-top:2px; }
+  .policy-arrow{ color:var(--muted); flex-shrink:0; }
   .kpi-card{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px; }
   .kpi-icon{ width:32px; height:32px; border-radius:9px; display:flex; align-items:center; justify-content:center; }
   .kpi-value{ font-family:'IBM Plex Mono',monospace; font-size:24px; font-weight:500; }
@@ -87,6 +95,8 @@
   .section-head p{ margin:0; color:var(--muted); font-size:13px; }
   .note{ display:flex; align-items:flex-start; gap:10px; background:#FBF3E1; border:1px solid #EAD6A8; color:#8A6A1F; padding:11px 15px; border-radius:10px; font-size:12.5px; line-height:1.6; margin-bottom:16px; }
   .note.ok{ background:#E9F3EC; border-color:#BFE0CB; color:#2C6E63; }
+  .src-note{ display:inline-flex; align-items:center; gap:6px; margin-top:10px; font-size:11.5px; color:#A6A28C; }
+  .src-note.ok{ color:#2C6E63; }
   .note code{ background:#F3E6C8; padding:1px 5px; border-radius:4px; font-family:'IBM Plex Mono',monospace; }
   .note.ok code{ background:#D5EADD; }
   .pill{ display:inline-block; padding:2px 9px; border-radius:20px; font-size:11px; font-weight:600; }
@@ -155,35 +165,45 @@ const DATA = {"energy": {"summary": {"total2025": 3184221, "total2026": 804304, 
 
 const NAV = [
   { id:"beranda", label:"Dashboard", icon:"home" },
-  { id:"energi", label:"Efisiensi Energi", icon:"zap", children:[
-    { id:"energi", label:"Pemakaian Energi", icon:"trend" },
-    { id:"program", label:"Program Penghematan", icon:"bulb" },
-  ]},
-  { id:"air", label:"Efisiensi Air", icon:"drop", children:[
-    { id:"air", label:"Penggunaan Air", icon:"trend" },
-    { id:"gardu", label:"Air per Gardu", icon:"grid" },
-  ]},
-  { id:"sampah", label:"Pengelolaan Sampah", icon:"recycle" },
-  { id:"sertifikasi", label:"Sertifikasi", icon:"award" },
-  { id:"dokumen", label:"Dokumen Lingkungan", icon:"file" },
-  { id:"laporan", label:"Laporan Rutin Lingkungan", icon:"clipboard", children:[
+  { id:"laporan", label:"Laporan Rutin", icon:"clipboard", children:[
     { id:"lap_genset", label:"Genset & Kendaraan", icon:"engine" },
     { id:"lap_air", label:"Penggunaan Air Bersih", icon:"drop" },
     { id:"lap_sampah", label:"Sampah Organik & Anorganik", icon:"recycle" },
     { id:"lap_sf6", label:"Penggunaan Gas SF6", icon:"wind" },
     { id:"lap_b3", label:"Inventarisasi B3", icon:"flask" },
   ]},
+  { id:"dokumen", label:"Dokumen Lingkungan", icon:"file" },
+  { id:"medan", label:"Pengukuran Medan Magnet & Listrik", icon:"wave" },
+  { id:"energi", label:"Efisiensi Energi", icon:"zap", children:[
+    { id:"energi", label:"Pemakaian Energi", icon:"trend" },
+    { id:"program", label:"Program Penghematan", icon:"bulb" },
+  ]},
+  { id:"air", label:"Pengurangan Pencemaran Air", icon:"drop", children:[
+    { id:"air", label:"Penggunaan Air", icon:"trend" },
+    { id:"gardu", label:"Air per Gardu", icon:"grid" },
+  ]},
+  { id:"sampah", label:"Pengelolaan Sampah", icon:"recycle" },
+  { id:"limbahb3", label:"Pengelolaan Limbah B3", icon:"trash" },
+  { id:"b3", label:"Pengelolaan B3", icon:"flask", children:[
+    { id:"b3_daftar", label:"Daftar B3 UPT Palembang", icon:"clipboard" },
+    { id:"b3_msds", label:"Dokumentasi MSDS & Simbol", icon:"file" },
+  ]},
+  { id:"sertifikasi", label:"SK Tim dan Sertifikasi", icon:"award" },
 ];
 // flat lookup of every reachable view id -> label/icon (for title bar)
 const TAB_INFO = {
   beranda:{label:"Dashboard",icon:"home"},
   energi:{label:"Efisiensi Energi",icon:"zap"},
   program:{label:"Program Penghematan",icon:"bulb"},
-  air:{label:"Efisiensi Air",icon:"drop"},
+  air:{label:"Pengurangan Pencemaran Air",icon:"drop"},
   gardu:{label:"Air per Gardu",icon:"grid"},
   sampah:{label:"Pengelolaan Sampah",icon:"recycle"},
-  sertifikasi:{label:"Sertifikasi Kompetensi",icon:"award"},
+  sertifikasi:{label:"SK Tim dan Sertifikasi",icon:"award"},
   dokumen:{label:"Dokumen Lingkungan",icon:"file"},
+  medan:{label:"Pengukuran Medan Magnet & Listrik",icon:"wave"},
+  limbahb3:{label:"Pengelolaan Limbah B3",icon:"trash"},
+  b3_daftar:{label:"Daftar B3 UPT Palembang",icon:"clipboard"},
+  b3_msds:{label:"Dokumentasi MSDS & Simbol B3",icon:"file"},
   lap_genset:{label:"Laporan Genset & Kendaraan",icon:"engine"},
   lap_air:{label:"Laporan Penggunaan Air Bersih",icon:"drop"},
   lap_sampah:{label:"Laporan Sampah Organik & Anorganik",icon:"recycle"},
@@ -218,13 +238,17 @@ const ICONS = {
   car:'<path d="M5 16l1.5-5A2 2 0 0 1 8.4 9.5h7.2a2 2 0 0 1 1.9 1.5L19 16"/><rect x="3" y="16" width="18" height="4" rx="1"/><circle cx="7.5" cy="20" r="1.2"/><circle cx="16.5" cy="20" r="1.2"/>',
   wind:'<path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h9a2.5 2.5 0 1 1-2.5 2.5"/>',
   flask:'<path d="M9 3h6"/><path d="M10 3v6l-5 9a1.5 1.5 0 0 0 1.3 2.3h11.4A1.5 1.5 0 0 0 19 18l-5-9V3"/><path d="M7.5 14h9"/>',
+  wave:'<path d="M2 8c2 0 2-3 4-3s2 3 4 3 2-3 4-3 2 3 4 3 2-3 4-3"/><path d="M2 14c2 0 2-3 4-3s2 3 4 3 2-3 4-3 2 3 4 3 2-3 4-3"/><path d="M2 20c2 0 2-3 4-3s2 3 4 3 2-3 4-3 2 3 4 3 2-3 4-3"/>',
+  scroll:'<path d="M6 3h11a2 2 0 0 1 2 2v11"/><path d="M6 3a2 2 0 0 0-2 2v2h4V5a2 2 0 0 0-2-2z"/><path d="M8 7v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-1h-4"/><path d="M11 11h5M11 15h5"/>',
+  link:'<path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/>',
+  external:'<path d="M14 4h6v6"/><path d="M20 4L10 14"/><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/>',
 };
 function icon(name,size,sw,color){
   size=size||16; sw=sw||1.8; const st=color?` style="color:${color}"`:"";
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${st}>${ICONS[name]||""}</svg>`;
 }
 
-let state={active:"beranda", openGroups:{energi:true, air:true, laporan:true}, calMonth:6, calYear:2026, sampah:{status:"idle", rows:[], demo:false, err:null}};
+let state={active:"beranda", openGroups:{energi:true, air:true, laporan:true, b3:true}, calMonth:6, calYear:2026, sampah:{status:"idle", rows:[], demo:false, err:null}};
 
 // Data contoh untuk pratinjau tampilan sebelum tersambung ke Supabase (via /api/sampah).
 const SAMPAH_DEMO = [
@@ -316,6 +340,128 @@ const LAPORAN = {
     ],
   },
 };
+
+// 4) LINK KEBIJAKAN & KOMITMEN LINGKUNGAN HIDUP (untuk Dashboard)
+//    Ganti "#" dengan URL dokumen (mis. link Google Drive / PDF kebijakan).
+const LINKS = {
+  kebijakan: "#",
+};
+
+// 5) PENGUKURAN MEDAN MAGNET & MEDAN LISTRIK
+//    Baku mutu (SNI/WHO): Medan Listrik maks 5 kV/m, Medan Magnet maks 100 µT (paparan umum).
+const MEDAN = [
+  { lokasi:"GI Betung",        titik:"Bawah konduktor SUTT 150 kV", ml:2.1, mm:8.5,  tanggal:"2026-06-12" },
+  { lokasi:"GI Betung",        titik:"Pagar batas area GI",         ml:0.9, mm:3.2,  tanggal:"2026-06-12" },
+  { lokasi:"GITET Sungai Lilin",titik:"Bawah konduktor 275 kV",      ml:3.4, mm:14.7, tanggal:"2026-06-18" },
+  { lokasi:"GI Kenten",        titik:"Switchyard 150 kV",           ml:2.8, mm:11.0, tanggal:"2026-06-20" },
+  { lokasi:"GIS Kota Timur",   titik:"Ruang GIS indoor",            ml:1.5, mm:6.4,  tanggal:"2026-06-25" },
+];
+
+// 6) PENGELOLAAN LIMBAH B3 (limbah bahan berbahaya & beracun)
+const LIMBAH_B3 = [
+  { jenis:"Oli bekas trafo",      sumber:"Pemeliharaan trafo",    lokasi:"TPS LB3 GI Betung",  jumlah:"1.200 L", masa:"≤ 365 hari", tindak:"Diserahkan ke pengumpul berizin", status:"Terkelola" },
+  { jenis:"Aki/baterai bekas",    sumber:"Penggantian baterai",   lokasi:"TPS LB3 GI Kenten",  jumlah:"85 unit", masa:"≤ 90 hari",  tindak:"Tersimpan di TPS",                status:"Tersimpan" },
+  { jenis:"Lampu TL bekas",       sumber:"Penggantian lampu",     lokasi:"TPS LB3 Kantor UPT", jumlah:"140 unit",masa:"≤ 90 hari",  tindak:"Tersimpan di TPS",                status:"Tersimpan" },
+  { jenis:"Majun terkontaminasi", sumber:"Pemeliharaan peralatan",lokasi:"TPS LB3 GI Borang",  jumlah:"45 kg",   masa:"≤ 90 hari",  tindak:"Menunggu pengangkutan",           status:"Perlu Tindak Lanjut" },
+  { jenis:"Kemasan bekas B3",     sumber:"Operasional lab minyak",lokasi:"TPS LB3 GI Betung",  jumlah:"30 kg",   masa:"≤ 90 hari",  tindak:"Tersimpan di TPS",                status:"Tersimpan" },
+];
+
+// 7) DAFTAR B3 (bahan berbahaya & beracun yang digunakan/disimpan)
+const DAFTAR_B3 = [
+  { nama:"Minyak Isolasi Trafo",     lokasi:"Lab Minyak / GI",   jumlah:"± 5.000 L", karakteristik:"Mudah terbakar", ket:"Digunakan untuk pengisian & top-up trafo" },
+  { nama:"Elektrolit Baterai (H₂SO₄)",lokasi:"Ruang Battery",    jumlah:"± 200 L",   karakteristik:"Korosif",        ket:"Cairan aki bank baterai GI" },
+  { nama:"Gas SF6",                  lokasi:"GIS / PMT",         jumlah:"± 300 kg",  karakteristik:"Gas bertekanan", ket:"Media isolasi & pemutus busur GIS" },
+  { nama:"Cairan pembersih kontak",  lokasi:"Gudang pemeliharaan",jumlah:"± 40 L",   karakteristik:"Mudah terbakar", ket:"Pembersih peralatan listrik" },
+];
+
+// 8) DOKUMENTASI PEMASANGAN MSDS & SIMBOL B3
+//    (Lab Minyak & Ruang Battery). Kolom "foto" boleh diisi URL foto bukti (opsional).
+const DOK_B3 = [
+  { lokasi:"Lab Minyak",   item:"MSDS Minyak Isolasi Trafo",   status:"Terpasang", tanggal:"2026-05-10", foto:"" },
+  { lokasi:"Lab Minyak",   item:"Simbol B3 — Mudah Terbakar",  status:"Terpasang", tanggal:"2026-05-10", foto:"" },
+  { lokasi:"Ruang Battery",item:"MSDS Elektrolit Baterai",     status:"Terpasang", tanggal:"2026-05-12", foto:"" },
+  { lokasi:"Ruang Battery",item:"Simbol B3 — Korosif",         status:"Terpasang", tanggal:"2026-05-12", foto:"" },
+  { lokasi:"Ruang Battery",item:"Simbol B3 — Gas Bertekanan",  status:"Belum",     tanggal:"",           foto:"" },
+];
+
+// 9) SK TIM (Surat Keputusan Tim) — tampil di menu "SK Tim dan Sertifikasi"
+const SK_TIM = [
+  { nama:"Tim Tanggap Darurat Lingkungan & B3", nomor:"SK/UPT-PLG/2026/012", tentang:"Pembentukan tim tanggap darurat B3 dan kebakaran", terbit:"2026-01-15", status:"Aktif" },
+  { nama:"Tim Pengelola Lingkungan",            nomor:"SK/UPT-PLG/2026/008", tentang:"Penunjukan penanggung jawab pengelolaan lingkungan", terbit:"2026-01-10", status:"Aktif" },
+  { nama:"Tim Efisiensi Energi & Air",          nomor:"SK/UPT-PLG/2025/044", tentang:"Program efisiensi energi dan konservasi air",       terbit:"2025-08-01", status:"Aktif" },
+];
+
+/* ═══════════════════════════════════════════════════════════════════
+   SUMBER DATA GOOGLE SHEETS
+   Isi SPREADSHEET_ID dengan ID Google Sheets Anda (bagian URL di antara
+   /d/ dan /edit). Selama kosong (""), dashboard memakai data contoh di atas.
+   Sheet harus dibagikan: "Anyone with the link" = Viewer.
+   ═══════════════════════════════════════════════════════════════════ */
+const CONFIG = { SPREADSHEET_ID: "", REFRESH_MINUTES: 10 };
+
+// Peta: nama data -> { tab di spreadsheet, pemetaan Judul Kolom -> field }
+const SHEET_MAP = {
+  sertifikasi:{ tab:"Sertifikasi", map:{"Nama":"nama","NIP":"nip","Jenis Sertifikasi":"jenis","Nomor Sertifikat":"nomor","Masa Berlaku":"berlaku"} },
+  sktim:{ tab:"SK_Tim", map:{"Nama Tim/SK":"nama","Nomor SK":"nomor","Tentang":"tentang","Tanggal Terbit":"terbit","Status":"status"} },
+  dokumen:{ tab:"Dokumen_Lingkungan", map:{"Nama Lokasi":"lokasi","Aset GI/Transmisi":"aset","No Dokumen Lingkungan":"no_dokumen","No Persetujuan Lingkungan":"no_persetujuan","Kewajiban Operasional":"kewajiban"} },
+  medan:{ tab:"Medan_EM", map:{"Lokasi/Aset":"lokasi","Titik Ukur":"titik","Medan Listrik (kV/m)":"ml","Medan Magnet (uT)":"mm","Tanggal Ukur":"tanggal"}, numFields:["ml","mm"] },
+  limbahb3:{ tab:"Limbah_B3", map:{"Jenis Limbah B3":"jenis","Sumber":"sumber","Lokasi TPS":"lokasi","Jumlah":"jumlah","Masa Simpan":"masa","Tindak Lanjut":"tindak","Status":"status"} },
+  daftarb3:{ tab:"Daftar_B3", map:{"Nama B3":"nama","Lokasi Penyimpanan":"lokasi","Jumlah":"jumlah","Karakteristik":"karakteristik","Keterangan":"ket"} },
+  dokmsds:{ tab:"Dokumentasi_MSDS", map:{"Lokasi":"lokasi","Item Dokumentasi":"item","Status":"status","Tanggal":"tanggal","Foto (URL)":"foto"} },
+  lap_genset:{ tab:"Laporan_Genset", map:{"Periode":"periode","Aset/Lokasi":"aset","Jenis":"jenis","Hasil/Keterangan":"hasil","Tanggal Lapor":"tanggal"} },
+  lap_air:{ tab:"Laporan_Air", map:{"Periode":"periode","Aset/Lokasi":"aset","Volume (m3)":"volume","Hasil/Keterangan":"hasil","Tanggal Lapor":"tanggal"} },
+  lap_sf6:{ tab:"Laporan_SF6", map:{"Periode":"periode","Aset/Lokasi":"aset","Jumlah SF6 (kg)":"jumlah","Hasil/Keterangan":"hasil","Tanggal Lapor":"tanggal"} },
+  lap_b3:{ tab:"Laporan_B3", map:{"Jenis B3/Limbah":"jenis","Lokasi/TPS":"lokasi","Jumlah":"jumlah","Status Pengelolaan":"statustext","Tanggal Update":"tanggal"} },
+  pengaturan:{ tab:"Pengaturan", map:{"Kunci":"kunci","Nilai":"nilai"} },
+};
+
+// Penyimpanan data hasil tarikan sheet + status koneksi
+const SHEETS = {};
+let sheetsStatus = "idle"; // idle | loading | done
+
+function toNum(v){ if(v==null)return v; const n=parseFloat(String(v).replace(/\./g,"").replace(",",".")); return isNaN(n)?v:n; }
+function mapRows(rawRows, cfg){
+  return rawRows.map(raw=>{
+    const o={};
+    for(const [col,field] of Object.entries(cfg.map)){
+      let val = raw[col];
+      if(cfg.numFields && cfg.numFields.includes(field)) val = toNum(val);
+      o[field] = (val==null?"":val);
+    }
+    return o;
+  }).filter(o=>Object.values(o).some(v=>String(v).trim()!==""));
+}
+function fetchTab(cfg){
+  return new Promise((resolve)=>{
+    const url=`https://docs.google.com/spreadsheets/d/${CONFIG.SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(cfg.tab)}`;
+    Papa.parse(url,{ download:true, header:true, skipEmptyLines:true,
+      complete:res=>{ try{ resolve(mapRows(res.data,cfg)); }catch(e){ resolve(null); } },
+      error:()=>resolve(null) });
+  });
+}
+async function loadSheets(){
+  if(!CONFIG.SPREADSHEET_ID || sheetsStatus==="loading") return;
+  const first = sheetsStatus==="idle";
+  sheetsStatus="loading";
+  const keys=Object.keys(SHEET_MAP);
+  const results=await Promise.all(keys.map(k=>fetchTab(SHEET_MAP[k])));
+  keys.forEach((k,i)=>{ if(Array.isArray(results[i]) && results[i].length) SHEETS[k]=results[i]; });
+  // Terapkan pengaturan (mis. link kebijakan)
+  if(SHEETS.pengaturan){
+    const row=SHEETS.pengaturan.find(r=>r.kunci==="kebijakan_url");
+    if(row && row.nilai) LINKS.kebijakan=row.nilai;
+  }
+  sheetsStatus="done";
+  render();
+}
+// Ambil data: pakai data sheet jika ada, kalau tidak pakai data contoh (fallback)
+function getData(key, demo){ return SHEETS[key] || demo; }
+function usingSheet(key){ return !!SHEETS[key]; }
+function sourceNote(key, tab){
+  if(usingSheet(key)) return `<div class="src-note ok">${icon("check",12,2.4)} Sumber: Google Sheets — tab "${tab}"</div>`;
+  if(CONFIG.SPREADSHEET_ID && sheetsStatus!=="done") return `<div class="src-note">Memuat data dari Google Sheets…</div>`;
+  return `<div class="src-note">${icon("alert",12,2.4)} Data contoh — atur CONFIG.SPREADSHEET_ID & isi tab "${tab}" untuk data asli</div>`;
+}
 
 async function loadSampah(){
   if(state.sampah.status==="loading") return;
@@ -465,6 +611,14 @@ function beranda(){
         <div class="hstat"><div class="n">${w.summary.totalGardu}</div><div class="l">Gardu Dipantau</div></div>
       </div>
     </div>
+    <a class="policy-card" href="${LINKS.kebijakan||'#'}" ${LINKS.kebijakan&&LINKS.kebijakan!=='#'?'target="_blank" rel="noopener"':''}>
+      <div class="policy-ic">${icon("scroll",20,2)}</div>
+      <div class="policy-txt">
+        <div class="policy-title">Kebijakan & Komitmen Lingkungan Hidup</div>
+        <div class="policy-sub">${LINKS.kebijakan&&LINKS.kebijakan!=='#'?'Klik untuk membuka dokumen kebijakan lingkungan':'Tautan dokumen belum diatur — isi variabel LINKS.kebijakan pada kode'}</div>
+      </div>
+      <div class="policy-arrow">${icon("external",16,2)}</div>
+    </a>
     <div class="kpi-grid">
       ${kpis.map(k=>`<div class="kpi-card">
         <div class="kpi-icon" style="background:${k.c}1A;color:${k.c}">${icon(k.ic,16,2)}</div>
@@ -714,7 +868,8 @@ function fmtTgl(v){ const d=new Date(v); if(isNaN(d)) return escapeHtml(v||"–"
 function initials(n){ return (n||"").split(" ").filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"?"; }
 
 function sertifikasi(){
-  const rows=[...SERTIFIKASI].map(r=>({...r,_st:certStatus(r.berlaku)}));
+  const rows=[...getData("sertifikasi",SERTIFIKASI)].map(r=>({...r,_st:certStatus(r.berlaku)}));
+  const skRows=getData("sktim",SK_TIM);
   const aktif=rows.filter(r=>r._st==="Aktif").length;
   const soon=rows.filter(r=>r._st==="Akan Berakhir").length;
   const exp=rows.filter(r=>r._st==="Kadaluarsa").length;
@@ -726,7 +881,18 @@ function sertifikasi(){
   ];
   const html=`
     <div class="section-head"><div class="icon-badge" style="background:#E4EFE8;color:var(--teal)">${icon("award",18,2)}</div>
-      <div><h2>Sertifikasi Kompetensi Pegawai</h2><p>Daftar sertifikat kompetensi bidang lingkungan beserta masa berlakunya.</p></div></div>
+      <div><h2>SK Tim dan Sertifikasi</h2><p>Surat Keputusan tim lingkungan serta sertifikat kompetensi pegawai beserta masa berlakunya.</p></div></div>
+    <div class="table-wrap" style="margin-bottom:18px"><table>
+      <thead><tr><th>Nama Tim / SK</th><th>Nomor SK</th><th>Tentang</th><th>Tanggal Terbit</th><th>Status</th></tr></thead>
+      <tbody>${skRows.map(r=>`<tr>
+        <td><b>${escapeHtml(r.nama)}</b></td>
+        <td style="font-family:'IBM Plex Mono',monospace;font-size:12px">${escapeHtml(r.nomor)}</td>
+        <td style="font-size:12.8px">${escapeHtml(r.tentang)}</td>
+        <td>${fmtTgl(r.terbit)}</td>
+        <td><span class="badge" style="background:#E4EFE8;color:#2C6E63">${icon("check",12,2.4)}${escapeHtml(r.status)}</span></td></tr>`).join("")}</tbody>
+    </table></div>
+    ${sourceNote("sktim","SK_Tim")}
+    <div class="cal-evlist-head" style="margin:4px 0 10px">${icon("award",13,2)} Sertifikat Kompetensi Pegawai</div>
     <div class="kpi-grid">
       ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-icon" style="background:${k.c}1A;color:${k.c}">${icon(k.ic,16,2)}</div><div><div class="kpi-value">${k.v}</div><div class="kpi-label">${k.l}</div></div></div>`).join("")}
     </div>
@@ -740,13 +906,14 @@ function sertifikasi(){
         <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px">${escapeHtml(r.nomor)}</td>
         <td>${fmtTgl(r.berlaku)}</td>
         <td>${certBadge(r._st)}</td></tr>`).join("")}</tbody>
-    </table></div>`;
+    </table></div>
+    ${sourceNote("sertifikasi","Sertifikasi")}`;
   return {html, draw:()=>{}};
 }
 
 /* ---------- DOKUMEN LINGKUNGAN ---------- */
 function dokumen(){
-  const rows=DOKUMEN_LINGKUNGAN;
+  const rows=getData("dokumen",DOKUMEN_LINGKUNGAN);
   const lokasi=[...new Set(rows.map(r=>r.lokasi))].length;
   const kpis=[
     {ic:"file",c:"#2C6E63",v:rows.length,l:"Total Dokumen Lingkungan"},
@@ -767,7 +934,8 @@ function dokumen(){
         <td style="font-family:'IBM Plex Mono',monospace;font-size:12px">${escapeHtml(r.no_dokumen)}</td>
         <td style="font-family:'IBM Plex Mono',monospace;font-size:12px">${escapeHtml(r.no_persetujuan)}</td>
         <td style="max-width:320px;font-size:12.8px">${escapeHtml(r.kewajiban)}</td></tr>`).join("")}</tbody>
-    </table></div>`;
+    </table></div>
+    ${sourceNote("dokumen","Dokumen_Lingkungan")}`;
   return {html, draw:()=>{}};
 }
 
@@ -776,10 +944,11 @@ function lapStatus(tgl){ return (tgl&&String(tgl).trim())?"Terkirim":"Belum Disu
 function lapBadge(st){ const [bg,fg,ic]= st==="Terkirim"?["#E4EFE8","#2C6E63","check"]:["#F5E1DB","#B5482E","xcircle"]; return `<span class="badge" style="background:${bg};color:${fg}">${icon(ic,12,2.4)}${st}</span>`; }
 function laporanView(key){
   const cfg=LAPORAN[key];
+  const rows=getData("lap_"+key, cfg.rows);
   const hasStatusCol = cfg.kolom[cfg.kolom.length-1]==="Status";
   const dataKeys=cfg.keys;
-  const total=cfg.rows.length;
-  const terkirim=cfg.rows.filter(r=>lapStatus(r.tanggal)==="Terkirim").length;
+  const total=rows.length;
+  const terkirim=rows.filter(r=>lapStatus(r.tanggal)==="Terkirim").length;
   const info=TAB_INFO["lap_"+key];
   const kpis = key!=="b3" ? [
     {ic:"clipboard",c:"#2C6E63",v:total,l:"Total Laporan"},
@@ -787,8 +956,9 @@ function laporanView(key){
     {ic:"clock",c:"#C98A2B",v:total-terkirim,l:"Belum Disusun"},
   ] : [
     {ic:"flask",c:"#B5482E",v:total,l:"Jenis B3 / Limbah Tercatat"},
-    {ic:"box",c:"#173A2E",v:[...new Set(cfg.rows.map(r=>r.lokasi))].length,l:"Lokasi TPS"},
+    {ic:"box",c:"#173A2E",v:[...new Set(rows.map(r=>r.lokasi))].length,l:"Lokasi TPS"},
   ];
+  const tabName=SHEET_MAP["lap_"+key].tab;
   const html=`
     <div class="section-head"><div class="icon-badge" style="background:#E4EFE8;color:var(--teal)">${icon(info.icon,18,2)}</div>
       <div><h2>${escapeHtml(cfg.judul)}</h2><p>${escapeHtml(cfg.desc)}</p></div></div>
@@ -797,7 +967,7 @@ function laporanView(key){
     </div>
     <div class="table-wrap"><table>
       <thead><tr>${cfg.kolom.map(c=>`<th class="${/volume|jumlah|kg|m³/i.test(c)?'num':''}">${escapeHtml(c)}</th>`).join("")}</tr></thead>
-      <tbody>${cfg.rows.map(r=>{
+      <tbody>${rows.map(r=>{
         let tds=dataKeys.map((dk,i)=>{
           const col=cfg.kolom[i];
           let v=r[dk];
@@ -809,7 +979,8 @@ function laporanView(key){
         if(hasStatusCol) tds+=`<td>${lapBadge(lapStatus(r.tanggal))}</td>`;
         return `<tr>${tds}</tr>`;
       }).join("")}</tbody>
-    </table></div>`;
+    </table></div>
+    ${sourceNote("lap_"+key, tabName)}`;
   return {html, draw:()=>{}};
 }
 function lap_genset(){ return laporanView("genset"); }
@@ -826,8 +997,124 @@ function lap_sampah(){
   return { html: link + inner.html.replace(/^<div class="section-head">[\s\S]*?<\/div><\/div>/, `<div class="section-head"><div class="icon-badge" style="background:#E4EFE8;color:var(--teal)">${icon("recycle",18,2)}</div><div><h2>Laporan Sampah Organik &amp; Anorganik</h2><p>Rekap timbulan sampah dari aplikasi Sampah Pintar (Supabase).</p></div></div>`), draw: inner.draw };
 }
 
+/* ---------- PENGUKURAN MEDAN MAGNET & LISTRIK ---------- */
+function medan(){
+  const rows=getData("medan",MEDAN).map(r=>{ const ml=toNum(r.ml), mm=toNum(r.mm); return {...r,ml,mm,_ok:(ml<5 && mm<100)}; });
+  const patuh=rows.filter(r=>r._ok).length;
+  const maxML=Math.max(...rows.map(r=>r.ml)), maxMM=Math.max(...rows.map(r=>r.mm));
+  const kpis=[
+    {ic:"wave",c:"#2C6E63",v:rows.length,l:"Titik Pengukuran"},
+    {ic:"check",c:"#2C6E63",v:patuh+"/"+rows.length,l:"Memenuhi Baku Mutu"},
+    {ic:"gauge",c:"#C98A2B",v:fmt1(maxML),l:"Medan Listrik Tertinggi (kV/m)",sub:"baku mutu 5 kV/m"},
+    {ic:"gauge",c:"#2F6690",v:fmt1(maxMM),l:"Medan Magnet Tertinggi (µT)",sub:"baku mutu 100 µT"},
+  ];
+  const html=`
+    <div class="section-head"><div class="icon-badge" style="background:#E4EFE8;color:var(--teal)">${icon("wave",18,2)}</div>
+      <div><h2>Pengukuran Medan Magnet & Medan Listrik</h2><p>Hasil pengukuran paparan medan elektromagnetik di sekitar aset GI & transmisi.</p></div></div>
+    <div class="kpi-grid">
+      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-icon" style="background:${k.c}1A;color:${k.c}">${icon(k.ic,16,2)}</div><div><div class="kpi-value">${k.v}</div><div class="kpi-label">${k.l}</div></div>${k.sub?`<div class="kpi-sub">${k.sub}</div>`:""}</div>`).join("")}
+    </div>
+    <div class="note ok">${icon("check",15,2)}<div>Ambang baku mutu paparan umum: <b>Medan Listrik ≤ 5 kV/m</b> dan <b>Medan Magnet ≤ 100 µT</b> (mengacu SNI/WHO). Nilai di bawah ambang = aman.</div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Lokasi / Aset</th><th>Titik Ukur</th><th class="num">Medan Listrik (kV/m)</th><th class="num">Medan Magnet (µT)</th><th>Tanggal Ukur</th><th>Status</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr>
+        <td><b>${escapeHtml(r.lokasi)}</b></td>
+        <td>${escapeHtml(r.titik)}</td>
+        <td class="num">${fmt1(r.ml)}</td>
+        <td class="num">${fmt1(r.mm)}</td>
+        <td>${fmtTgl(r.tanggal)}</td>
+        <td>${r._ok?`<span class="badge" style="background:#E4EFE8;color:#2C6E63">${icon("check",12,2.4)}Memenuhi</span>`:`<span class="badge" style="background:#F5E1DB;color:#B5482E">${icon("xcircle",12,2.4)}Melebihi</span>`}</td></tr>`).join("")}</tbody>
+    </table></div>
+    ${sourceNote("medan","Medan_EM")}`;
+  return {html, draw:()=>{}};
+}
+
+/* ---------- PENGELOLAAN LIMBAH B3 ---------- */
+function limbahb3(){
+  const rows=getData("limbahb3",LIMBAH_B3);
+  const STY={ "Terkelola":["#E4EFE8","#2C6E63","check"], "Tersimpan":["#F6EBD8","#C98A2B","box"], "Perlu Tindak Lanjut":["#F5E1DB","#B5482E","alert"] };
+  const bdg=st=>{ const [bg,fg,ic]=STY[st]||["#EEE","#666","clock"]; return `<span class="badge" style="background:${bg};color:${fg}">${icon(ic,12,2.4)}${escapeHtml(st)}</span>`; };
+  const perlu=rows.filter(r=>r.status==="Perlu Tindak Lanjut").length;
+  const tps=[...new Set(rows.map(r=>r.lokasi))].length;
+  const kpis=[
+    {ic:"trash",c:"#2C6E63",v:rows.length,l:"Jenis Limbah B3 Tercatat"},
+    {ic:"box",c:"#173A2E",v:tps,l:"Lokasi TPS LB3"},
+    {ic:"alert",c:perlu?"#B5482E":"#2C6E63",v:perlu,l:"Perlu Tindak Lanjut"},
+  ];
+  const html=`
+    <div class="section-head"><div class="icon-badge" style="background:#F5E1DB;color:var(--rust)">${icon("trash",18,2)}</div>
+      <div><h2>Pengelolaan Limbah B3</h2><p>Rekap limbah bahan berbahaya & beracun beserta status penyimpanan dan tindak lanjutnya.</p></div></div>
+    <div class="kpi-grid">
+      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-icon" style="background:${k.c}1A;color:${k.c}">${icon(k.ic,16,2)}</div><div><div class="kpi-value">${k.v}</div><div class="kpi-label">${k.l}</div></div></div>`).join("")}
+    </div>
+    ${perlu?`<div class="note">${icon("alert",15,2)}<div>${perlu} jenis limbah perlu tindak lanjut (mendekati/melewati masa simpan). Segera koordinasikan pengangkutan ke pihak ke-3 berizin.</div></div>`:""}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Jenis Limbah B3</th><th>Sumber</th><th>Lokasi TPS</th><th class="num">Jumlah</th><th>Masa Simpan</th><th>Tindak Lanjut</th><th>Status</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr>
+        <td><b>${escapeHtml(r.jenis)}</b></td>
+        <td>${escapeHtml(r.sumber)}</td>
+        <td>${escapeHtml(r.lokasi)}</td>
+        <td class="num">${escapeHtml(r.jumlah)}</td>
+        <td>${escapeHtml(r.masa)}</td>
+        <td style="font-size:12.8px">${escapeHtml(r.tindak)}</td>
+        <td>${bdg(r.status)}</td></tr>`).join("")}</tbody>
+    </table></div>
+    ${sourceNote("limbahb3","Limbah_B3")}`;
+  return {html, draw:()=>{}};
+}
+
+/* ---------- DAFTAR B3 ---------- */
+function b3_daftar(){
+  const rows=getData("daftarb3",DAFTAR_B3);
+  const html=`
+    <div class="section-head"><div class="icon-badge" style="background:#E4EFE8;color:var(--teal)">${icon("flask",18,2)}</div>
+      <div><h2>Daftar B3 di PLN UPT Palembang</h2><p>Inventarisasi bahan berbahaya & beracun yang digunakan dan disimpan.</p></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Nama B3</th><th>Lokasi Penyimpanan</th><th class="num">Jumlah</th><th>Karakteristik</th><th>Keterangan</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr>
+        <td><b>${escapeHtml(r.nama)}</b></td>
+        <td>${escapeHtml(r.lokasi)}</td>
+        <td class="num">${escapeHtml(r.jumlah)}</td>
+        <td><span class="badge" style="background:#F6EBD8;color:#C98A2B">${escapeHtml(r.karakteristik)}</span></td>
+        <td style="font-size:12.8px">${escapeHtml(r.ket)}</td></tr>`).join("")}</tbody>
+    </table></div>
+    ${sourceNote("daftarb3","Daftar_B3")}`;
+  return {html, draw:()=>{}};
+}
+
+/* ---------- DOKUMENTASI MSDS & SIMBOL B3 ---------- */
+function b3_msds(){
+  const rows=getData("dokmsds",DOK_B3);
+  const terpasang=rows.filter(r=>r.status==="Terpasang").length;
+  const kpis=[
+    {ic:"file",c:"#2C6E63",v:terpasang+"/"+rows.length,l:"MSDS & Simbol Terpasang"},
+    {ic:"box",c:"#173A2E",v:[...new Set(rows.map(r=>r.lokasi))].length,l:"Lokasi Terdokumentasi"},
+  ];
+  const bdg=st=> st==="Terpasang"
+    ? `<span class="badge" style="background:#E4EFE8;color:#2C6E63">${icon("check",12,2.4)}Terpasang</span>`
+    : `<span class="badge" style="background:#F5E1DB;color:#B5482E">${icon("xcircle",12,2.4)}Belum</span>`;
+  const html=`
+    <div class="section-head"><div class="icon-badge" style="background:#E4EFE8;color:var(--teal)">${icon("file",18,2)}</div>
+      <div><h2>Dokumentasi MSDS & Simbol B3</h2><p>Status pemasangan MSDS dan simbol B3 di Lab Minyak dan Ruang Battery.</p></div></div>
+    <div class="kpi-grid">
+      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-icon" style="background:${k.c}1A;color:${k.c}">${icon(k.ic,16,2)}</div><div><div class="kpi-value">${k.v}</div><div class="kpi-label">${k.l}</div></div></div>`).join("")}
+    </div>
+    <div class="note">${icon("alert",15,2)}<div>Kolom foto bisa diisi tautan foto bukti pemasangan (opsional) — isi kolom "Foto (URL)" pada tab Dokumentasi_MSDS di spreadsheet.</div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Lokasi</th><th>Item Dokumentasi</th><th>Tanggal</th><th>Foto Bukti</th><th>Status</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr>
+        <td><b>${escapeHtml(r.lokasi)}</b></td>
+        <td>${escapeHtml(r.item)}</td>
+        <td>${r.tanggal?fmtTgl(r.tanggal):"–"}</td>
+        <td>${r.foto?`<a class="link-cell" href="${escapeHtml(r.foto)}" target="_blank" rel="noopener" style="color:var(--teal);text-decoration:none">${icon("external",12,2)} Lihat</a>`:"–"}</td>
+        <td>${bdg(r.status)}</td></tr>`).join("")}</tbody>
+    </table></div>
+    ${sourceNote("dokmsds","Dokumentasi_MSDS")}`;
+  return {html, draw:()=>{}};
+}
+
 /* ---------- master render ---------- */
-const VIEWS={beranda,energi,program,air,gardu,sampah,sertifikasi,dokumen,lap_genset,lap_air,lap_sampah,lap_sf6,lap_b3};
+const VIEWS={beranda,energi,program,air,gardu,sampah,sertifikasi,dokumen,medan,limbahb3,b3_daftar,b3_msds,lap_genset,lap_air,lap_sampah,lap_sf6,lap_b3};
 function render(){
   renderNav();
   const tab=TAB_INFO[state.active];
@@ -839,6 +1126,8 @@ function render(){
   if(draw) setTimeout(draw,30);
 }
 render();
+loadSheets();
+if(CONFIG.SPREADSHEET_ID) setInterval(loadSheets, CONFIG.REFRESH_MINUTES*60000);
 </script>
 </body>
 </html>
