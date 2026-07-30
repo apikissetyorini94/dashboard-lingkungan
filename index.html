@@ -368,10 +368,11 @@ const LIMBAH_B3 = [
 
 // 7) DAFTAR B3 (bahan berbahaya & beracun yang digunakan/disimpan)
 const DAFTAR_B3 = [
-  { nama:"Minyak Isolasi Trafo",     lokasi:"Lab Minyak / GI",   jumlah:"± 5.000 L", karakteristik:"Mudah terbakar", ket:"Digunakan untuk pengisian & top-up trafo" },
-  { nama:"Elektrolit Baterai (H₂SO₄)",lokasi:"Ruang Battery",    jumlah:"± 200 L",   karakteristik:"Korosif",        ket:"Cairan aki bank baterai GI" },
-  { nama:"Gas SF6",                  lokasi:"GIS / PMT",         jumlah:"± 300 kg",  karakteristik:"Gas bertekanan", ket:"Media isolasi & pemutus busur GIS" },
-  { nama:"Cairan pembersih kontak",  lokasi:"Gudang pemeliharaan",jumlah:"± 40 L",   karakteristik:"Mudah terbakar", ket:"Pembersih peralatan listrik" },
+  { nama:"Minyak Isolasi Trafo", sifat:"Mudah menyala (flammable)", produsen:"NYNAS", penggunaan:"Isolasi untuk pengoperasian & pemeliharaan Trafo Daya", kebutuhan:"0,07", pengelolaan:"Ditempatkan pada lokasi", msds:"" },
+  { nama:"Cairan Elektrolit/Air Baterai", sifat:"Korosif (corrosive)", produsen:"SAFT", penggunaan:"Baterai catu daya DC di Gardu Induk", kebutuhan:"0,08", pengelolaan:"Ditempatkan pada lokasi", msds:"" },
+  { nama:"Tabung SF6", sifat:"Berbahaya (harmful)", produsen:"SIG", penggunaan:"Pemeliharaan PMT", kebutuhan:"0,00", pengelolaan:"Ditempatkan pada lokasi", msds:"" },
+  { nama:"Hydranal Coulumat A", sifat:"Sangat mudah menyala (highly flammable)", produsen:"Sigma-Aldrich", penggunaan:"Reagen Lab", kebutuhan:"0,00", pengelolaan:"Dimanifest", msds:"" },
+  { nama:"Hexane Teknis", sifat:"Mudah menyala", produsen:"Sciencelab", penggunaan:"Reagen Lab", kebutuhan:"0,00", pengelolaan:"Dimanifest", msds:"" },
 ];
 
 // 8) DOKUMENTASI PEMASANGAN MSDS & SIMBOL B3
@@ -397,8 +398,7 @@ const SK_TIM = [
    /d/ dan /edit). Selama kosong (""), dashboard memakai data contoh di atas.
    Sheet harus dibagikan: "Anyone with the link" = Viewer.
    ═══════════════════════════════════════════════════════════════════ */
-const CONFIG = { SPREADSHEET_ID: "1x1Xl24BL0xS9GRMXDT_3p8101viVhtLUGYn3UwQr_WU", REFRESH_MINUTES: 10 };
-
+const CONFIG = { SPREADSHEET_ID: "...", REFRESH_MINUTES: 5 };
 // Peta: nama data -> { tab di spreadsheet, pemetaan Judul Kolom -> field }
 const SHEET_MAP = {
   sertifikasi:{ tab:"Sertifikasi", map:{"Nama":"nama","NIP":"nip","Jenis Sertifikasi":"jenis","Nomor Sertifikat":"nomor","Masa Berlaku":"berlaku"} },
@@ -406,7 +406,7 @@ const SHEET_MAP = {
   dokumen:{ tab:"Dokumen_Lingkungan", map:{"Nama Lokasi":"lokasi","Aset GI/Transmisi":"aset","No Dokumen Lingkungan":"no_dokumen","No Persetujuan Lingkungan":"no_persetujuan","Kewajiban Operasional":"kewajiban"} },
   medan:{ tab:"Medan_EM", map:{"Lokasi/Aset":"lokasi","Titik Ukur":"titik","Medan Listrik (kV/m)":"ml","Medan Magnet (uT)":"mm","Tanggal Ukur":"tanggal"}, numFields:["ml","mm"] },
   limbahb3:{ tab:"Limbah_B3", map:{"Jenis Limbah B3":"jenis","Sumber":"sumber","Lokasi TPS":"lokasi","Jumlah":"jumlah","Masa Simpan":"masa","Tindak Lanjut":"tindak","Status":"status"} },
-  daftarb3:{ tab:"Daftar_B3", map:{"Nama B3":"nama","Lokasi Penyimpanan":"lokasi","Jumlah":"jumlah","Karakteristik":"karakteristik","Keterangan":"ket"} },
+  daftarb3:{ tab:"Daftar_B3", map:{"Nama Dagang B3":"nama","Sifat B3 (sesuai MSDS)":"sifat","Produsen B3 (sesuai MSDS)":"produsen","Penggunaan B3 (proses)":"penggunaan","Kebutuhan B3 (ton/bulan)":"kebutuhan","Pengelolaan B3":"pengelolaan","Upload MSDS":"msds"}, numFields:["kebutuhan"] },
   dokmsds:{ tab:"Dokumentasi_MSDS", map:{"Lokasi":"lokasi","Item Dokumentasi":"item","Status":"status","Tanggal":"tanggal","Foto (URL)":"foto"} },
   lap_genset:{ tab:"Laporan_Genset", map:{"Periode":"periode","Aset/Lokasi":"aset","Jenis":"jenis","Hasil/Keterangan":"hasil","Tanggal Lapor":"tanggal"} },
   lap_air:{ tab:"Laporan_Air", map:{"Periode":"periode","Aset/Lokasi":"aset","Volume (m3)":"volume","Hasil/Keterangan":"hasil","Tanggal Lapor":"tanggal"} },
@@ -419,7 +419,7 @@ const SHEET_MAP = {
 const SHEETS = {};
 let sheetsStatus = "idle"; // idle | loading | done
 
-function toNum(v){ if(v==null)return v; const n=parseFloat(String(v).replace(/\./g,"").replace(",",".")); return isNaN(n)?v:n; }
+function toNum(v){ if(v==null)return v; if(typeof v==="number")return v; const n=parseFloat(String(v).replace(/\./g,"").replace(",",".")); return isNaN(n)?v:n; }
 function mapRows(rawRows, cfg){
   return rawRows.map(raw=>{
     const o={};
@@ -1066,17 +1066,30 @@ function limbahb3(){
 /* ---------- DAFTAR B3 ---------- */
 function b3_daftar(){
   const rows=getData("daftarb3",DAFTAR_B3);
+  const totalKebutuhan=rows.reduce((s,r)=>s+toNum(r.kebutuhan||0),0);
+  const dimanifest=rows.filter(r=>/manifest/i.test(r.pengelolaan||"")).length;
+  const kpis=[
+    {ic:"flask",c:"#2C6E63",v:rows.length,l:"Jenis B3 Terdaftar"},
+    {ic:"box",c:"#C98A2B",v:fmt1(totalKebutuhan),l:"Total Kebutuhan (ton/bulan)"},
+    {ic:"recycle",c:"#2F6690",v:dimanifest,l:"Dikelola via Manifest"},
+  ];
   const html=`
     <div class="section-head"><div class="icon-badge" style="background:#E4EFE8;color:var(--teal)">${icon("flask",18,2)}</div>
-      <div><h2>Daftar B3 di PLN UPT Palembang</h2><p>Inventarisasi bahan berbahaya & beracun yang digunakan dan disimpan.</p></div></div>
+      <div><h2>Daftar B3 di PLN UPT Palembang</h2><p>Inventarisasi bahan berbahaya & beracun beserta sifat, produsen, penggunaan, dan MSDS-nya.</p></div></div>
+    <div class="kpi-grid">
+      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-icon" style="background:${k.c}1A;color:${k.c}">${icon(k.ic,16,2)}</div><div><div class="kpi-value">${k.v}</div><div class="kpi-label">${k.l}</div></div></div>`).join("")}
+    </div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Nama B3</th><th>Lokasi Penyimpanan</th><th class="num">Jumlah</th><th>Karakteristik</th><th>Keterangan</th></tr></thead>
-      <tbody>${rows.map(r=>`<tr>
+      <thead><tr><th>No</th><th>Nama Dagang B3</th><th>Sifat B3 (MSDS)</th><th>Produsen</th><th>Penggunaan (proses)</th><th class="num">Kebutuhan (ton/bln)</th><th>Pengelolaan</th><th>MSDS</th></tr></thead>
+      <tbody>${rows.map((r,i)=>`<tr>
+        <td class="num">${i+1}</td>
         <td><b>${escapeHtml(r.nama)}</b></td>
-        <td>${escapeHtml(r.lokasi)}</td>
-        <td class="num">${escapeHtml(r.jumlah)}</td>
-        <td><span class="badge" style="background:#F6EBD8;color:#C98A2B">${escapeHtml(r.karakteristik)}</span></td>
-        <td style="font-size:12.8px">${escapeHtml(r.ket)}</td></tr>`).join("")}</tbody>
+        <td><span class="badge" style="background:#F6EBD8;color:#C98A2B">${escapeHtml(r.sifat)}</span></td>
+        <td>${escapeHtml(r.produsen)}</td>
+        <td style="font-size:12.8px;max-width:280px">${escapeHtml(r.penggunaan)}</td>
+        <td class="num">${r.kebutuhan==null||r.kebutuhan===""?"–":escapeHtml(String(r.kebutuhan).replace(".",","))}</td>
+        <td>${escapeHtml(r.pengelolaan)}</td>
+        <td>${r.msds&&String(r.msds).startsWith("http")?`<a class="link-cell" href="${escapeHtml(r.msds)}" target="_blank" rel="noopener" style="color:var(--teal);text-decoration:none">${icon("external",12,2)} Buka</a>`:"–"}</td></tr>`).join("")}</tbody>
     </table></div>
     ${sourceNote("daftarb3","Daftar_B3")}`;
   return {html, draw:()=>{}};
