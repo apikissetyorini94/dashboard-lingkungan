@@ -422,6 +422,12 @@ let sheetsStatus = "idle"; // idle | loading | done
 
 function toNum(v){ if(v==null)return v; if(typeof v==="number")return v; const n=parseFloat(String(v).replace(/\./g,"").replace(",",".")); return isNaN(n)?v:n; }
 function normKey(s){ return String(s==null?"":s).replace(/\s+/g," ").trim().toLowerCase(); }
+// Ambil URL pertama yang valid dari teks (sel bisa berisi beberapa link/baris)
+function firstUrl(v){
+  if(v==null) return "";
+  const m=String(v).match(/https?:\/\/\S+/);
+  return m?m[0]:"";
+}
 function mapRows(rawRows, cfg){
   // Bangun indeks judul kolom yang toleran terhadap spasi/huruf besar-kecil
   const cols = Object.entries(cfg.map); // [ [judulAsli, field], ... ]
@@ -1103,7 +1109,7 @@ function b3_daftar(){
         <td style="font-size:12.8px;max-width:280px">${escapeHtml(r.penggunaan)}</td>
         <td class="num">${r.kebutuhan==null||r.kebutuhan===""?"–":escapeHtml(String(r.kebutuhan).replace(".",","))}</td>
         <td>${escapeHtml(r.pengelolaan)}</td>
-        <td>${r.msds&&String(r.msds).startsWith("http")?`<a class="link-cell" href="${escapeHtml(r.msds)}" target="_blank" rel="noopener" style="color:var(--teal);text-decoration:none">${icon("external",12,2)} Buka</a>`:"–"}</td></tr>`).join("")}</tbody>
+        <td>${firstUrl(r.msds)?`<a class="link-cell" href="${escapeHtml(firstUrl(r.msds))}" target="_blank" rel="noopener" style="color:var(--teal);text-decoration:none">${icon("external",12,2)} Buka</a>`:"–"}</td></tr>`).join("")}</tbody>
     </table></div>
     ${sourceNote("daftarb3","Daftar_B3")}`;
   return {html, draw:()=>{}};
