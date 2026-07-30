@@ -398,7 +398,8 @@ const SK_TIM = [
    /d/ dan /edit). Selama kosong (""), dashboard memakai data contoh di atas.
    Sheet harus dibagikan: "Anyone with the link" = Viewer.
    ═══════════════════════════════════════════════════════════════════ */
-const CONFIG = { SPREADSHEET_ID: "...", REFRESH_MINUTES: 5 };
+const CONFIG = { SPREADSHEET_ID: "", REFRESH_MINUTES: 10 };
+
 // Peta: nama data -> { tab di spreadsheet, pemetaan Judul Kolom -> field }
 const SHEET_MAP = {
   sertifikasi:{ tab:"Sertifikasi", map:{"Nama":"nama","NIP":"nip","Jenis Sertifikasi":"jenis","Nomor Sertifikat":"nomor","Masa Berlaku":"berlaku"} },
@@ -420,16 +421,29 @@ const SHEETS = {};
 let sheetsStatus = "idle"; // idle | loading | done
 
 function toNum(v){ if(v==null)return v; if(typeof v==="number")return v; const n=parseFloat(String(v).replace(/\./g,"").replace(",",".")); return isNaN(n)?v:n; }
+function normKey(s){ return String(s==null?"":s).replace(/\s+/g," ").trim().toLowerCase(); }
 function mapRows(rawRows, cfg){
+  // Bangun indeks judul kolom yang toleran terhadap spasi/huruf besar-kecil
+  const cols = Object.entries(cfg.map); // [ [judulAsli, field], ... ]
+  const firstField = cols.length ? cols[0][1] : null; // kolom kunci (biasanya nama)
   return rawRows.map(raw=>{
+    // peta judul ternormalisasi -> nilai, dari baris mentah
+    const normRaw={};
+    for(const k of Object.keys(raw)) normRaw[normKey(k)] = raw[k];
     const o={};
-    for(const [col,field] of Object.entries(cfg.map)){
-      let val = raw[col];
+    for(const [col,field] of cols){
+      let val = normRaw[normKey(col)];
+      if(val===undefined) val = raw[col]; // fallback ke pencocokan persis
       if(cfg.numFields && cfg.numFields.includes(field)) val = toNum(val);
       o[field] = (val==null?"":val);
     }
     return o;
-  }).filter(o=>Object.values(o).some(v=>String(v).trim()!==""));
+  }).filter(o=>{
+    // Tampilkan baris jika kolom kunci terisi; kalau tidak ada kolom kunci,
+    // tampilkan bila ADA sel apa pun yang terisi.
+    if(firstField && String(o[firstField]).trim()!=="") return true;
+    return Object.values(o).some(v=>String(v).trim()!=="");
+  });
 }
 function fetchTab(cfg){
   return new Promise((resolve)=>{
