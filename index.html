@@ -3678,6 +3678,8 @@ function lap_genset(){
 
   const filledMG = mG.filter(v=>v>0);
   const avgMG = filledMG.length ? Number((filledMG.reduce((a,c)=>a+c,0)/filledMG.length).toFixed(1)) : 0;
+  const filledMK = mK.filter(v=>v>0);
+  const avgMK = filledMK.length ? Number((filledMK.reduce((a,c)=>a+c,0)/filledMK.length).toFixed(1)) : 0;
   const baikCount = genset.filter(r=>/baik/i.test(r.kondisi||"")).length;
 
   // Agregasi Kendaraan per ULTG & Jenis BBM
@@ -3879,19 +3881,19 @@ function lap_genset(){
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h3>${icon("trend",15,2.2,"#005BAA")} Tren BBM Kendaraan vs Genset per Bulan (Liter)</h3>
-            <div class="panel-sub">Perbandingan konsumsi bulanan BBM Kendaraan Operasional &amp; Genset Jan–Des 2026</div>
+            <h3>${icon("trend",15,2.2,"#005BAA")} Tren Konsumsi BBM Kendaraan per Bulan (Liter)</h3>
+            <div class="panel-sub">Fokus tren bulanan khusus ${kendaraan.length} unit kendaraan operasional · garis putus-putus = rata-rata ${fmt1(avgMK)} L/bln</div>
           </div>
-          <span class="panel-tag">Total ${fmt1(grandTotal)} L</span>
+          <span class="panel-tag">Kendaraan · ${fmt1(totalK)} L</span>
         </div>
-        <div class="chart-box" style="height:290px"><canvas id="c_bbmMonthlyAll"></canvas></div>
+        <div class="chart-box" style="height:290px"><canvas id="c_bbmKendMon"></canvas></div>
       </div>
 
       <div class="panel">
         <div class="panel-head">
           <div>
             <h3>${icon("engine",15,2.2,"#D97706")} Tren Konsumsi BBM Genset per Bulan (Liter)</h3>
-            <div class="panel-sub">Fokus tren bulanan khusus 31 unit Genset GI · garis putus-putus = rata-rata ${fmt1(avgMG)} L/bln</div>
+            <div class="panel-sub">Fokus tren bulanan khusus ${genset.length} unit Genset GI · garis putus-putus = rata-rata ${fmt1(avgMG)} L/bln</div>
           </div>
           <span class="panel-tag">Genset · ${fmt1(totalG)} L</span>
         </div>
@@ -3940,23 +3942,25 @@ function lap_genset(){
   return {
     html,
     draw:()=>{
-      // 1. Tren Bulanan Kendaraan vs Genset
-      const el1 = document.getElementById("c_bbmMonthlyAll");
+      // 1. Tren Bulanan Khusus Kendaraan + garis rata-rata
+      const el1 = document.getElementById("c_bbmKendMon");
       if(el1){
-        const opts1 = barOpts(v=>fmt1(v)+" L", true);
-        opts1.scales.x.stacked = true;
-        opts1.scales.y.stacked = true;
+        const opts1 = barOpts(v=>fmt1(v)+" L", false);
         opts1.scales.y.beginAtZero = true;
-        charts.bbmAll = new Chart(el1, {
+        if(avgMK > 0) opts1.plugins.thresholdLine = { value:avgMK, label:`RATA-RATA ${fmt1(avgMK)} L`, color:"#005BAA", bg:"#E8F2FC" };
+        charts.bbmK = new Chart(el1, {
           type:"bar",
           data:{
             labels:MONTHS,
-            datasets:[
-              { label:"BBM Kendaraan (L)", data:mK.map(v=>v>0?v:null), backgroundColor:"#005BAA", borderRadius:5 },
-              { label:"BBM Genset (L)", data:mG.map(v=>v>0?v:null), backgroundColor:"#F59E0B", borderRadius:5 }
-            ]
+            datasets:[{
+              label:"BBM Kendaraan (L)",
+              data:mK.map(v=>v>0?v:null),
+              backgroundColor:mK.map(v=>v>avgMK*1.25 ? "#0284C7" : "#005BAA"),
+              borderRadius:6
+            }]
           },
-          options:opts1
+          options:opts1,
+          plugins:[thresholdLinePlugin]
         });
       }
 
