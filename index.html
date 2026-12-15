@@ -1160,7 +1160,7 @@ const NAV = [
     { id:"program", label:"Program Penghematan", icon:"bulb" },
   ]},
   { id:"air", label:"Pengurangan Pencemaran Air", icon:"drop", children:[
-    { id:"air", label:"Penggunaan Air", icon:"trend" },
+    { id:"air", label:"Penggunaan Air Bersih", icon:"trend" },
     { id:"air_uji", label:"Pengujian Air Limbah & Bersih", icon:"flask" },
   ]},
   { section:"Kepatuhan & Operasional" },
@@ -1197,7 +1197,7 @@ const TAB_INFO = {
   b3_daftar:{label:"Daftar B3 UPT Palembang", crumb:"Pengelolaan B3 · Inventaris & MSDS", icon:"clipboard"},
   b3_msds:{label:"Dokumentasi MSDS & Simbol", crumb:"Pengelolaan B3 · Kepatuhan Gardu Induk", icon:"file"},
   lap_genset:{label:"Laporan Genset & Kendaraan", crumb:"Laporan Rutin · Live Google Sheets Genset & Kendaraan 2026 + Input BBM", icon:"engine"},
-  lap_air:{label:"Laporan Penggunaan Air Bersih", crumb:"Laporan Rutin · Permenkes 2/2023", icon:"drop"},
+  lap_air:{label:"Laporan Penggunaan Air Bersih", crumb:"Laporan Rutin · Input Bacaan Meteran Air 2026 ke Google Sheets", icon:"drop"},
   lap_sampah:{label:"Laporan Sampah", crumb:"Laporan Rutin · Input Data via Aplikasi Sampah Pintar", icon:"recycle"},
   lap_sf6:{label:"Laporan Penggunaan Gas SF6", crumb:"Laporan Rutin · Peralatan GIS/GI", icon:"wind"},
   lap_b3:{label:"Inventarisasi B3", crumb:"Laporan Rutin · TPS & Limbah B3", icon:"flask"},
@@ -1262,7 +1262,7 @@ let state = {
   sampah:{status:"idle", rows:[], demo:false, err:null, ultg:"Semua", lokasi:"Semua", tahun:"Semua"},
   monaling:{status:"idle", rows:[], source:"demo", tahun:"2026", availableYears:["2026"], pendingIds:[], loadingDetails:false, updatedAt:null, err:null, segmen:"Semua", zona:"Semua", chartScope:"top10", subTab:"rapor"},
   airUji:{status:"idle", rows:[], source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1mkEyj_WaX37HWQ0V2Aj6U-lYiHS-pmkUmQ7uUFutxYE/edit#gid=1919135371", updatedAt:null, err:null, mode:"limbah", ultg:"Semua", lokasi:"Semua", bulan:"Semua", param:"pH", subTab:"lokasi"},
-  airBersih:{status:"idle", items:[], monthly:[], summary:null, source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1no6SP6Ng2XBwi1es0BxIaldsb3laAeXLtD2VfJCMC4g/edit#gid=1859266602", updatedAt:null, err:null, ultg:"Semua", selectedGI:"Semua", sumber:"Semua", chartMode:"total", tableMode:"usage"},
+  airBersih:{status:"idle", items:[], monthly:[], summary:null, source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1no6SP6Ng2XBwi1es0BxIaldsb3laAeXLtD2VfJCMC4g/edit#gid=1859266602", updatedAt:null, err:null, ultg:"Semua", selectedGI:"Semua", sumber:"Semua", chartMode:"total", tableMode:"usage", formSarana:"", formMonth:Math.min(11, NOW_INIT.getMonth()), formMode:"meter", formBusy:false, toast:null},
   bbm:{status:"idle", source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1jcqZuqs-My9Icg8XxxJnRe7xujN-19KfXBwpjqvcKS4/edit#gid=1047201986", summary:null, monthly:[], genset:[], kendaraan:[], updatedAt:null, err:null, showForm:false, formType:"genset", formTarget:"", formMonth:Math.min(11, NOW_INIT.getMonth()), formMode:"add", formBusy:false, toast:null, subTab:"genset", rankMode:"genset", filterBbm:"Semua"}
 };
 
@@ -1884,13 +1884,13 @@ const AIR_BERSIH_DEMO = [
   { no:10, ultg:"ULTG Borang", sarana:"GIS KOTA BARAT", sumber:"PDAM", flowmeter:true, baseDes2025:776, readings:[810.44,839.7,891.8,956.4,1043.4,1105.5,1168.4,1221.7,1285.48,1356.5,1411.7,null], usage:[34.44,29.26,52.1,64.6,87,62.1,62.9,53.3,63.78,71.02,55.2,null], total2026:635.7, avgMonthly:57.79, maxMonthly:87, filledMonths:11, hasData:true, anomalies:[] }
 ];
 
-async function loadAirBersih(force){
+async function loadAirBersih(force, nocache){
   if(state.airBersih.status==="loading") return;
   if(!force && state.airBersih.status==="ready" && state.airBersih.source==="google_sheets") return;
   state.airBersih = {...state.airBersih, status:"loading", err:null};
   if(state.active==="air" || state.active==="lap_air") render();
   try{
-    const r = await fetch("/api/air-bersih");
+    const r = await fetch(`/api/air-bersih${nocache ? "?nocache=1" : ""}`);
     if(!r.ok){
       let msg = "HTTP "+r.status;
       try{ const j=await r.json(); if(j.error) msg=j.error+(j.detail?" — "+j.detail:""); }catch(_){}
@@ -1906,14 +1906,63 @@ async function loadAirBersih(force){
       monthly:data.monthly || [],
       summary:data.summary || null,
       source:"google_sheets",
+      canWrite:Boolean(data.canWrite),
       spreadsheetUrl:data.spreadsheetUrl || state.airBersih.spreadsheetUrl,
       updatedAt:data.updatedAt || new Date().toISOString(),
       err:null
     };
   }catch(e){
-    state.airBersih = {...state.airBersih, status:"ready", items:AIR_BERSIH_DEMO, source:"demo", err:e.message};
+    state.airBersih = {...state.airBersih, status:"ready", items:AIR_BERSIH_DEMO, source:"demo", canWrite:false, err:e.message};
   }
   render();
+}
+
+function openAirInput(sarana){
+  state.airBersih.formSarana = sarana;
+  state.airBersih.toast = null;
+  if(state.active!=="lap_air") state.active = "lap_air";
+  render();
+  setTimeout(()=>{ const el=document.getElementById("air-input-card"); if(el) el.scrollIntoView({behavior:"smooth",block:"start"}); }, 40);
+}
+
+async function submitAirBersihForm(ev){
+  ev.preventDefault();
+  if(state.airBersih.formBusy) return;
+  const form = ev.target;
+  const sarana = form.sarana.value;
+  const bulanIdx = parseInt(form.bulanIdx.value, 10);
+  const nilai = parseFloat(form.nilai.value);
+  const mode = form.mode.value;
+  const sumber = form.sumber ? form.sumber.value : "";
+  const flowmeter = form.flowmeter ? form.flowmeter.value : "";
+
+  if(!sarana || isNaN(nilai) || nilai < 0){
+    state.airBersih.toast = { ok:false, msg:"Pilih sarana/GI dan masukkan angka meteran / pemakaian (≥ 0) yang valid." };
+    render(); return;
+  }
+
+  state.airBersih.formBusy = true;
+  state.airBersih.toast = null;
+  render();
+
+  try{
+    const r = await fetch("/api/air-bersih", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({ sarana, bulanIdx, nilai, mode, sumber, flowmeter })
+    });
+    const resJson = await r.json().catch(()=>({}));
+    if(!r.ok || resJson.ok===false){
+      throw new Error(resJson.error + (resJson.detail ? " — " + resJson.detail : ""));
+    }
+    state.airBersih.formBusy = false;
+    state.airBersih.toast = { ok:true, msg:(resJson.message || "Berhasil tersimpan ke sheet Air 2026!") + " Grafik Penggunaan Air Bersih diperbarui otomatis." };
+    await loadAirBersih(true, true);
+  }catch(err){
+    state.airBersih.formBusy = false;
+    state.airBersih.toast = { ok:false, msg:err.message || "Gagal menyimpan ke Google Sheets." };
+    render();
+  }
 }
 
 function getAirBersihItems(){
@@ -3006,8 +3055,9 @@ function air(){
         ${!isAll ? `<button class="src-btn" onclick="setAirBersihFilter('selectedGI','Semua')">← Semua GI</button>` : ""}
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <button class="src-btn primary" onclick="exportAirBersihCsv()">${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
-        <button class="src-btn" onclick="loadAirBersih(true)">${icon("refresh",13,2.2)} Segarkan</button>
+        <button class="src-btn primary" onclick="openAirInput(state.airBersih.selectedGI==='Semua'?'':state.airBersih.selectedGI)">${icon("sparkles",13,2.2)} + Input Meteran</button>
+        <button class="src-btn" onclick="exportAirBersihCsv()">${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
+        <button class="src-btn" onclick="loadAirBersih(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
         <a class="src-btn" href="${escapeHtml(state.airBersih.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Sheet Air 2026</a>
       </div>
     </div>
@@ -4026,7 +4076,140 @@ function lap_genset(){
     }
   };
 }
-function lap_air(){ return air(); }
+function lap_air(){
+  if(state.airBersih.status==="idle"){ setTimeout(()=>loadAirBersih(false, false), 15); }
+  const ab = state.airBersih;
+  const items = getAirBersihItems();
+  const isLive = ab.source==="google_sheets";
+  const isLoading = ab.status==="loading";
+  const defSarana = ab.formSarana || (items[0] ? items[0].sarana : "");
+  const selItem = items.find(x=>x.sarana===defSarana) || items[0] || null;
+  const mIdx = typeof ab.formMonth==="number" ? ab.formMonth : Math.min(11, NOW_INIT.getMonth());
+
+  // Cari bacaan meteran bulan sebelumnya untuk referensi petugas
+  let prevReading = null, prevLabel = "Des 2025";
+  if(selItem){
+    for(let m = mIdx - 1; m >= 0; m--){
+      if(selItem.readings[m] !== null){ prevReading = selItem.readings[m]; prevLabel = MONTHS[m]+" 2026"; break; }
+    }
+    if(prevReading === null && selItem.baseDes2025 !== null){
+      prevReading = selItem.baseDes2025; prevLabel = "Des 2025";
+    }
+  }
+  const curReading = selItem ? selItem.readings[mIdx] : null;
+  const srcBadge = isLoading
+    ? `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("refresh",12,2.4)} Memuat Sheet Air 2026…</span>`
+    : isLive
+      ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)} Live Sheets · Air 2026 (${items.length} sarana)</span>`
+      : `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("alert",12,2.4)} Mode Pratinjau</span>`;
+
+  const html = `
+    <div class="section-head"><div class="icon-badge" style="background:#E3F6FE;color:#0284C7">${icon("drop",20,2.1)}</div>
+      <div><h2>Laporan Rutin — Input Penggunaan Air Bersih (2026)</h2><p>Input bacaan meteran atau pemakaian air bersih bulanan per GI langsung ke Google Sheets <b>Air 2026</b>.</p></div></div>
+
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        ${srcBadge}
+        <span style="font-size:12.5px;color:var(--muted)">Data yang diinput di sini otomatis memperbarui grafik pada menu <b>Pengurangan Pencemaran Air → Penggunaan Air Bersih</b>.</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn primary" onclick="setActive('air')">${icon("trend",13,2.2)} Lihat Grafik Air Bersih →</button>
+        <button class="src-btn" onclick="exportAirBersihCsv()">${icon("file",13,2.2)} Unduh Excel (CSV)</button>
+        <button class="src-btn" onclick="loadAirBersih(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
+        <a class="src-btn" href="${escapeHtml(ab.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Sheet Air 2026</a>
+      </div>
+    </div>
+
+    <div class="bbm-form-card" id="air-input-card">
+      <div class="bbm-form-head">
+        <h3>${icon("drop",18,2.2,"#005BAA")} Form Input Bacaan Meteran / Pemakaian Air Bersih 2026</h3>
+        <span class="badge" style="background:#E8F2FC;color:#005BAA">Target Sheet: Air 2026</span>
+      </div>
+
+      ${!ab.canWrite && isLive ? `
+        <div class="note" style="margin-bottom:12px">${icon("alert",15,2)}<div><b>Satu langkah aktivasi tulis ke Google Sheets Air 2026:</b> Pasang skrip <code>scripts/air_bersih_apps_script.gs</code> di <i>Google Sheets Air → Ekstensi → Apps Script → Deploy Web App (Anyone)</i>, lalu masukkan URL <code>/exec</code> ke Vercel Environment Variable <code>AIR_BERSIH_APPS_SCRIPT_URL</code> dan Redeploy.</div></div>` : ""}
+
+      ${ab.toast ? `<div class="note ${ab.toast.ok?'ok':''}" style="margin-bottom:12px">${icon(ab.toast.ok?"check":"alert",15,2)}<div>${escapeHtml(ab.toast.msg)}</div></div>` : ""}
+
+      <form onsubmit="submitAirBersihForm(event)">
+        <div class="bbm-form-grid">
+          <div class="bbm-field">
+            <label>Pilih Sarana / Gardu Induk</label>
+            <select name="sarana" onchange="setAirBersihFilter('formSarana',this.value)">
+              ${items.map(x=>`<option value="${escapeHtml(x.sarana)}" ${defSarana===x.sarana?"selected":""}>${escapeHtml(x.sarana)} (${escapeHtml(x.ultg.replace(/^ULTG\s+/,""))})</option>`).join("")}
+            </select>
+            ${selItem ? `<div class="bbm-cur-hint">Sumber: ${escapeHtml(selItem.sumber)} · Flowmeter: ${selItem.flowmeter?"Ya":"Tidak"}</div>` : ""}
+          </div>
+
+          <div class="bbm-field">
+            <label>Bulan Pencatatan (2026)</label>
+            <select name="bulanIdx" onchange="setAirBersihFilter('formMonth',parseInt(this.value,10))">
+              ${MONTH_FULL.map((nm, idx)=>`<option value="${idx}" ${mIdx===idx?"selected":""}>${nm} 2026</option>`).join("")}
+            </select>
+            <div class="bbm-cur-hint">Tercatat saat ini: ${curReading!==null ? fmt1(curReading)+" m³" : "Belum terisi"}</div>
+          </div>
+
+          <div class="bbm-field">
+            <label>Mode Input</label>
+            <select name="mode" onchange="setAirBersihFilter('formMode',this.value)">
+              <option value="meter" ${ab.formMode==="meter"?"selected":""}>Angka Bacaan Meteran (m³) — sesuai sheet</option>
+              <option value="usage" ${ab.formMode==="usage"?"selected":""}>Volume Pemakaian Bulan Ini (+m³)</option>
+            </select>
+            <div class="bbm-cur-hint">Meteran sblmnya (${prevLabel}): ${prevReading!==null ? fmt1(prevReading)+" m³" : "–"}</div>
+          </div>
+
+          <div class="bbm-field">
+            <label>${ab.formMode==="usage" ? "Volume Pemakaian (+m³)" : "Angka Terbaca di Meteran (m³)"}</label>
+            <input type="number" name="nilai" step="0.01" min="0" required placeholder="${ab.formMode==='usage'?'Contoh: 65.5':(prevReading!==null ? 'Minimal > '+prevReading : 'Contoh: 1250.5')}">
+          </div>
+
+          <div class="bbm-field">
+            <label>Sumber Air (Opsional)</label>
+            <input type="text" name="sumber" placeholder="(Biarkan tetap: ${selItem?escapeHtml(selItem.sumber):'PDAM/Sumur'})">
+          </div>
+
+          <div class="bbm-field">
+            <label>Flowmeter (Opsional)</label>
+            <select name="flowmeter">
+              <option value="">(Biarkan tetap)</option>
+              <option value="Ya">Ya</option>
+              <option value="Tidak">Tidak</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bbm-form-foot">
+          <span style="font-size:12px;color:var(--muted)">${ab.formMode==="usage" ? "Sistem otomatis menjumlahkan volume pemakaian ke bacaan meteran bulan sebelumnya saat menyimpan ke sheet." : "Masukkan angka kumulatif yang terbaca pada meteran air (selisih bulanan untuk grafik dihitung otomatis)."}</span>
+          <button type="submit" class="src-btn primary" ${ab.formBusy?"disabled":""}>
+            ${icon("check",14,2.4)} ${ab.formBusy ? "Menyimpan ke Sheet Air 2026…" : "Simpan ke Google Sheets & Update Grafik"}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="table-wrap">
+      ${tableToolbar("Cari nama GI / sarana untuk pilih cepat…", items.length)}
+      <div class="table-scroll"><table style="min-width:1320px">
+        <thead><tr>
+          <th>No</th><th>Induk ULTG</th><th>Sarana / GI</th><th>Sumber</th>
+          ${MONTHS.map(m=>`<th class="num">${m}</th>`).join("")}
+          <th class="num">Total Pakai 2026</th><th>Aksi</th>
+        </tr></thead>
+        <tbody>${items.map(x=>`<tr style="${defSarana===x.sarana?'background:#EBF4FF;':''}">
+          <td class="num">${x.no}</td>
+          <td><span class="badge" style="background:#E8F2FC;color:#005BAA">${escapeHtml(x.ultg.replace(/^ULTG\s+/,""))}</span></td>
+          <td><b>${escapeHtml(x.sarana)}</b></td>
+          <td style="font-size:12px">${escapeHtml(x.sumber)}</td>
+          ${x.readings.map(v=>`<td class="num" style="${v===null?'color:#CBD5E1':''}">${v!==null ? fmt1(v) : "–"}</td>`).join("")}
+          <td class="num" style="font-weight:700;color:#059669">${x.total2026 ? fmt1(x.total2026)+" m³" : "–"}</td>
+          <td><button class="link-cell" style="border:none;cursor:pointer;font-family:inherit" data-gi="${escapeHtml(x.sarana)}" onclick="openAirInput(this.dataset.gi)">+ Input</button></td>
+        </tr>`).join("")}</tbody>
+      </table></div>
+    </div>
+    <div class="src-note ${isLive?'ok':''}">${icon(isLive?"check":"alert",12,2.4)} ${isLive ? `Sumber aktif: Google Sheets — sheet "Air 2026" (angka pada tabel di atas adalah bacaan meteran asli m³)` : "Mode pratinjau lokal — otomatis tersinkron ke sheet Air 2026 saat online di Vercel"}</div>`;
+
+  return { html, draw:()=>{} };
+}
 function lap_sf6(){ return laporanView("sf6"); }
 function lap_b3(){ return laporanView("b3"); }
 function lap_sampah(){

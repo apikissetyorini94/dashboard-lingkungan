@@ -150,8 +150,78 @@ export default async function handler(req, res) {
   const sheetId = process.env.AIR_BERSIH_SPREADSHEET_ID || DEFAULT_SHEET_ID;
   const sheet2026 = process.env.AIR_BERSIH_SHEET_NAME || DEFAULT_SHEET_2026;
   const gid2025 = process.env.AIR_BERSIH_GID_2025 || DEFAULT_GID_2025;
+  const appsScriptUrl = String(process.env.AIR_BERSIH_APPS_SCRIPT_URL || "").trim();
 
-  const url2026 = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheet2026)}`;
+  // POST: Kirim bacaan meteran / pemakaian air ke sheet "Air 2026" via Google Apps Script Web App
+  if (req.method === "POST") {
+    if (!appsScriptUrl) {
+      return res.status(501).json({
+        error: "Endpoint tulis Google Sheets (AIR_BERSIH_APPS_SCRIPT_URL) belum diatur di Vercel.",
+        detail:
+          "Pasang skrip scripts/air_bersih_apps_script.gs di Google Sheets Air 2026 (Ekstensi > Apps Script > Deploy Web App), " +
+          "lalu masukkan URL /exec ke Vercel Environment Variable AIR_BERSIH_APPS_SCRIPT_URL.",
+      });
+    }
+
+    try {
+      const payload = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
+      const { sarana, bulanIdx, nilai, mode, sumber, flowmeter } = payload;
+      const mIdx = parseInt(bulanIdx, 10);
+      const numVal = parseFloat(nilai);
+
+      if (!sarana || String(sarana).trim() === "") {
+        return res.status(400).json({ error: "Pilih sarana / Gardu Induk terlebih dahulu." });
+      }
+      if (isNaN(mIdx) || mIdx < 0 || mIdx > 11) {
+        return res.status(400).json({ error: "Bulan tidak valid (0–11)." });
+      }
+      if (isNaN(numVal) || numVal < 0) {
+        return res.status(400).json({ error: "Nilai meteran / pemakaian harus angka ≥ 0." });
+      }
+
+      const forward = await fetch(appsScriptUrl, {
+        method: "POST",
+        redirect: "follow",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sarana: String(sarana).trim(),
+          bulanIdx: mIdx,
+          bulan: MONTHS[mIdx],
+          nilai: numVal,
+          mode: mode === "usage" ? "usage" : "meter",
+          sumber: String(sumber || "").trim(),
+          flowmeter: String(flowmeter || "").trim(),
+        }),
+      });
+
+      const txt = await forward.text();
+      let parsed = null;
+      try {
+        parsed = JSON.parse(txt);
+      } catch (_) {}
+
+      if (!forward.ok || (parsed && parsed.ok === false)) {
+        return res.status(502).json({
+          error: (parsed && parsed.error) || `Google Apps Script menolak permintaan (HTTP ${forward.status}).`,
+          detail: (parsed && parsed.detail) || txt.slice(0, 300),
+        });
+      }
+
+      return res.status(200).json({
+        ok: true,
+        message: (parsed && parsed.message) || "Data penggunaan air berhasil disimpan ke sheet Air 2026.",
+        result: parsed,
+      });
+    } catch (e) {
+      return res.status(502).json({
+        error: "Gagal mengirim data ke Google Apps Script Air 2026.",
+        detail: e.message,
+      });
+    }
+  }
+
+  const bust = req.query && req.query.nocache ? `&_t=${Date.now()}` : "";
+  const url2026 = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheet2026)}${bust}`;
   const url2025 = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=${gid2025}`;
 
   try {
@@ -262,9 +332,14 @@ export default async function handler(req, res) {
     const grandTotal2026 = Number(monthlyTotals.reduce((a, b) => a + b, 0).toFixed(2));
     const activeMonths = monthly.filter((m) => m.total > 0).length;
 
-    res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
+    if (req.query && req.query.nocache) {
+      res.setHeader("Cache-Control", "no-store");
+    } else {
+      res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
+    }
     return res.status(200).json({
       source: "google_sheets",
+      canWrite: Boolean(appsScriptUrl),
       sheetName: sheet2026,
       spreadsheetUrl: `https://docs.google.com/spreadsheets/d/${sheetId}/edit#gid=${gid2025}`,
       updatedAt: new Date().toISOString(),
