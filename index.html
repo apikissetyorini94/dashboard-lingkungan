@@ -1160,8 +1160,8 @@ const TAB_INFO = {
   beranda:{label:"Dashboard Eksekutif", crumb:"PLN UPT Palembang · UIP3B Sumatera", icon:"home"},
   energi:{label:"Pemakaian Energi", crumb:"Efisiensi Energi · Konsumsi Sendiri (PS)", icon:"zap"},
   program:{label:"Program Penghematan", crumb:"Efisiensi Energi · Optimalisasi Lampu & AC", icon:"bulb"},
-  air:{label:"Penggunaan Air", crumb:"Konservasi Air · Tren Bulanan", icon:"drop"},
-  gardu:{label:"Air per Gardu Induk", crumb:"Konservasi Air · Detail 26 Lokasi", icon:"grid"},
+  air:{label:"Penggunaan Air Bersih", crumb:"Konservasi Air · Live Google Sheets Air 2026 per GI", icon:"drop"},
+  gardu:{label:"Air per Gardu Induk", crumb:"Konservasi Air · Rekap & Grafik Bulanan per GI (2026)", icon:"grid"},
   air_uji:{label:"Pengujian Air Limbah & Air Bersih", crumb:"Pengurangan Pencemaran Air · Live Google Sheets UPT Palembang", icon:"flask"},
   sampah:{label:"Pengelolaan Sampah", crumb:"Operasional · Integrasi Sampah Pintar", icon:"recycle"},
   sertifikasi:{label:"SK Tim & Sertifikasi", crumb:"Tata Kelola · Kompetensi Pegawai", icon:"award"},
@@ -1235,7 +1235,8 @@ let state = {
   calSelectedDay: null,
   sampah:{status:"idle", rows:[], demo:false, err:null},
   monaling:{status:"idle", rows:[], source:"demo", tahun:"2026", availableYears:["2026"], pendingIds:[], loadingDetails:false, updatedAt:null, err:null, segmen:"Semua", zona:"Semua", chartScope:"top10", subTab:"rapor"},
-  airUji:{status:"idle", rows:[], source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1mkEyj_WaX37HWQ0V2Aj6U-lYiHS-pmkUmQ7uUFutxYE/edit#gid=1919135371", updatedAt:null, err:null, mode:"limbah", ultg:"Semua", lokasi:"Semua", bulan:"Semua", param:"pH", subTab:"lokasi"}
+  airUji:{status:"idle", rows:[], source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1mkEyj_WaX37HWQ0V2Aj6U-lYiHS-pmkUmQ7uUFutxYE/edit#gid=1919135371", updatedAt:null, err:null, mode:"limbah", ultg:"Semua", lokasi:"Semua", bulan:"Semua", param:"pH", subTab:"lokasi"},
+  airBersih:{status:"idle", items:[], monthly:[], summary:null, source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1no6SP6Ng2XBwi1es0BxIaldsb3laAeXLtD2VfJCMC4g/edit#gid=1859266602", updatedAt:null, err:null, ultg:"Semua", selectedGI:"Semua", sumber:"Semua", chartMode:"total", tableMode:"usage"}
 };
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -1429,7 +1430,7 @@ async function loadSheets(){
   render();
 }
 
-function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); }
+function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); }
 
 function updateSyncPill(){
   const el=document.getElementById("sync-status");
@@ -1811,6 +1812,92 @@ function getFilteredAirUjiRows(){
     if(state.airUji.bulan!=="Semua" && r.bulan!==state.airUji.bulan) return false;
     return true;
   });
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   PENGGUNAAN AIR BERSIH 2026 PER GI PER BULAN (LIVE GOOGLE SHEETS)
+   ═══════════════════════════════════════════════════════════════════ */
+const AIR_BERSIH_DEMO = [
+  { no:1, ultg:"Kantor UPT Palembang", sarana:"UPT PALEMBANG", sumber:"PDAM", flowmeter:true, baseDes2025:13182.01, readings:[13405.82,13576.3,13718.53,13990.01,14052.11,14265,14478,14692,15067.97,15430.36,15420.04,null], usage:[223.81,170.48,142.23,271.48,62.1,212.89,213,214,375.97,362.39,null,null], total2026:2248.35, avgMonthly:224.84, maxMonthly:375.97, filledMonths:10, hasData:true, anomalies:[{bulan:"NOV",prev:15430.36,cur:15420.04}] },
+  { no:6, ultg:"ULTG Keramasan", sarana:"GI SUNGAI KEDUKAN", sumber:"Sumur", flowmeter:true, baseDes2025:1215, readings:[1312,1390,1415,1501,1702,1801,1888,1958,2040,2051,2074,null], usage:[97,78,25,86,201,99,87,70,82,11,23,null], total2026:859, avgMonthly:78.09, maxMonthly:201, filledMonths:11, hasData:true, anomalies:[] },
+  { no:22, ultg:"ULTG Boom Baru", sarana:"GI SEDUDUK PUTIH", sumber:"PDAM", flowmeter:true, baseDes2025:2826.75, readings:[2884.7,2928.59,2975.82,3029.72,3058.12,3142.53,3214.89,3272.08,3380.09,3459.37,3545.91,null], usage:[57.95,43.89,47.23,53.9,28.4,84.41,72.36,57.19,108.01,79.28,86.54,null], total2026:719.16, avgMonthly:65.38, maxMonthly:108.01, filledMonths:11, hasData:true, anomalies:[] },
+  { no:8, ultg:"ULTG Keramasan", sarana:"GI KAYU AGUNG", sumber:"PDAM", flowmeter:true, baseDes2025:4398, readings:[4432,4518,4583,4644,4713,4762,4812,4858,4952,5024,5080,null], usage:[34,86,65,61,69,49,50,46,94,72,56,null], total2026:682, avgMonthly:62, maxMonthly:94, filledMonths:11, hasData:true, anomalies:[] },
+  { no:10, ultg:"ULTG Borang", sarana:"GIS KOTA BARAT", sumber:"PDAM", flowmeter:true, baseDes2025:776, readings:[810.44,839.7,891.8,956.4,1043.4,1105.5,1168.4,1221.7,1285.48,1356.5,1411.7,null], usage:[34.44,29.26,52.1,64.6,87,62.1,62.9,53.3,63.78,71.02,55.2,null], total2026:635.7, avgMonthly:57.79, maxMonthly:87, filledMonths:11, hasData:true, anomalies:[] }
+];
+
+async function loadAirBersih(force){
+  if(state.airBersih.status==="loading") return;
+  if(!force && state.airBersih.status==="ready" && state.airBersih.source==="google_sheets") return;
+  state.airBersih = {...state.airBersih, status:"loading", err:null};
+  if(state.active==="air" || state.active==="gardu" || state.active==="lap_air") render();
+  try{
+    const r = await fetch("/api/air-bersih");
+    if(!r.ok){
+      let msg = "HTTP "+r.status;
+      try{ const j=await r.json(); if(j.error) msg=j.error+(j.detail?" — "+j.detail:""); }catch(_){}
+      throw new Error(msg);
+    }
+    const data = await r.json();
+    const items = Array.isArray(data.items) ? data.items : [];
+    if(!items.length) throw new Error("Sheet Air 2026 belum mengembalikan data GI.");
+    state.airBersih = {
+      ...state.airBersih,
+      status:"ready",
+      items,
+      monthly:data.monthly || [],
+      summary:data.summary || null,
+      source:"google_sheets",
+      spreadsheetUrl:data.spreadsheetUrl || state.airBersih.spreadsheetUrl,
+      updatedAt:data.updatedAt || new Date().toISOString(),
+      err:null
+    };
+  }catch(e){
+    state.airBersih = {...state.airBersih, status:"ready", items:AIR_BERSIH_DEMO, source:"demo", err:e.message};
+  }
+  render();
+}
+
+function getAirBersihItems(){
+  return (state.airBersih.items && state.airBersih.items.length) ? state.airBersih.items : AIR_BERSIH_DEMO;
+}
+
+function setAirBersihFilter(field, val){
+  state.airBersih[field] = val;
+  if(field==="ultg") state.airBersih.selectedGI = "Semua";
+  render();
+}
+
+function selectAirBersihGI(sarana, scrollToChart){
+  state.airBersih.selectedGI = sarana;
+  if(state.active!=="air" && state.active!=="lap_air"){
+    state.active = "air";
+  }
+  render();
+  if(scrollToChart){
+    setTimeout(()=>{ const el=document.getElementById("air-charts-anchor"); if(el) el.scrollIntoView({behavior:"smooth",block:"start"}); }, 60);
+  }
+}
+
+function exportAirBersihCsv(){
+  const items = getAirBersihItems().filter(x=>{
+    if(state.airBersih.ultg!=="Semua" && x.ultg!==state.airBersih.ultg) return false;
+    if(state.airBersih.sumber!=="Semua" && x.sumber!==state.airBersih.sumber) return false;
+    if(state.airBersih.selectedGI!=="Semua" && x.sarana!==state.airBersih.selectedGI) return false;
+    return true;
+  });
+  const mode = state.airBersih.tableMode || "usage";
+  const esc = v => `"${String(v==null?"":v).replace(/"/g,'""')}"`;
+  const headers = ["ULTG","Sarana / GI","Sumber Air","Flowmeter",...MONTHS.map(m=>`${m} 2026 (m3)`),"Total 2026 (m3)","Rata-rata/Bulan (m3)"];
+  const lines = [headers.map(esc).join(",")].concat(items.map(x=>{
+    const arr = mode==="readings" ? x.readings : x.usage;
+    return [x.ultg, x.sarana, x.sumber, x.flowmeter?"Ya":"Tidak", ...arr.map(v=>v!==null?v:""), x.total2026, x.avgMonthly].map(esc).join(",");
+  }));
+  const blob = new Blob(["\uFEFF"+lines.join("\r\n")], { type:"text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `Penggunaan_Air_Bersih_2026_per_GI_${mode==="readings"?"BacaanMeter":"Pemakaian"}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
 }
 
 let charts={};
@@ -2500,6 +2587,9 @@ function beranda(){
       }
 
       const wm=w.monthly;
+      const liveW26 = (state.airBersih.source==="google_sheets" && state.airBersih.monthly && state.airBersih.monthly.length===12)
+        ? state.airBersih.monthly.map(m=>m.total>0 ? m.total : null)
+        : wm.map(m=>clampWater(m.y2026));
       const ctxW=document.getElementById("c_waterMonthly");
       if(ctxW){
         charts.wm=new Chart(ctxW,{
@@ -2508,7 +2598,7 @@ function beranda(){
             labels:wm.map(m=>m.bulan),
             datasets:[
               {label:"2025",data:wm.map(m=>clampWater(m.y2025)),backgroundColor:"#005BAA",borderRadius:6,maxBarThickness:22},
-              {label:"2026",data:wm.map(m=>clampWater(m.y2026)),backgroundColor:"#00AEEF",borderRadius:6,maxBarThickness:22}
+              {label:"2026 (Air 2026)",data:liveW26,backgroundColor:"#00AEEF",borderRadius:6,maxBarThickness:22}
             ]
           },
           options:barOpts(v=>fmt1(v)+" m³",true)
@@ -2603,41 +2693,310 @@ function program(){
     draw:()=>{}};
 }
 
-/* ---------- AIR ---------- */
+/* ---------- PENGGUNAAN AIR BERSIH 2026 (GRAFIK BULANAN PER GI) ---------- */
 function air(){
-  const w=DATA.water;
-  return { html:`
+  if(state.airBersih.status==="idle"){ setTimeout(()=>loadAirBersih(false), 15); }
+  const allItems = getAirBersihItems();
+  const ultgList = [...new Set(allItems.map(x=>x.ultg))];
+  const sumberList = [...new Set(allItems.map(x=>x.sumber).filter(s=>s && s!=="–"))].sort();
+
+  const baseItems = allItems.filter(x=>{
+    if(state.airBersih.ultg!=="Semua" && x.ultg!==state.airBersih.ultg) return false;
+    if(state.airBersih.sumber!=="Semua" && x.sumber!==state.airBersih.sumber) return false;
+    return true;
+  });
+
+  if(state.airBersih.selectedGI!=="Semua" && !baseItems.some(x=>x.sarana===state.airBersih.selectedGI)){
+    state.airBersih.selectedGI = "Semua";
+  }
+
+  const selGI = state.airBersih.selectedGI;
+  const isAll = selGI==="Semua";
+  const focusItem = isAll ? null : baseItems.find(x=>x.sarana===selGI);
+  const viewItems = isAll ? baseItems : (focusItem ? [focusItem] : []);
+  const activeItems = baseItems.filter(x=>x.total2026>0).sort((a,b)=>b.total2026-a.total2026);
+
+  // Hitung seri bulanan (Jan–Des 2026) untuk tampilan aktif
+  const monthlyVals = MONTHS.map((m, idx)=>{
+    if(focusItem) return focusItem.usage[idx];
+    const sum = viewItems.reduce((acc, it)=>acc + (it.usage[idx]!==null ? it.usage[idx] : 0), 0);
+    const hasAny = viewItems.some(it=>it.usage[idx]!==null);
+    return hasAny ? Number(sum.toFixed(2)) : null;
+  });
+  const filledMonthPairs = MONTHS.map((m, idx)=>({ bulan:m, val:monthlyVals[idx] })).filter(x=>x.val!==null && x.val>0);
+  const total2026 = Number(filledMonthPairs.reduce((a,b)=>a+b.val, 0).toFixed(2));
+  const avgMonth = filledMonthPairs.length ? Number((total2026 / filledMonthPairs.length).toFixed(2)) : 0;
+  const peakMonth = filledMonthPairs.length ? filledMonthPairs.reduce((a,b)=>b.val>a.val?b:a) : { bulan:"–", val:0 };
+  const topGI = activeItems[0] || null;
+  const anomalyList = viewItems.flatMap(it=>(it.anomalies||[]).map(a=>`${it.sarana} (${a.bulan})`));
+
+  const isLive = state.airBersih.source==="google_sheets";
+  const isLoading = state.airBersih.status==="loading";
+  const srcBadge = isLoading
+    ? `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("refresh",12,2.4)} Memuat Sheet Air 2026…</span>`
+    : isLive
+      ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)} Live Sheets · Air 2026 (${allItems.length} sarana)</span>`
+      : `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("alert",12,2.4)} Mode Pratinjau · Air 2026</span>`;
+
+  const chartMode = state.airBersih.chartMode || "total";
+  const tableMode = state.airBersih.tableMode || "usage";
+  const rankHeight = Math.max(290, Math.min(580, activeItems.length * 30 + 50));
+
+  const kpis = isAll ? [
+    { ic:"drop", c:"#005BAA", bg:"#E8F2FC", v:fmt1(total2026), unit:"m³", l:"Total Pemakaian Air 2026", sub:`Periode terisi ${filledMonthPairs.length} bulan (Jan–${filledMonthPairs.length?filledMonthPairs[filledMonthPairs.length-1].bulan:"–"})` },
+    { ic:"gauge", c:"#0284C7", bg:"#E3F6FE", v:fmt1(avgMonth), unit:"m³/bln", l:"Rata-rata Pemakaian / Bulan", sub:`Bulan tertinggi: ${peakMonth.bulan} (${fmt1(peakMonth.val)} m³)` },
+    { ic:"grid", c:"#059669", bg:"#E6F8F1", v:`${activeItems.length}/${baseItems.length}`, unit:"GI", l:"Sarana Aktif Terukur", sub:`${baseItems.filter(x=>x.flowmeter).length} lokasi dilengkapi flowmeter` },
+    { ic:"trend", c:"#D97706", bg:"#FEF3C7", v:topGI ? fmt1(topGI.total2026) : "0", unit:"m³", l:"Pemakaian Tertinggi 2026", sub:topGI ? `${topGI.sarana} (${topGI.sumber})` : "–" }
+  ] : [
+    { ic:"drop", c:"#005BAA", bg:"#E8F2FC", v:fmt1(total2026), unit:"m³", l:`Total 2026 — ${focusItem.sarana}`, sub:`Sumber air: ${focusItem.sumber} · Flowmeter: ${focusItem.flowmeter?"Ya":"Tidak"}` },
+    { ic:"gauge", c:"#0284C7", bg:"#E3F6FE", v:fmt1(avgMonth), unit:"m³/bln", l:"Rata-rata Pemakaian / Bulan", sub:`Dari ${filledMonthPairs.length} bulan terukur tahun 2026` },
+    { ic:"trend", c:"#D97706", bg:"#FEF3C7", v:fmt1(peakMonth.val), unit:"m³", l:`Bulan Puncak (${peakMonth.bulan})`, sub:`Bacaan akhir Des 2025: ${focusItem.baseDes2025!==null ? fmt1(focusItem.baseDes2025)+" m³" : "–"}` },
+    { ic:"check", c:"#059669", bg:"#E6F8F1", v:focusItem.ultg.replace(/^ULTG\s+/,""), unit:"", l:"Induk Unit / ULTG", sub:focusItem.anomalies.length ? `${focusItem.anomalies.length} catatan koreksi meteran` : "Pencatatan meteran konsisten" }
+  ];
+
+  const html = `
     <div class="section-head"><div class="icon-badge" style="background:#E3F6FE;color:#0284C7">${icon("drop",20,2.1)}</div>
-      <div><h2>Penggunaan Air</h2><p>Konsumsi air seluruh gardu induk & kantor lintas tahun.</p></div></div>
-    <div class="kpi-grid">
-      <div class="kpi-card"><div class="kpi-accent" style="background:#005BAA"></div><div class="kpi-icon" style="background:#E8F2FC;color:#005BAA">${icon("drop",17,2)}</div><div><div class="kpi-value">${fmt1(w.summary.total2025)}</div><div class="kpi-label">Total Konsumsi 2025 (m³)</div></div></div>
-      <div class="kpi-card"><div class="kpi-accent" style="background:#00AEEF"></div><div class="kpi-icon" style="background:#E3F6FE;color:#0284C7">${icon("drop",17,2)}</div><div><div class="kpi-value">${fmt1(w.summary.total2026)}</div><div class="kpi-label">Total 2026 s.d. Mar (m³)</div></div></div>
-      <div class="kpi-card"><div class="kpi-accent" style="background:#059669"></div><div class="kpi-icon" style="background:#E6F8F1;color:#059669">${icon("gauge",17,2)}</div><div><div class="kpi-value">${fmt1(w.summary.avg2025)}</div><div class="kpi-label">Rata-rata/Gardu 2025 (m³)</div></div></div>
-      <div class="kpi-card"><div class="kpi-accent" style="background:#D97706"></div><div class="kpi-icon" style="background:#FEF3C7;color:#D97706">${icon("grid",17,2)}</div><div><div class="kpi-value">${w.summary.totalGardu}</div><div class="kpi-label">Total Gardu Dipantau</div></div></div>
+      <div><h2>Penggunaan Air Bersih 2026 — Grafik Rutin per GI</h2><p>Pemantauan pemakaian air bersih bulanan per Gardu Induk dari Google Sheets <b>Air 2026</b> (selisih otomatis bacaan meteran air).</p></div></div>
+
+    <div class="em-hero">
+      <div>
+        <div class="em-hero-eyebrow">${icon("drop",14,2.2,"#FFD100")} Monitoring Konservasi Air Bersih · Sheet "Air 2026"</div>
+        <h3>${isAll ? `TOTAL PENGGUNAAN AIR 2026: ${fmt1(total2026)} m³ (${activeItems.length} GI AKTIF)` : `${escapeHtml(focusItem.sarana)} — ${fmt1(total2026)} m³ (2026)`}</h3>
+        <p>${isAll
+          ? `Pemakaian air bulanan dihitung otomatis dari <b>selisih angka meteran air antar bulan</b> pada sheet <b>Air 2026</b> (dengan basis penutup Des 2025 untuk Januari). Pilih <b>Gardu Induk</b> di filter atau klik tombol <b>Grafik →</b> di tabel untuk melihat kurva rutin tiap GI.`
+          : `Induk unit <b>${escapeHtml(focusItem.ultg)}</b> · Sumber air <b>${escapeHtml(focusItem.sumber)}</b> · Flowmeter <b>${focusItem.flowmeter?"Terpasang":"Belum ada"}</b>. Rata-rata pemakaian rutin <b>${fmt1(avgMonth)} m³/bulan</b> dengan puncak pada bulan <b>${peakMonth.bulan} (${fmt1(peakMonth.val)} m³)</b>.`
+        }</p>
+      </div>
+      <div class="em-zones">
+        <div class="em-zone">
+          <div class="z-num">${fmt1(total2026)}</div>
+          <div class="z-lbl">Total 2026 (m³)</div>
+          <div class="z-sub">${filledMonthPairs.length} bulan terukur</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${fmt1(avgMonth)}</div>
+          <div class="z-lbl">Rata-rata / Bln</div>
+          <div class="z-sub">m³ per bulan</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${isAll ? activeItems.length : (focusItem.flowmeter ? "YA" : "TIDAK")}</div>
+          <div class="z-lbl">${isAll ? "GI Aktif" : "Flowmeter"}</div>
+          <div class="z-sub">${isAll ? `dari ${baseItems.length} sarana` : escapeHtml(focusItem.sumber)}</div>
+        </div>
+      </div>
     </div>
-    <div class="note">${icon("alert",16,2)}<div>Beberapa bacaan meteran mengandung anomali (nilai negatif atau lonjakan ekstrem, mis. Maret 2025) yang menandakan kesalahan pencatatan. Grafik bulanan menyembunyikan nilai di luar rentang wajar agar tetap terbaca.</div></div>
-    <div class="panel"><div class="panel-head"><h3>${icon("trend",16,2,"#005BAA")} Konsumsi Air per Bulan (m³) — nilai wajar</h3></div><div class="chart-box"><canvas id="c_wm2"></canvas></div></div>`,
+
+    <div class="em-filter-bar" id="air-charts-anchor">
+      <div class="em-filter-group">
+        ${srcBadge}
+        <select class="em-select" onchange="setAirBersihFilter('ultg',this.value)" title="Filter Induk ULTG">
+          <option value="Semua" ${state.airBersih.ultg==="Semua"?"selected":""}>Semua ULTG (${allItems.length} sarana)</option>
+          ${ultgList.map(u=>`<option value="${escapeHtml(u)}" ${state.airBersih.ultg===u?"selected":""}>${escapeHtml(u)}</option>`).join("")}
+        </select>
+        <select class="em-select" onchange="setAirBersihFilter('selectedGI',this.value)" title="Pilih Gardu Induk untuk Grafik Bulanan">
+          <option value="Semua" ${isAll?"selected":""}>Semua GI / Sarana (${baseItems.length})</option>
+          ${[...baseItems].sort((a,b)=>b.total2026-a.total2026).map(x=>`<option value="${escapeHtml(x.sarana)}" ${selGI===x.sarana?"selected":""}>${escapeHtml(x.sarana)} (${fmt1(x.total2026)} m³)</option>`).join("")}
+        </select>
+        <select class="em-select" onchange="setAirBersihFilter('sumber',this.value)" title="Filter Sumber Air">
+          <option value="Semua" ${state.airBersih.sumber==="Semua"?"selected":""}>Semua Sumber Air</option>
+          ${sumberList.map(s=>`<option value="${escapeHtml(s)}" ${state.airBersih.sumber===s?"selected":""}>${escapeHtml(s)}</option>`).join("")}
+        </select>
+        ${!isAll ? `<button class="src-btn" onclick="setAirBersihFilter('selectedGI','Semua')">← Semua GI</button>` : ""}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn primary" onclick="exportAirBersihCsv()">${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
+        <button class="src-btn" onclick="loadAirBersih(true)">${icon("refresh",13,2.2)} Segarkan</button>
+        <a class="src-btn" href="${escapeHtml(state.airBersih.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Sheet Air 2026</a>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-accent" style="background:${k.c}"></div><div class="kpi-icon" style="background:${k.bg};color:${k.c}">${icon(k.ic,17,2)}</div><div><div class="kpi-value">${k.v}${k.unit?` <span class="unit">${k.unit}</span>`:""}</div><div class="kpi-label">${k.l}</div><div class="kpi-sub">${k.sub}</div></div></div>`).join("")}
+    </div>
+
+    ${isAll ? `
+      <div class="em-view-bar">
+        <div style="font-size:12.5px;color:var(--muted);font-weight:600">Mode Grafik Bulanan:</div>
+        <div class="em-tabs">
+          <button class="em-tab ${chartMode==='total'?'active':''}" onclick="setAirBersihFilter('chartMode','total')">Total Bulanan Semua GI</button>
+          <button class="em-tab ${chartMode==='top5'?'active':''}" onclick="setAirBersihFilter('chartMode','top5')">Tren Perbandingan Top 5 GI</button>
+        </div>
+      </div>` : ""}
+
+    <div class="charts-row">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("trend",15,2.2,"#005BAA")} ${isAll ? (chartMode==="top5" ? "Tren Pemakaian Air Bulanan — Top 5 GI (m³)" : "Pemakaian Air Rutin per Bulan 2026 (m³)") : `Pemakaian Air Rutin Bulanan — ${escapeHtml(focusItem.sarana)} (m³)`}</h3>
+            <div class="panel-sub">${isAll ? (chartMode==="top5" ? "Perbandingan kurva bulanan 5 gardu dengan pemakaian tertinggi Jan–Nov 2026" : "Total pemakaian bersih bulanan seluruh sarana terfilter · garis putus-putus = rata-rata bulanan") : `Selisih bacaan meteran bulanan Jan–Nov 2026 · garis putus-putus = rata-rata ${fmt1(avgMonth)} m³/bln`}</div>
+          </div>
+          <span class="panel-tag">${isAll ? "2026 · m³" : escapeHtml(focusItem.sumber)}</span>
+        </div>
+        <div class="chart-box" style="height:310px"><canvas id="c_airMonthlyGI"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("grid",15,2.2,"#059669")} Peringkat Total Penggunaan Air 2026 per GI (m³)</h3>
+            <div class="panel-sub">Klik salah satu nama GI di tabel bawah (atau dropdown di atas) untuk fokus grafik bulanannya</div>
+          </div>
+          <span class="panel-tag">${activeItems.length} GI aktif</span>
+        </div>
+        <div class="chart-box" style="height:${rankHeight}px"><canvas id="c_airRankGI"></canvas></div>
+      </div>
+    </div>
+
+    ${anomalyList.length ? `
+      <div class="note">${icon("alert",16,2)}<div><b>Catatan Validasi Meteran:</b> Terdeteksi ${anomalyList.length} bacaan meteran lebih kecil dari bulan sebelumnya pada <b>${escapeHtml(anomalyList.slice(0,5).join(", "))}${anomalyList.length>5?"…":""}</b>. Nilai negatif otomatis dikecualikan dari grafik agar tren tetap akurat (cek tab <i>Angka Bacaan Meteran</i> di bawah untuk verifikasi angka asli).</div></div>` : ""}
+
+    <div class="em-view-bar">
+      <div class="em-tabs">
+        <button class="em-tab ${tableMode==='usage'?'active':''}" onclick="setAirBersihFilter('tableMode','usage')">Pemakaian Bulanan (m³) <span class="cnt">${baseItems.length}</span></button>
+        <button class="em-tab ${tableMode==='readings'?'active':''}" onclick="setAirBersihFilter('tableMode','readings')">Angka Bacaan Meteran Asli (m³)</button>
+      </div>
+      <span style="font-size:12px;color:var(--muted)">Klik tombol <b>Grafik →</b> pada baris GI mana saja untuk menampilkan grafik bulanannya.</span>
+    </div>
+
+    <div class="table-wrap">
+      ${tableToolbar("Cari nama GI, ULTG, atau sumber air…", baseItems.length)}
+      <div class="table-scroll"><table style="min-width:1280px">
+        <thead><tr>
+          <th>Induk ULTG</th><th>Sarana / GI</th><th>Sumber</th><th>Meter</th>
+          ${MONTHS.map(m=>`<th class="num">${m}</th>`).join("")}
+          <th class="num">Total 2026</th><th class="num">Avg/Bln</th><th>Aksi</th>
+        </tr></thead>
+        <tbody>${[...baseItems].sort((a,b)=>b.total2026-a.total2026).map(x=>{
+          const arr = tableMode==="readings" ? x.readings : x.usage;
+          const isSel = selGI===x.sarana;
+          return `<tr style="${isSel?'background:#EBF4FF;':''}">
+            <td><span class="badge" style="background:#E8F2FC;color:#005BAA">${escapeHtml(x.ultg.replace(/^ULTG\s+/,""))}</span></td>
+            <td><b>${escapeHtml(x.sarana)}</b></td>
+            <td style="font-size:12px">${escapeHtml(x.sumber)}</td>
+            <td><span class="badge" style="background:${x.flowmeter?'#E6F8F1':'#F1F5F9'};color:${x.flowmeter?'#047857':'#64748B'}">${x.flowmeter?"Ya":"Tidak"}</span></td>
+            ${arr.map((v,mi)=>{
+              const isAnom = tableMode==="usage" && (x.anomalies||[]).some(a=>a.bulan===MONTHS[mi]);
+              if(isAnom) return `<td class="num" style="color:#B91C1C;font-weight:700" title="Bacaan meteran turun dari bulan sebelumnya">⚠</td>`;
+              return `<td class="num" style="${v===null?'color:#CBD5E1':''}">${v!==null ? fmt1(v) : "–"}</td>`;
+            }).join("")}
+            <td class="num" style="font-weight:700;color:#005BAA">${x.total2026 ? fmt1(x.total2026) : "–"}</td>
+            <td class="num">${x.avgMonthly ? fmt1(x.avgMonthly) : "–"}</td>
+            <td><button class="link-cell" style="border:none;cursor:pointer;font-family:inherit" data-gi="${escapeHtml(x.sarana)}" onclick="selectAirBersihGI(this.dataset.gi, true)">Grafik →</button></td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table></div>
+    </div>
+    <div class="src-note ${isLive?'ok':''}">${icon(isLive?"check":"alert",12,2.4)} ${isLive ? `Sumber aktif: Google Sheets — sheet "Air 2026" (${allItems.length} sarana · ${allItems.filter(x=>x.hasData).length} aktif terukur)` : "Mode pratinjau lokal — akan tersinkron otomatis ke sheet Air 2026 saat online di Vercel"}</div>`;
+
+  return {
+    html,
     draw:()=>{
-      const wm=w.monthly;
-      charts.wm2=new Chart(document.getElementById("c_wm2"),{type:"bar",data:{labels:wm.map(m=>m.bulan),datasets:[
-        {label:"2025",data:wm.map(m=>clampWater(m.y2025)),backgroundColor:"#005BAA",borderRadius:6},
-        {label:"2026",data:wm.map(m=>clampWater(m.y2026)),backgroundColor:"#00AEEF",borderRadius:6}
-      ]},options:barOpts(v=>fmt1(v)+" m³",true)});
-    }};
+      // Chart 1: Grafik Bulanan (Total / Top 5 / Per GI Terpilih)
+      const el1 = document.getElementById("c_airMonthlyGI");
+      if(el1){
+        if(isAll && chartMode==="top5"){
+          const palette = ["#005BAA","#059669","#D97706","#00AEEF","#7C3AED"];
+          const top5 = activeItems.slice(0,5);
+          const datasets = top5.map((it, idx)=>({
+            label: it.sarana,
+            data: it.usage,
+            borderColor: palette[idx % palette.length],
+            backgroundColor: palette[idx % palette.length] + "22",
+            tension: .32,
+            borderWidth: 2.4,
+            pointRadius: 3.5,
+            spanGaps: true
+          }));
+          const opts = lineOpts(" m³");
+          opts.plugins.tooltip.callbacks.label = c => `${c.dataset.label}: ${fmt1(c.parsed.y)} m³`;
+          opts.scales.y.beginAtZero = true;
+          charts.airM = new Chart(el1, { type:"line", data:{ labels:MONTHS, datasets }, options:opts });
+        } else {
+          const vals = monthlyVals;
+          const opts = barOpts(v=>fmt1(v)+" m³", false);
+          opts.plugins.tooltip.callbacks.afterLabel = c => {
+            if(!focusItem) return "";
+            const rd = focusItem.readings[c.dataIndex];
+            return rd!==null ? `Bacaan meteran: ${fmt1(rd)} m³` : "";
+          };
+          if(avgMonth > 0){
+            opts.plugins.thresholdLine = { value:avgMonth, label:`RATA-RATA ${fmt1(avgMonth)} m³`, color:"#D97706", bg:"#FEF3C7" };
+          }
+          opts.scales.y.beginAtZero = true;
+          charts.airM = new Chart(el1, {
+            type:"bar",
+            data:{
+              labels:MONTHS,
+              datasets:[{
+                label: isAll ? "Total Pemakaian Air (m³)" : `Pemakaian ${focusItem.sarana} (m³)`,
+                data: vals,
+                backgroundColor: vals.map(v=>v!==null && v>=avgMonth*1.25 ? "#D97706" : (isAll ? "#005BAA" : "#0284C7")),
+                borderRadius: 6
+              }]
+            },
+            options:opts,
+            plugins:[thresholdLinePlugin]
+          });
+        }
+      }
+
+      // Chart 2: Peringkat Total Penggunaan Air 2026 per GI
+      const el2 = document.getElementById("c_airRankGI");
+      if(el2 && activeItems.length){
+        const rLabels = activeItems.map(x=>x.sarana);
+        const rVals = activeItems.map(x=>x.total2026);
+        const opts2 = barOpts(v=>fmt1(v)+" m³", false, true);
+        opts2.scales.x.beginAtZero = true;
+        opts2.onClick = (evt, els)=>{
+          if(els && els.length){
+            const hit = activeItems[els[0].index];
+            if(hit) selectAirBersihGI(hit.sarana, false);
+          }
+        };
+        charts.airR = new Chart(el2, {
+          type:"bar",
+          data:{
+            labels:rLabels,
+            datasets:[{
+              label:"Total 2026 (m³)",
+              data:rVals,
+              backgroundColor:activeItems.map(x=>selGI===x.sarana ? "#FFD100" : "#059669"),
+              borderColor:activeItems.map(x=>selGI===x.sarana ? "#005BAA" : "transparent"),
+              borderWidth:activeItems.map(x=>selGI===x.sarana ? 2 : 0),
+              borderRadius:5
+            }]
+          },
+          options:opts2
+        });
+      }
+    }
+  };
 }
 
-/* ---------- GARDU ---------- */
+/* ---------- AIR PER GARDU (TERINTEGRASI LIVE AIR 2026) ---------- */
 function gardu(){
-  const w=DATA.water;
-  const rows=[...w.gardu].sort((a,b)=>b.y2025-a.y2025);
-  const maxG=Math.max(...rows.map(r=>Math.abs(r.y2025)));
+  if(state.airBersih.status==="idle"){ setTimeout(()=>loadAirBersih(false), 15); }
+  const items = [...getAirBersihItems()].sort((a,b)=>b.total2026-a.total2026);
+  const maxG = Math.max(1, ...items.map(r=>r.total2026));
+  const isLive = state.airBersih.source==="google_sheets";
   return { html:`
     <div class="section-head"><div class="icon-badge" style="background:#E3F6FE;color:#0284C7">${icon("grid",20,2.1)}</div>
-      <div><h2>Konsumsi Air per Gardu Induk</h2><p>Perbandingan total konsumsi tiap gardu & kantor, 2025 vs 2026.</p></div></div>
-    <div class="table-wrap">${tableToolbar("Cari nama gardu atau kantor…", rows.length)}<div class="table-scroll"><table><thead><tr><th>Sarana / Gardu Induk</th><th class="num">2025 (m³)</th><th class="num">2026 (m³)</th><th class="num">Selisih</th></tr></thead><tbody>
-      ${rows.map(r=>`<tr><td><b>${escapeHtml(r.gardu)}</b><div class="barbg"><div style="width:${Math.min(100,Math.abs(r.y2025)/maxG*100)}%;background:${r.y2025<0?'#DC2626':'#005BAA'}"></div></div></td><td class="num">${fmt1(r.y2025)}</td><td class="num">${r.y2026?fmt1(r.y2026):'–'}</td><td class="num" style="font-weight:600;color:${r.selisih>0?'#DC2626':'#047857'}">${fmt1(r.selisih)}</td></tr>`).join("")}
-    </tbody></table></div></div>
-    <div class="note" style="margin-top:16px">${icon("alert",16,2)}<div>Nilai negatif (mis. beberapa kantor ULTG & GI Talang Ratu) berasal dari selisih bacaan meteran yang tidak wajar pada data mentah — perlu koreksi pencatatan di lapangan.</div></div>`,
+      <div><h2>Konsumsi Air per Gardu Induk (2026)</h2><p>Rekap pemakaian air bersih tahun 2026 tiap sarana &amp; GI dari Google Sheets <b>Air 2026</b> — klik <b>Grafik →</b> untuk tren bulanan.</p></div></div>
+    <div class="table-wrap">${tableToolbar("Cari nama gardu, ULTG, atau sumber air…", items.length)}<div class="table-scroll"><table>
+      <thead><tr><th>Induk ULTG</th><th>Sarana / Gardu Induk</th><th>Sumber Air</th><th>Flowmeter</th><th class="num">Bulan Terisi</th><th class="num">Avg / Bulan (m³)</th><th class="num">Total 2026 (m³)</th><th>Grafik</th></tr></thead>
+      <tbody>
+      ${items.map(r=>`<tr>
+        <td><span class="badge" style="background:#E8F2FC;color:#005BAA">${escapeHtml(r.ultg.replace(/^ULTG\s+/,""))}</span></td>
+        <td><b>${escapeHtml(r.sarana)}</b><div class="barbg"><div style="width:${Math.min(100,Math.round(r.total2026/maxG*100))}%;background:#005BAA"></div></div></td>
+        <td>${escapeHtml(r.sumber)}</td>
+        <td><span class="badge" style="background:${r.flowmeter?'#E6F8F1':'#F1F5F9'};color:${r.flowmeter?'#047857':'#64748B'}">${r.flowmeter?"Ya":"Tidak"}</span></td>
+        <td class="num">${r.filledMonths} bln</td>
+        <td class="num">${r.avgMonthly ? fmt1(r.avgMonthly) : "–"}</td>
+        <td class="num" style="font-weight:700;color:#005BAA">${r.total2026 ? fmt1(r.total2026) : "–"}</td>
+        <td><button class="link-cell" style="border:none;cursor:pointer;font-family:inherit" data-gi="${escapeHtml(r.sarana)}" onclick="selectAirBersihGI(this.dataset.gi, true)">Grafik →</button></td>
+      </tr>`).join("")}
+      </tbody></table></div></div>
+    <div class="src-note ${isLive?'ok':''}">${icon(isLive?"check":"alert",12,2.4)} ${isLive ? `Sumber aktif: Google Sheets — sheet "Air 2026" (${items.length} sarana)` : "Mode pratinjau lokal — tersinkron otomatis ke sheet Air 2026 saat online di Vercel"}</div>`,
     draw:()=>{}};
 }
 
@@ -2951,7 +3310,7 @@ function lap_genset(){
     charts.gbbm=new Chart(el,{type:"bar",data:{labels:BULAN_GENSET.map(x=>x[1]),datasets:[{label:"Konsumsi BBM (L)",data:perBulan,backgroundColor:"#005BAA",borderRadius:6}]},options:barOpts(v=>fmt1(v)+" L")});
   }};
 }
-function lap_air(){ return laporanView("air"); }
+function lap_air(){ return air(); }
 function lap_sf6(){ return laporanView("sf6"); }
 function lap_b3(){ return laporanView("b3"); }
 function lap_sampah(){
@@ -3868,7 +4227,8 @@ render();
 loadSheets();
 loadMonaling(false);
 loadAirUji(false);
-if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); }, CONFIG.REFRESH_MINUTES*60000);
+loadAirBersih(false);
+if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); }, CONFIG.REFRESH_MINUTES*60000);
 </script>
 </body>
 </html>
