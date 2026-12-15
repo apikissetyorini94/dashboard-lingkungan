@@ -947,6 +947,37 @@
     .em-hero, .em-meters{ grid-template-columns:minmax(0,1fr); }
   }
 
+  /* ── PENGUJIAN AIR LIMBAH & BERSIH (PARAMETER CARDS) ── */
+  .param-grid{
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr));
+    gap:12px; margin-bottom:16px;
+  }
+  .param-card{
+    background:#fff; border:1.5px solid var(--line); border-radius:var(--radius-md);
+    padding:13px 15px; box-shadow:var(--shadow-sm); cursor:pointer; text-align:left;
+    transition:all .16s ease; position:relative;
+  }
+  .param-card:hover{ border-color:var(--pln-blue); transform:translateY(-2px); box-shadow:var(--shadow-md); }
+  .param-card.active{
+    border-color:var(--pln-blue); background:linear-gradient(180deg, #F3F8FE 0%, #FFFFFF 100%);
+    box-shadow:0 6px 18px rgba(0,91,170,.14);
+  }
+  .param-card-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:6px; }
+  .param-name{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px; color:var(--ink); }
+  .param-desc{ font-size:11px; color:var(--muted); margin-bottom:8px; line-height:1.35; }
+  .param-val-row{ display:flex; align-items:baseline; justify-content:space-between; gap:6px; }
+  .param-val{ font-family:'IBM Plex Mono',monospace; font-size:16px; font-weight:700; color:var(--ink); }
+  .param-bm{ font-size:10.8px; color:var(--muted); font-family:'IBM Plex Mono',monospace; }
+  .param-pill-bar{ display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-bottom:14px; }
+  .param-pill{
+    border:1px solid var(--line-strong); background:#fff; color:var(--ink-soft);
+    padding:6px 12px; border-radius:99px; font-size:12px; font-weight:700; cursor:pointer;
+    font-family:inherit; display:inline-flex; align-items:center; gap:6px; transition:all .15s ease;
+  }
+  .param-pill:hover{ border-color:var(--pln-blue); color:var(--pln-blue); background:var(--pln-blue-soft); }
+  .param-pill.active{ background:var(--pln-blue); color:#fff; border-color:var(--pln-blue); }
+  .param-pill .dot-err{ width:7px; height:7px; border-radius:50%; background:#DC2626; }
+
   /* ── PRINT / PDF EXPORT MODE ── */
   @media print{
     #sidebar, #sidebar-backdrop, .topbar-right, .menu-btn, .hero-actions, .cal-toolbar, .cal-today-btn, .cal-nav, .table-toolbar, .em-filter-bar, .em-view-bar, #qs-modal{ display:none !important; }
@@ -1103,6 +1134,7 @@ const NAV = [
   { id:"air", label:"Pengurangan Pencemaran Air", icon:"drop", children:[
     { id:"air", label:"Penggunaan Air", icon:"trend" },
     { id:"gardu", label:"Air per Gardu", icon:"grid" },
+    { id:"air_uji", label:"Pengujian Air Limbah & Bersih", icon:"flask" },
   ]},
   { section:"Kepatuhan & Operasional" },
   { id:"laporan", label:"Laporan Rutin", icon:"clipboard", children:[
@@ -1130,6 +1162,7 @@ const TAB_INFO = {
   program:{label:"Program Penghematan", crumb:"Efisiensi Energi · Optimalisasi Lampu & AC", icon:"bulb"},
   air:{label:"Penggunaan Air", crumb:"Konservasi Air · Tren Bulanan", icon:"drop"},
   gardu:{label:"Air per Gardu Induk", crumb:"Konservasi Air · Detail 26 Lokasi", icon:"grid"},
+  air_uji:{label:"Pengujian Air Limbah & Air Bersih", crumb:"Pengurangan Pencemaran Air · Live Google Sheets UPT Palembang", icon:"flask"},
   sampah:{label:"Pengelolaan Sampah", crumb:"Operasional · Integrasi Sampah Pintar", icon:"recycle"},
   sertifikasi:{label:"SK Tim & Sertifikasi", crumb:"Tata Kelola · Kompetensi Pegawai", icon:"award"},
   dokumen:{label:"Dokumen Lingkungan", crumb:"Tata Kelola · DPLH, UKL-UPL & Persetujuan", icon:"file"},
@@ -1201,7 +1234,8 @@ let state = {
   calView: "month",
   calSelectedDay: null,
   sampah:{status:"idle", rows:[], demo:false, err:null},
-  monaling:{status:"idle", rows:[], source:"demo", tahun:"2026", availableYears:["2026"], pendingIds:[], loadingDetails:false, updatedAt:null, err:null, segmen:"Semua", zona:"Semua", chartScope:"top10", subTab:"rapor"}
+  monaling:{status:"idle", rows:[], source:"demo", tahun:"2026", availableYears:["2026"], pendingIds:[], loadingDetails:false, updatedAt:null, err:null, segmen:"Semua", zona:"Semua", chartScope:"top10", subTab:"rapor"},
+  airUji:{status:"idle", rows:[], source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1mkEyj_WaX37HWQ0V2Aj6U-lYiHS-pmkUmQ7uUFutxYE/edit#gid=1919135371", updatedAt:null, err:null, mode:"limbah", ultg:"Semua", lokasi:"Semua", bulan:"Semua", param:"pH", subTab:"lokasi"}
 };
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -1395,7 +1429,7 @@ async function loadSheets(){
   render();
 }
 
-function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); }
+function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); }
 
 function updateSyncPill(){
   const el=document.getElementById("sync-status");
@@ -1605,53 +1639,179 @@ function exportMedanCsv(){
   setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
 }
 
-// Inline Chart.js plugin untuk garis batas aman (SNI/WHO) dengan label jelas
+// Inline Chart.js plugin untuk garis batas aman (1 atau 2 garis batas) dengan label jelas
 const thresholdLinePlugin = {
   id: "thresholdLine",
   afterDatasetsDraw(chart, args, opts){
-    if(!opts || typeof opts.value !== "number") return;
+    if(!opts) return;
+    const lineList = Array.isArray(opts.lines)
+      ? opts.lines
+      : (typeof opts.value === "number" ? [opts] : []);
+    if(!lineList.length) return;
     const { ctx, chartArea, scales } = chart;
     const isHoriz = chart.options.indexAxis === "y";
-    ctx.save();
-    ctx.strokeStyle = opts.color || "#DC2626";
-    ctx.lineWidth = 2;
-    ctx.setLineDash([6, 4]);
-    ctx.beginPath();
-    if(isHoriz){
-      const x = scales.x.getPixelForValue(opts.value);
-      if(x >= chartArea.left && x <= chartArea.right){
-        ctx.moveTo(x, chartArea.top);
-        ctx.lineTo(x, chartArea.bottom);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = "#FEE2E2";
-        const lbl = opts.label || "BATAS AMAN";
-        ctx.font = "700 10.5px 'Plus Jakarta Sans', sans-serif";
-        const tw = ctx.measureText(lbl).width + 12;
-        const bx = Math.min(chartArea.right - tw - 2, Math.max(chartArea.left + 2, x - tw/2));
-        ctx.fillRect(bx, chartArea.top + 3, tw, 18);
-        ctx.fillStyle = "#B91C1C";
-        ctx.fillText(lbl, bx + 6, chartArea.top + 15.5);
+    lineList.forEach((ln, idx)=>{
+      if(typeof ln.value !== "number") return;
+      ctx.save();
+      ctx.strokeStyle = ln.color || "#DC2626";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      if(isHoriz){
+        const x = scales.x.getPixelForValue(ln.value);
+        if(x >= chartArea.left && x <= chartArea.right){
+          ctx.moveTo(x, chartArea.top);
+          ctx.lineTo(x, chartArea.bottom);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = ln.bg || "#FEE2E2";
+          const lbl = ln.label || "BATAS AMAN";
+          ctx.font = "700 10.5px 'Plus Jakarta Sans', sans-serif";
+          const tw = ctx.measureText(lbl).width + 12;
+          const bx = Math.min(chartArea.right - tw - 2, Math.max(chartArea.left + 2, x - tw/2));
+          const by = chartArea.top + 3 + (idx * 21);
+          ctx.fillRect(bx, by, tw, 18);
+          ctx.fillStyle = ln.color || "#B91C1C";
+          ctx.fillText(lbl, bx + 6, by + 12.5);
+        }
+      } else {
+        const y = scales.y.getPixelForValue(ln.value);
+        if(y >= chartArea.top && y <= chartArea.bottom){
+          ctx.moveTo(chartArea.left, y);
+          ctx.lineTo(chartArea.right, y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = ln.bg || "#FEE2E2";
+          const lbl = ln.label || "BATAS AMAN";
+          ctx.font = "700 10.5px 'Plus Jakarta Sans', sans-serif";
+          const tw = ctx.measureText(lbl).width + 12;
+          const by = Math.max(chartArea.top + 2, y - 21);
+          ctx.fillRect(chartArea.right - tw - 4, by, tw, 18);
+          ctx.fillStyle = ln.color || "#B91C1C";
+          ctx.fillText(lbl, chartArea.right - tw + 2, by + 12.5);
+        }
       }
-    } else {
-      const y = scales.y.getPixelForValue(opts.value);
-      if(y >= chartArea.top && y <= chartArea.bottom){
-        ctx.moveTo(chartArea.left, y);
-        ctx.lineTo(chartArea.right, y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = "#FEE2E2";
-        const lbl = opts.label || "BATAS AMAN";
-        ctx.font = "700 10.5px 'Plus Jakarta Sans', sans-serif";
-        const tw = ctx.measureText(lbl).width + 12;
-        ctx.fillRect(chartArea.right - tw - 4, y - 21, tw, 18);
-        ctx.fillStyle = "#B91C1C";
-        ctx.fillText(lbl, chartArea.right - tw + 2, y - 8.5);
-      }
-    }
-    ctx.restore();
+      ctx.restore();
+    });
   }
 };
+
+/* ═══════════════════════════════════════════════════════════════════
+   PENGUJIAN AIR LIMBAH DOMESTIK & AIR BERSIH (LIVE GOOGLE SHEETS)
+   ═══════════════════════════════════════════════════════════════════ */
+const AIR_PARAM_INFO = {
+  "pH": {
+    short:"Derajat Keasaman",
+    desc:"Mengukur keseimbangan asam–basa air. Rentang aman 6,0–9,0 (terlalu rendah = asam, terlalu tinggi = basa)."
+  },
+  "BOD": {
+    short:"Oksigen Biologis",
+    desc:"Jumlah oksigen yang dibutuhkan mikroorganisme untuk mengurai bahan organik. Makin rendah nilainya, air makin bersih (batas ≤ 30 mg/L)."
+  },
+  "COD": {
+    short:"Oksigen Kimiawi",
+    desc:"Total senyawa organik & kimia yang dapat teroksidasi di dalam air limbah. Semakin jauh di bawah 100 mg/L, kualitas air semakin baik."
+  },
+  "TSS": {
+    short:"Padatan Tersuspensi",
+    desc:"Kadar partikel padat halus penyebab kekeruhan air. Nilai rendah menandakan air jernih dan pengolahan berjalan baik (batas ≤ 30 mg/L)."
+  },
+  "Amoniak": {
+    short:"Senyawa Nitrogen",
+    desc:"Indikator senyawa nitrogen dari limbah domestik. Nilai rendah menjaga ekosistem perairan tetap sehat (batas ≤ 10 mg/L)."
+  },
+  "Minyak & Lemak": {
+    short:"Kandungan Minyak",
+    desc:"Kadar minyak/lemak yang dapat membentuk lapisan di permukaan air. Batas aman ketat ≤ 5 mg/L."
+  },
+  "Total Coliform": {
+    short:"Bakteri Indikator",
+    desc:"Indikator higienitas biologis air limbah domestik. Batas aman ≤ 3.000 MPN/100mL (PermenLHK P.68/2016)."
+  },
+  "Fecal Coliform": {
+    short:"Bakteri Tinja",
+    desc:"Indikator spesifik mikroba tinja untuk evaluasi higienitas sanitasi. Batas aman ≤ 200 CFU/100mL."
+  },
+  "Residual Klorin": {
+    short:"Sisa Klorin",
+    desc:"Sisa zat desinfektan klorin dalam air keluaran. Batas aman ≤ 1 mg/L agar tidak mengganggu biota air."
+  }
+};
+
+const AIR_UJI_DEMO = [
+  { ultg:"Kantor UPT Palembang", lokasi:"Kantor UPT & Lab Proteksi", bulan:"Jan", bulanFull:"Januari", bulanIdx:1, param:"pH", bmType:"range", bmMin:6, bmMax:9, bmLabel:"6–9", satuan:"pH", hasil:6.4, status:"ok", shu:"hasil uji air limbah januari 2026 Kantor UPT Lab Proteksi 1-7.pdf" },
+  { ultg:"Kantor UPT Palembang", lokasi:"Kantor UPT & Lab Proteksi", bulan:"Jan", bulanFull:"Januari", bulanIdx:1, param:"BOD", bmType:"max", bmMin:null, bmMax:30, bmLabel:"≤ 30", satuan:"mg/L", hasil:9.86, status:"ok", shu:"hasil uji air limbah januari 2026 Kantor UPT Lab Proteksi 1-7.pdf" },
+  { ultg:"Kantor UPT Palembang", lokasi:"Kantor UPT & Lab Proteksi", bulan:"Jan", bulanFull:"Januari", bulanIdx:1, param:"COD", bmType:"max", bmMin:null, bmMax:100, bmLabel:"≤ 100", satuan:"mg/L", hasil:21.07, status:"ok", shu:"hasil uji air limbah januari 2026 Kantor UPT Lab Proteksi 1-7.pdf" },
+  { ultg:"Kantor UPT Palembang", lokasi:"Kantor UPT & Lab Proteksi", bulan:"Jan", bulanFull:"Januari", bulanIdx:1, param:"TSS", bmType:"max", bmMin:null, bmMax:30, bmLabel:"≤ 30", satuan:"mg/L", hasil:15.4, status:"ok", shu:"hasil uji air limbah januari 2026 Kantor UPT Lab Proteksi 1-7.pdf" },
+  { ultg:"ULTG Keramasan", lokasi:"ULTG Keramasan", bulan:"Jan", bulanFull:"Januari", bulanIdx:1, param:"pH", bmType:"range", bmMin:6, bmMax:9, bmLabel:"6–9", satuan:"pH", hasil:7.79, status:"ok", shu:"hasil uji air limbah januari 2026 ULTG Keramasan.pdf" },
+  { ultg:"ULTG Keramasan", lokasi:"ULTG Keramasan", bulan:"Jan", bulanFull:"Januari", bulanIdx:1, param:"BOD", bmType:"max", bmMin:null, bmMax:30, bmLabel:"≤ 30", satuan:"mg/L", hasil:8.85, status:"ok", shu:"hasil uji air limbah januari 2026 ULTG Keramasan.pdf" },
+  { ultg:"ULTG Boom Baru", lokasi:"ULTG Boom Baru", bulan:"Jan", bulanFull:"Januari", bulanIdx:1, param:"pH", bmType:"range", bmMin:6, bmMax:9, bmLabel:"6–9", satuan:"pH", hasil:8.43, status:"ok", shu:"hasil uji air limbah januari 2026 ULTG Boom Baru.pdf" },
+  { ultg:"ULTG Boom Baru", lokasi:"ULTG Boom Baru", bulan:"Jan", bulanFull:"Januari", bulanIdx:1, param:"COD", bmType:"max", bmMin:null, bmMax:100, bmLabel:"≤ 100", satuan:"mg/L", hasil:33.12, status:"ok", shu:"hasil uji air limbah januari 2026 ULTG Boom Baru.pdf" }
+];
+
+async function loadAirUji(force){
+  if(state.airUji.status==="loading") return;
+  if(!force && state.airUji.status==="ready" && state.airUji.source==="google_sheets") return;
+  state.airUji = {...state.airUji, status:"loading", err:null};
+  if(state.active==="air_uji") render();
+  try{
+    const r = await fetch("/api/air-uji");
+    if(!r.ok){
+      let msg = "HTTP "+r.status;
+      try{ const j=await r.json(); if(j.error) msg=j.error+(j.detail?" — "+j.detail:""); }catch(_){}
+      throw new Error(msg);
+    }
+    const data = await r.json();
+    const rows = Array.isArray(data.rows) ? data.rows : [];
+    if(!rows.length) throw new Error("Sheet belum mengembalikan baris untuk UPT Palembang.");
+    state.airUji = {
+      ...state.airUji,
+      status:"ready",
+      rows,
+      source:"google_sheets",
+      spreadsheetUrl:data.spreadsheetUrl || state.airUji.spreadsheetUrl,
+      updatedAt:data.updatedAt || new Date().toISOString(),
+      err:null
+    };
+  }catch(e){
+    state.airUji = {...state.airUji, status:"ready", rows:AIR_UJI_DEMO, source:"demo", err:e.message};
+  }
+  render();
+}
+
+function setAirUjiFilter(field, val){
+  state.airUji[field] = val;
+  if(field==="ultg") state.airUji.lokasi = "Semua";
+  render();
+}
+
+function exportAirUjiCsv(){
+  const rows = getFilteredAirUjiRows();
+  const esc = v => `"${String(v==null?"":v).replace(/"/g,'""')}"`;
+  const headers = ["Unit/ULTG","Lokasi / Titik Penaatan","Bulan","Parameter","Hasil Uji","Baku Mutu","Satuan","Status Evaluasi","Dokumen SHU"];
+  const lines = [headers.map(esc).join(",")].concat(rows.map(r=>[
+    r.ultg, r.lokasi, r.bulanFull || r.bulan, r.param,
+    r.hasil!==null ? r.hasil : "", r.bmLabel, r.satuan,
+    r.status==="ok" ? "Memenuhi" : (r.status==="exceed" ? "Di Luar Baku Mutu" : "Menunggu Lab"),
+    r.shu || ""
+  ].map(esc).join(",")));
+  const blob = new Blob(["\uFEFF"+lines.join("\r\n")], { type:"text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "Pengujian_Air_Limbah_UPT_Palembang_2026.csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+}
+
+function getFilteredAirUjiRows(){
+  const all = (state.airUji.rows && state.airUji.rows.length) ? state.airUji.rows : AIR_UJI_DEMO;
+  return all.filter(r=>{
+    if(state.airUji.ultg!=="Semua" && r.ultg!==state.airUji.ultg) return false;
+    if(state.airUji.lokasi!=="Semua" && r.lokasi!==state.airUji.lokasi) return false;
+    if(state.airUji.bulan!=="Semua" && r.bulan!==state.airUji.bulan) return false;
+    return true;
+  });
+}
 
 let charts={};
 function destroyCharts(){ Object.values(charts).forEach(c=>c&&c.destroy()); charts={}; }
@@ -3229,8 +3389,469 @@ function b3_msds(){
   return {html, draw:()=>{}};
 }
 
+/* ---------- PENGUJIAN AIR LIMBAH & AIR BERSIH ---------- */
+function air_uji(){
+  if(state.airUji.status==="idle"){ setTimeout(()=>loadAirUji(false), 15); }
+  const mode = state.airUji.mode || "limbah";
+
+  // Sub-mode: Air Bersih (Permenkes 2/2023)
+  if(mode==="bersih"){
+    const abRows = getData("lap_air", LAPORAN.air.rows);
+    const html = `
+      <div class="section-head"><div class="icon-badge" style="background:#E3F6FE;color:#0284C7">${icon("flask",20,2.1)}</div>
+        <div><h2>Pengujian Air Limbah &amp; Air Bersih</h2><p>Pemantauan kualitas air limbah domestik &amp; air bersih operasional PLN UPT Palembang · UIP3B Sumatera.</p></div></div>
+      <div class="em-view-bar">
+        <div class="em-tabs">
+          <button class="em-tab" onclick="setAirUjiFilter('mode','limbah')">Air Limbah Domestik <span class="cnt">${(state.airUji.rows||[]).filter(r=>r.status!=='pending').length || "Live"}</span></button>
+          <button class="em-tab active" onclick="setAirUjiFilter('mode','bersih')">Air Bersih (Permenkes 2/2023)</button>
+        </div>
+      </div>
+      <div class="note ok">${icon("drop",16,2)}<div><b>Pengujian Kualitas Air Bersih</b> mengacu <b>Permenkes No. 2 Tahun 2023</b> (parameter fisik, kimia &amp; mikrobiologi). Saat ini menampilkan data dari tab <code>Laporan_Air</code>; jika Anda memiliki link Google Sheets khusus hasil uji lab Air Bersih, kita dapat langsung hubungkan ke tab ini.</div></div>
+      <div class="table-wrap">
+        ${tableToolbar("Cari lokasi atau periode pelaporan air bersih…", abRows.length)}
+        <div class="table-scroll"><table>
+          <thead><tr><th>Periode</th><th>Aset / Lokasi</th><th class="num">Volume (m³)</th><th>Hasil / Keterangan</th><th>Tanggal Lapor</th></tr></thead>
+          <tbody>${abRows.map(r=>`<tr>
+            <td><b>${escapeHtml(r.periode)}</b></td>
+            <td>${escapeHtml(r.aset)}</td>
+            <td class="num">${escapeHtml(r.volume||"–")}</td>
+            <td>${escapeHtml(r.hasil||"–")}</td>
+            <td>${fmtTgl(r.tanggal)}</td>
+          </tr>`).join("")}</tbody>
+        </table></div>
+      </div>
+      ${sourceNote("lap_air","Laporan_Air")}`;
+    return { html, draw:()=>{} };
+  }
+
+  // Sub-mode utama: Air Limbah Domestik (Live Google Sheets — Titik Penaatan - AL Domestik)
+  const allRows = (state.airUji.rows && state.airUji.rows.length) ? state.airUji.rows : AIR_UJI_DEMO;
+  const ultgList = [...new Set(allRows.map(r=>r.ultg))];
+  const lokBase = state.airUji.ultg==="Semua" ? allRows : allRows.filter(r=>r.ultg===state.airUji.ultg);
+  const lokList = [...new Set(lokBase.map(r=>r.lokasi))];
+  const bulanEntries = [...new Map(allRows.map(r=>[r.bulan, { short:r.bulan, full:r.bulanFull||r.bulan, idx:r.bulanIdx||99 }])).values()].sort((a,b)=>a.idx-b.idx);
+
+  const rows = getFilteredAirUjiRows();
+  const filledRows = rows.filter(r=>r.status!=="pending");
+  const okRows = filledRows.filter(r=>r.status==="ok");
+  const exceedRows = filledRows.filter(r=>r.status==="exceed");
+  const pendingRows = rows.filter(r=>r.status==="pending");
+  const compliancePct = filledRows.length ? (okRows.length / filledRows.length * 100) : 100;
+  const uniqueLocCount = new Set(rows.map(r=>r.lokasi)).size;
+
+  // Agregasi per parameter (urut logis lingkungan)
+  const PARAM_ORDER = ["pH","BOD","COD","TSS","Amoniak","Minyak & Lemak","Total Coliform","Fecal Coliform","Residual Klorin"];
+  const paramNames = [...new Set(rows.map(r=>r.param))].sort((a,b)=>{
+    const ia = PARAM_ORDER.indexOf(a), ib = PARAM_ORDER.indexOf(b);
+    return (ia<0?99:ia) - (ib<0?99:ib);
+  });
+  if(paramNames.length && !paramNames.includes(state.airUji.param)){
+    state.airUji.param = paramNames[0];
+  }
+  const activeParam = state.airUji.param || paramNames[0] || "pH";
+
+  const paramStats = paramNames.map(p=>{
+    const pRows = filledRows.filter(r=>r.param===p);
+    const vals = pRows.map(r=>r.hasil).filter(v=>v!==null);
+    const sample = rows.find(r=>r.param===p) || {};
+    const avg = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0;
+    const min = vals.length ? Math.min(...vals) : 0;
+    const max = vals.length ? Math.max(...vals) : 0;
+    const exc = pRows.filter(r=>r.status==="exceed").length;
+    const ok = pRows.filter(r=>r.status==="ok").length;
+    const bmPct = (sample.bmType==="max" && sample.bmMax>0 && vals.length) ? Math.round(max / sample.bmMax * 100) : null;
+    const bmAvgPct = (sample.bmType==="max" && sample.bmMax>0 && vals.length) ? Math.round(avg / sample.bmMax * 100) : null;
+    return {
+      param:p, count:pRows.length, ok, exc, avg, min, max,
+      bmType:sample.bmType||"max", bmMin:sample.bmMin, bmMax:sample.bmMax, bmLabel:sample.bmLabel||"–",
+      satuan:sample.satuan||"", bmPct, bmAvgPct,
+      info:AIR_PARAM_INFO[p] || { short:"Parameter Uji", desc:"Hasil pengujian laboratorium terhadap baku mutu air limbah domestik." }
+    };
+  });
+  const activeParamStat = paramStats.find(x=>x.param===activeParam) || paramStats[0];
+
+  // Agregasi per lokasi untuk Rapor Manajemen
+  const locNames = [...new Set(rows.map(r=>r.lokasi))];
+  const locStats = locNames.map(lok=>{
+    const items = rows.filter(r=>r.lokasi===lok);
+    const filled = items.filter(r=>r.status!=="pending");
+    const ok = filled.filter(r=>r.status==="ok").length;
+    const exc = filled.filter(r=>r.status==="exceed");
+    const monthsFilled = [...new Set(filled.map(r=>r.bulan))].length;
+    const lastParamVal = p => {
+      const f = filled.filter(r=>r.param===p).sort((a,b)=>b.bulanIdx-a.bulanIdx);
+      return f.length ? f[0] : null;
+    };
+    return {
+      ultg: items[0] ? items[0].ultg : "UPT Palembang",
+      lokasi: lok,
+      monthsFilled,
+      totalTests: filled.length,
+      ok,
+      excCount: exc.length,
+      excSummary: [...new Set(exc.map(x=>`${x.param} (${x.bulan})`))].slice(0,3).join(", "),
+      ph: lastParamVal("pH"),
+      bod: lastParamVal("BOD"),
+      cod: lastParamVal("COD"),
+      tss: lastParamVal("TSS")
+    };
+  }).sort((a,b)=>b.excCount-a.excCount || a.ultg.localeCompare(b.ultg));
+
+  const isLive = state.airUji.source==="google_sheets";
+  const isLoading = state.airUji.status==="loading";
+  const heroCls = exceedRows.length>0 ? "warn" : "";
+  const excParamList = [...new Set(exceedRows.map(r=>r.param))].join(", ");
+  const heroTitle = exceedRows.length===0
+    ? `KUALITAS AIR LIMBAH: 100% MEMENUHI BAKU MUTU PERMENLHK P.68/2016`
+    : `KUALITAS AIR LIMBAH: ${fmt1(compliancePct)}% MEMENUHI BAKU MUTU (${exceedRows.length} CATATAN ${excParamList})`;
+  const heroDesc = isLoading
+    ? "Sedang menarik data pengujian air limbah domestik UPT Palembang dari Google Sheets…"
+    : exceedRows.length===0
+      ? `Seluruh <b>${filledRows.length} hasil uji lab</b> pada <b>${uniqueLocCount} titik penaatan</b> (UPT Palembang &amp; ULTG) berada dalam batas aman baku mutu PermenLHK P.68/2016.`
+      : `Dari <b>${filledRows.length} hasil uji lab</b> di <b>${uniqueLocCount} titik penaatan</b> UPT Palembang, sebanyak <b>${okRows.length} pengujian (${fmt1(compliancePct)}%) aman</b>. Terdapat <b>${exceedRows.length} penyimpangan</b> khusus pada parameter <b>${escapeHtml(excParamList)}</b> yang perlu tindak lanjut.`;
+
+  const srcBadge = isLoading
+    ? `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("refresh",12,2.4)} Memuat Sheets…</span>`
+    : isLive
+      ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)} Live Sheets · ${filledRows.length} Hasil Uji</span>`
+      : `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("alert",12,2.4)} Mode Pratinjau</span>`;
+
+  const subTab = state.airUji.subTab || "lokasi";
+
+  // Siapkan data grafik untuk Parameter Terpilih
+  const pFilled = filledRows.filter(r=>r.param===activeParam);
+  const pMonths = bulanEntries.filter(m=>pFilled.some(r=>r.bulan===m.short));
+  const pLocs = [...new Set(pFilled.map(r=>r.lokasi))];
+  const locChartHeight = Math.max(270, Math.min(480, pLocs.length * 34 + 54));
+
+  // Overview semua parameter berbasis batas maksimum (% dari baku mutu)
+  const overviewParams = paramStats.filter(p=>p.bmType==="max" && p.count>0);
+
+  const raporLokasiHtml = `
+    <div class="table-wrap">
+      ${tableToolbar("Cari ULTG atau lokasi titik penaatan…", locStats.length)}
+      <div class="table-scroll"><table>
+        <thead><tr>
+          <th>Induk ULTG</th><th>Lokasi / Titik Penaatan</th><th class="num">Bulan Terisi</th>
+          <th class="num">pH Terakhir</th><th class="num">BOD</th><th class="num">COD</th><th class="num">TSS</th>
+          <th>Kepatuhan</th><th>Status &amp; Catatan</th><th>Aksi</th>
+        </tr></thead>
+        <tbody>${locStats.map(l=>`<tr>
+          <td><span class="badge" style="background:#E8F2FC;color:#005BAA">${escapeHtml(l.ultg)}</span></td>
+          <td><b>${escapeHtml(l.lokasi)}</b></td>
+          <td class="num">${l.monthsFilled} bln</td>
+          <td class="num" style="font-weight:700;color:${l.ph && l.ph.status==='exceed'?'#B91C1C':'#005BAA'}">${l.ph ? fmt1(l.ph.hasil) : "–"}</td>
+          <td class="num">${l.bod ? fmt1(l.bod.hasil) : "–"}</td>
+          <td class="num">${l.cod ? fmt1(l.cod.hasil) : "–"}</td>
+          <td class="num">${l.tss ? fmt1(l.tss.hasil) : "–"}</td>
+          <td><span class="badge" style="background:${l.excCount===0?'#E6F8F1':'#FEF3C7'};color:${l.excCount===0?'#047857':'#B45309'}">${l.ok}/${l.totalTests} Aman</span></td>
+          <td>${l.excCount===0
+            ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)}100% Patuh</span>`
+            : `<span class="badge" style="background:#FEE2E2;color:#B91C1C" title="${escapeHtml(l.excSummary)}">${icon("alert",12,2.4)}${l.excCount} Evaluasi (${escapeHtml(l.excSummary)})</span>`
+          }</td>
+          <td><button class="link-cell" style="border:none;cursor:pointer;font-family:inherit" data-lok="${escapeHtml(l.lokasi)}" onclick="state.airUji.lokasi=this.dataset.lok;state.airUji.subTab='detail';render()">Detail →</button></td>
+        </tr>`).join("")}</tbody>
+      </table></div>
+    </div>`;
+
+  const makeDetailTable = (list, placeholder) => `
+    <div class="table-wrap">
+      ${tableToolbar(placeholder, list.length)}
+      <div class="table-scroll"><table>
+        <thead><tr><th>Bulan</th><th>Induk ULTG</th><th>Lokasi / Titik Penaatan</th><th>Parameter</th><th class="num">Hasil Uji</th><th class="num">Baku Mutu</th><th>Satuan</th><th>Status</th><th>Dokumen SHU</th></tr></thead>
+        <tbody>${list.map(r=>`<tr>
+          <td><b>${escapeHtml(r.bulanFull||r.bulan)}</b></td>
+          <td><span class="badge" style="background:#E8F2FC;color:#005BAA">${escapeHtml(r.ultg)}</span></td>
+          <td><b>${escapeHtml(r.lokasi)}</b></td>
+          <td><b>${escapeHtml(r.param)}</b></td>
+          <td class="num" style="font-weight:700;color:${r.status==='exceed'?'#B91C1C':r.status==='ok'?'#005BAA':'#94A3B8'}">${r.hasil!==null ? fmt1(r.hasil) : "Belum terisi"}</td>
+          <td class="num">${escapeHtml(r.bmLabel)}</td>
+          <td>${escapeHtml(r.satuan)}</td>
+          <td>${r.status==="ok"
+            ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)}Memenuhi</span>`
+            : r.status==="exceed"
+              ? `<span class="badge" style="background:#FEE2E2;color:#B91C1C">${icon("xcircle",12,2.4)}Di Luar Baku Mutu</span>`
+              : `<span class="badge" style="background:#F1F5F9;color:#475569">Menunggu Lab</span>`}</td>
+          <td style="font-size:11.5px;color:var(--muted);max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(r.shu||'')}">${firstUrl(r.shu)?`<a class="link-cell" href="${escapeHtml(firstUrl(r.shu))}" target="_blank" rel="noopener">${icon("external",12,2)} SHU</a>`:escapeHtml(r.shu||"–")}</td>
+        </tr>`).join("")}</tbody>
+      </table></div>
+    </div>`;
+
+  const html = `
+    <div class="section-head"><div class="icon-badge" style="background:#E3F6FE;color:#0284C7">${icon("flask",20,2.1)}</div>
+      <div><h2>Pengujian Air Limbah &amp; Air Bersih</h2><p>Pemantauan kualitas air limbah domestik UPT Palembang &amp; ULTG — sumber langsung Google Sheets <b>Titik Penaatan - AL Domestik</b>.</p></div></div>
+
+    <div class="em-view-bar">
+      <div class="em-tabs">
+        <button class="em-tab active" onclick="setAirUjiFilter('mode','limbah')">Air Limbah Domestik <span class="cnt">${filledRows.length} uji</span></button>
+        <button class="em-tab" onclick="setAirUjiFilter('mode','bersih')">Air Bersih (Permenkes 2/2023)</button>
+      </div>
+      <span style="font-size:12px;color:var(--muted)">Acuan: <b>PermenLHK No. P.68/2016</b> · Pengelolaan ke Pihak Ketiga</span>
+    </div>
+
+    <div class="em-hero ${heroCls}">
+      <div>
+        <div class="em-hero-eyebrow">${icon("shield",14,2.2,"#FFD100")} Ringkasan Kualitas Air Limbah · PLN UPT Palembang (2026)</div>
+        <h3>${heroTitle}</h3>
+        <p>${heroDesc}</p>
+      </div>
+      <div class="em-zones">
+        <div class="em-zone">
+          <div class="z-num">${okRows.length}</div>
+          <div class="z-lbl"><span class="z-dot" style="background:#34D399"></span>Memenuhi</div>
+          <div class="z-sub">${fmt1(compliancePct)}% dari uji terisi</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${exceedRows.length}</div>
+          <div class="z-lbl"><span class="z-dot" style="background:#F87171"></span>Di Luar Batas</div>
+          <div class="z-sub">${exceedRows.length ? excParamList : "Nihil penyimpangan"}</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${pendingRows.length}</div>
+          <div class="z-lbl"><span class="z-dot" style="background:#CBD5E1"></span>Menunggu Lab</div>
+          <div class="z-sub">${uniqueLocCount} titik penaatan</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        ${srcBadge}
+        <select class="em-select" onchange="setAirUjiFilter('ultg',this.value)" title="Filter Induk ULTG">
+          <option value="Semua" ${state.airUji.ultg==="Semua"?"selected":""}>Semua Unit UPT Palembang (${allRows.filter(r=>r.status!=='pending').length} uji)</option>
+          ${ultgList.map(u=>`<option value="${escapeHtml(u)}" ${state.airUji.ultg===u?"selected":""}>${escapeHtml(u)}</option>`).join("")}
+        </select>
+        <select class="em-select" onchange="setAirUjiFilter('lokasi',this.value)" title="Filter Lokasi Titik Penaatan">
+          <option value="Semua" ${state.airUji.lokasi==="Semua"?"selected":""}>Semua Lokasi (${lokList.length} titik)</option>
+          ${lokList.map(l=>`<option value="${escapeHtml(l)}" ${state.airUji.lokasi===l?"selected":""}>${escapeHtml(l)}</option>`).join("")}
+        </select>
+        <select class="em-select" onchange="setAirUjiFilter('bulan',this.value)" title="Filter Bulan Pemantauan">
+          <option value="Semua" ${state.airUji.bulan==="Semua"?"selected":""}>Semua Bulan (${bulanEntries.length} bln)</option>
+          ${bulanEntries.map(m=>`<option value="${escapeHtml(m.short)}" ${state.airUji.bulan===m.short?"selected":""}>${escapeHtml(m.full)} 2026</option>`).join("")}
+        </select>
+        ${(state.airUji.ultg!=="Semua" || state.airUji.lokasi!=="Semua" || state.airUji.bulan!=="Semua")
+          ? `<button class="src-btn" onclick="state.airUji.ultg='Semua';state.airUji.lokasi='Semua';state.airUji.bulan='Semua';render()">Reset Filter</button>` : ""}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn primary" onclick="exportAirUjiCsv()">${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
+        <button class="src-btn" onclick="loadAirUji(true)">${icon("refresh",13,2.2)} Segarkan</button>
+        <a class="src-btn" href="${escapeHtml(state.airUji.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Google Sheets</a>
+      </div>
+    </div>
+
+    <div style="margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px">
+      <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;color:var(--ink)">Rapor Cepat Tiap Parameter Uji <span style="font-weight:500;font-size:12px;color:var(--muted)">(klik kartu parameter untuk melihat grafiknya di bawah)</span></div>
+    </div>
+    <div class="param-grid">
+      ${paramStats.map(p=>`
+        <button class="param-card ${p.param===activeParam?'active':''}" data-p="${escapeHtml(p.param)}" onclick="setAirUjiFilter('param',this.dataset.p)">
+          <div class="param-card-top">
+            <div>
+              <div class="param-name">${escapeHtml(p.param)}</div>
+              <div style="font-size:11px;color:var(--pln-blue);font-weight:600">${escapeHtml(p.info.short)}</div>
+            </div>
+            <span class="badge" style="background:${p.exc===0?'#E6F8F1':'#FEE2E2'};color:${p.exc===0?'#047857':'#B91C1C'}">
+              ${p.exc===0 ? "100% Aman" : `${p.exc} Evaluasi`}
+            </span>
+          </div>
+          <div class="param-val-row">
+            <span class="param-val">${p.count ? fmt1(p.avg) : "–"} <span style="font-size:11px;font-weight:500;color:var(--muted)">${escapeHtml(p.satuan)}</span></span>
+            <span class="param-bm">Batas ${escapeHtml(p.bmLabel)}</span>
+          </div>
+          <div style="font-size:10.8px;color:var(--muted);margin-top:4px">Rentang: <b>${p.count ? fmt1(p.min)+" – "+fmt1(p.max) : "–"}</b> · ${p.count} uji</div>
+          ${p.bmPct!==null ? `<div class="barbg"><div style="width:${Math.min(100,p.bmPct)}%;background:${p.exc>0?'#DC2626':p.bmPct>=75?'#D97706':'#059669'}"></div></div>` : `<div class="barbg"><div style="width:${p.count?Math.round(p.ok/p.count*100):100}%;background:${p.exc>0?'#D97706':'#059669'}"></div></div>`}
+        </button>
+      `).join("")}
+    </div>
+
+    ${activeParamStat ? `
+      <div class="note ${activeParamStat.exc===0?'ok':''}">
+        ${icon(activeParamStat.exc===0?"check":"alert",16,2)}
+        <div><b>Parameter Aktif: ${escapeHtml(activeParamStat.param)} (${escapeHtml(activeParamStat.info.short)}) — Baku Mutu ${escapeHtml(activeParamStat.bmLabel)} ${escapeHtml(activeParamStat.satuan)}</b><br>${escapeHtml(activeParamStat.info.desc)}</div>
+      </div>` : ""}
+
+    <div class="param-pill-bar">
+      <span style="font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">Pilih Grafik Parameter:</span>
+      ${paramStats.map(p=>`
+        <button class="param-pill ${p.param===activeParam?'active':''}" data-p="${escapeHtml(p.param)}" onclick="setAirUjiFilter('param',this.dataset.p)">
+          ${p.exc>0?'<span class="dot-err"></span>':''}${escapeHtml(p.param)}
+        </button>
+      `).join("")}
+    </div>
+
+    <div class="charts-row">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("trend",15,2.2,"#005BAA")} Tren Bulanan ${escapeHtml(activeParam)} (${escapeHtml(activeParamStat ? activeParamStat.satuan : "")})</h3>
+            <div class="panel-sub">${activeParam==="pH" ? "Nilai rata-rata, terendah (Min), dan tertinggi (Maks) tiap bulan · rentang aman 6,0–9,0" : `Rata-rata & nilai tertinggi tiap bulan terhadap batas aman ${activeParamStat ? activeParamStat.bmLabel : ""}`}</div>
+          </div>
+          <span class="panel-tag">Batas ${escapeHtml(activeParamStat ? activeParamStat.bmLabel : "")}</span>
+        </div>
+        <div class="chart-box" style="height:290px"><canvas id="c_airTrend"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("drop",15,2.2,"#059669")} Perbandingan Lokasi — ${escapeHtml(activeParam)}</h3>
+            <div class="panel-sub">${activeParam==="pH" ? "Nilai rata-rata & ekstrem (Min/Maks) tiap lokasi · merah = di luar rentang 6–9" : `Nilai maksimum & rata-rata tiap titik penaatan · garis merah = batas aman ${activeParamStat ? activeParamStat.bmLabel : ""}`}</div>
+          </div>
+          <span class="panel-tag">${pLocs.length} lokasi</span>
+        </div>
+        <div class="chart-box" style="height:${locChartHeight}px"><canvas id="c_airLokasi"></canvas></div>
+      </div>
+    </div>
+
+    ${overviewParams.length ? `
+      <div class="panel" style="margin-bottom:18px">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("gauge",15,2.2,"#005BAA")} Ringkasan Semua Parameter (% Penggunaan Batas Aman Baku Mutu)</h3>
+            <div class="panel-sub">Membandingkan seluruh parameter kimia &amp; mikrobiologi dalam 1 skala (0%–100% dari batas aman). Semakin ke kiri semakin aman.</div>
+          </div>
+          <span class="panel-tag">Batas Aman = 100%</span>
+        </div>
+        <div class="chart-box" style="height:${Math.max(220, overviewParams.length * 36 + 46)}px"><canvas id="c_airOverview"></canvas></div>
+      </div>` : ""}
+
+    <div class="em-view-bar">
+      <div class="em-tabs">
+        <button class="em-tab ${subTab==='lokasi'?'active':''}" onclick="setAirUjiFilter('subTab','lokasi')">Rapor per Lokasi <span class="cnt">${locStats.length}</span></button>
+        ${exceedRows.length ? `<button class="em-tab ${subTab==='exceed'?'active':''}" onclick="setAirUjiFilter('subTab','exceed')">Catatan Penyimpangan <span class="cnt" style="background:#FEE2E2;color:#B91C1C">${exceedRows.length}</span></button>` : ""}
+        <button class="em-tab ${subTab==='detail'?'active':''}" onclick="setAirUjiFilter('subTab','detail')">Rincian Hasil Uji Lab <span class="cnt">${rows.length}</span></button>
+      </div>
+      <span style="font-size:12px;color:var(--muted)">${subTab==="lokasi" ? "Ringkasan kepatuhan 12 titik penaatan UPT Palembang & ULTG." : subTab==="exceed" ? "Daftar hasil uji yang berada di luar rentang baku mutu untuk tindak lanjut." : "Seluruh catatan pengujian per bulan dan parameter."}</span>
+    </div>
+
+    ${subTab==="lokasi" ? raporLokasiHtml : subTab==="exceed" ? makeDetailTable(exceedRows, "Cari lokasi atau bulan penyimpangan…") : makeDetailTable(rows, "Cari bulan, ULTG, lokasi, atau parameter…")}
+    <div class="src-note ${isLive?'ok':''}">${icon(isLive?"check":"alert",12,2.4)} ${isLive ? `Sumber aktif: Google Sheets — sheet "Titik Penaatan - AL Domestik" (khusus UPT Palembang · ${allRows.length} baris)` : "Mode pratinjau lokal — akan tersinkron otomatis ke Google Sheets saat online di Vercel"}</div>`;
+
+  return {
+    html,
+    draw:()=>{
+      // 1. Tren Bulanan Parameter Aktif
+      const elT = document.getElementById("c_airTrend");
+      if(elT && pMonths.length && activeParamStat){
+        const tLabels = pMonths.map(m=>m.short);
+        const tAvg = pMonths.map(m=>{
+          const v = pFilled.filter(r=>r.bulan===m.short).map(r=>r.hasil);
+          return v.length ? Number((v.reduce((a,b)=>a+b,0)/v.length).toFixed(2)) : null;
+        });
+        const tMax = pMonths.map(m=>{
+          const v = pFilled.filter(r=>r.bulan===m.short).map(r=>r.hasil);
+          return v.length ? Number(Math.max(...v).toFixed(2)) : null;
+        });
+        const tMin = pMonths.map(m=>{
+          const v = pFilled.filter(r=>r.bulan===m.short).map(r=>r.hasil);
+          return v.length ? Number(Math.min(...v).toFixed(2)) : null;
+        });
+
+        const isRange = activeParamStat.bmType==="range";
+        const datasets = isRange
+          ? [
+              { label:"Maksimum", data:tMax, borderColor:"#DC2626", backgroundColor:"rgba(220,38,38,.08)", tension:.3, pointRadius:4, borderWidth:2 },
+              { label:"Rata-rata", data:tAvg, borderColor:"#005BAA", backgroundColor:"rgba(0,91,170,.12)", fill:true, tension:.3, pointRadius:4, borderWidth:2.5 },
+              { label:"Minimum", data:tMin, borderColor:"#D97706", backgroundColor:"transparent", borderDash:[4,3], tension:.3, pointRadius:4, borderWidth:2 }
+            ]
+          : [
+              { label:`Tertinggi (${activeParamStat.satuan})`, data:tMax, borderColor:"#005BAA", backgroundColor:"rgba(0,91,170,.12)", fill:true, tension:.3, pointRadius:4, borderWidth:2.5 },
+              { label:`Rata-rata (${activeParamStat.satuan})`, data:tAvg, borderColor:"#059669", backgroundColor:"rgba(5,150,105,.08)", fill:true, tension:.3, pointRadius:4, borderWidth:2 }
+            ];
+
+        const optsT = lineOpts(" "+activeParamStat.satuan);
+        optsT.plugins.tooltip.callbacks.label = c => `${c.dataset.label}: ${fmt1(c.parsed.y)} ${activeParamStat.satuan}`;
+        optsT.plugins.thresholdLine = isRange
+          ? { lines:[
+              { value:activeParamStat.bmMax, label:`BATAS ATAS ${activeParamStat.bmMax}`, color:"#DC2626", bg:"#FEE2E2" },
+              { value:activeParamStat.bmMin, label:`BATAS BAWAH ${activeParamStat.bmMin}`, color:"#D97706", bg:"#FEF3C7" }
+            ]}
+          : (activeParamStat.bmMax ? { value:activeParamStat.bmMax, label:`BATAS AMAN ${activeParamStat.bmMax} ${activeParamStat.satuan}`, color:"#DC2626" } : null);
+
+        if(isRange){
+          optsT.scales.y.suggestedMin = Math.min(4.5, ...tMin.filter(x=>x!==null)) - 0.3;
+          optsT.scales.y.suggestedMax = Math.max(9.8, ...tMax.filter(x=>x!==null)) + 0.5;
+        } else {
+          optsT.scales.y.beginAtZero = true;
+          if(activeParamStat.bmMax) optsT.scales.y.suggestedMax = Math.max(activeParamStat.bmMax * 1.12, Math.max(0, ...tMax.filter(x=>x!==null)) * 1.1);
+        }
+        charts.airT = new Chart(elT, { type:"line", data:{ labels:tLabels, datasets }, options:optsT, plugins:[thresholdLinePlugin] });
+      }
+
+      // 2. Perbandingan Antar Lokasi untuk Parameter Aktif
+      const elL = document.getElementById("c_airLokasi");
+      if(elL && pLocs.length && activeParamStat){
+        const isRange = activeParamStat.bmType==="range";
+        const locArr = pLocs.map(lok=>{
+          const items = pFilled.filter(r=>r.lokasi===lok);
+          const vals = items.map(r=>r.hasil);
+          const avg = vals.reduce((a,b)=>a+b,0)/vals.length;
+          const max = Math.max(...vals);
+          const min = Math.min(...vals);
+          const hasExc = items.some(r=>r.status==="exceed");
+          // Untuk pH, tampilkan nilai paling ekstrem (terjauh dari 7.5) agar penyimpangan asam/basa langsung terlihat
+          const extreme = isRange ? (Math.abs(min-7.5) > Math.abs(max-7.5) ? min : max) : max;
+          return { lok, avg:Number(avg.toFixed(2)), max:Number(max.toFixed(2)), min:Number(min.toFixed(2)), extreme:Number(extreme.toFixed(2)), hasExc };
+        }).sort((a,b)=> isRange ? (Number(b.hasExc)-Number(a.hasExc) || Math.abs(b.extreme-7.5)-Math.abs(a.extreme-7.5)) : (b.max-a.max));
+
+        const lLabels = locArr.map(x=>x.lok);
+        const datasetsL = isRange
+          ? [
+              { label:"Nilai Ekstrem (Min/Maks)", data:locArr.map(x=>x.extreme), backgroundColor:locArr.map(x=>x.hasExc?"#DC2626":"#005BAA"), borderRadius:5 },
+              { label:"Rata-rata pH", data:locArr.map(x=>x.avg), backgroundColor:"#38BDF8", borderRadius:5 }
+            ]
+          : [
+              { label:`Maksimum (${activeParamStat.satuan})`, data:locArr.map(x=>x.max), backgroundColor:locArr.map(x=>x.hasExc?"#DC2626":(activeParamStat.bmMax && x.max/activeParamStat.bmMax>=0.75)?"#D97706":"#059669"), borderRadius:5 },
+              { label:`Rata-rata (${activeParamStat.satuan})`, data:locArr.map(x=>x.avg), backgroundColor:"#6EE7B7", borderRadius:5 }
+            ];
+
+        const optsL = barOpts(v=>fmt1(v)+" "+activeParamStat.satuan, true, true);
+        optsL.plugins.thresholdLine = isRange
+          ? { lines:[
+              { value:activeParamStat.bmMin, label:`MIN ${activeParamStat.bmMin}`, color:"#D97706", bg:"#FEF3C7" },
+              { value:activeParamStat.bmMax, label:`MAKS ${activeParamStat.bmMax}`, color:"#DC2626", bg:"#FEE2E2" }
+            ]}
+          : (activeParamStat.bmMax ? { value:activeParamStat.bmMax, label:`BATAS ${activeParamStat.bmMax}`, color:"#DC2626" } : null);
+
+        optsL.scales.x.beginAtZero = !isRange;
+        if(isRange){
+          optsL.scales.x.suggestedMin = 4;
+          optsL.scales.x.suggestedMax = Math.max(10.5, ...locArr.map(x=>x.max));
+        } else if(activeParamStat.bmMax){
+          optsL.scales.x.suggestedMax = Math.max(activeParamStat.bmMax * 1.08, Math.max(0, ...locArr.map(x=>x.max)) * 1.08);
+        }
+        charts.airL = new Chart(elL, { type:"bar", data:{ labels:lLabels, datasets:datasetsL }, options:optsL, plugins:[thresholdLinePlugin] });
+      }
+
+      // 3. Overview % Penggunaan Ambang Semua Parameter
+      const elO = document.getElementById("c_airOverview");
+      if(elO && overviewParams.length){
+        const sortedO = [...overviewParams].sort((a,b)=>(b.bmPct||0)-(a.bmPct||0));
+        const oLabels = sortedO.map(p=>`${p.param} (Maks ${fmt1(p.max)} / ${p.bmMax} ${p.satuan})`);
+        const oMaxPct = sortedO.map(p=>p.bmPct||0);
+        const oAvgPct = sortedO.map(p=>p.bmAvgPct||0);
+        const optsO = barOpts(v=>v+"% dari baku mutu", true, true);
+        optsO.plugins.thresholdLine = { value:100, label:"BATAS AMAN 100%", color:"#DC2626" };
+        optsO.scales.x.beginAtZero = true;
+        optsO.scales.x.suggestedMax = Math.max(108, Math.max(0, ...oMaxPct) + 8);
+        charts.airO = new Chart(elO, {
+          type:"bar",
+          data:{
+            labels:oLabels,
+            datasets:[
+              { label:"Tertinggi (% dari Baku Mutu)", data:oMaxPct, backgroundColor:oMaxPct.map(v=>v>100?"#DC2626":v>=75?"#D97706":"#005BAA"), borderRadius:5 },
+              { label:"Rata-rata (% dari Baku Mutu)", data:oAvgPct, backgroundColor:"#38BDF8", borderRadius:5 }
+            ]
+          },
+          options:optsO,
+          plugins:[thresholdLinePlugin]
+        });
+      }
+    }
+  };
+}
+
 /* ---------- MASTER RENDER ---------- */
-const VIEWS={beranda,energi,program,air,gardu,sampah,sertifikasi,dokumen,medan,limbahb3,b3_daftar,b3_msds,lap_genset,lap_air,lap_sampah,lap_sf6,lap_b3};
+const VIEWS={beranda,energi,program,air,gardu,air_uji,sampah,sertifikasi,dokumen,medan,limbahb3,b3_daftar,b3_msds,lap_genset,lap_air,lap_sampah,lap_sf6,lap_b3};
 function render(){
   renderNav();
   updateSyncPill();
@@ -3246,7 +3867,8 @@ function render(){
 render();
 loadSheets();
 loadMonaling(false);
-if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); }, CONFIG.REFRESH_MINUTES*60000);
+loadAirUji(false);
+if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); }, CONFIG.REFRESH_MINUTES*60000);
 </script>
 </body>
 </html>
