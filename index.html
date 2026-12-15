@@ -1139,7 +1139,7 @@ const NAV = [
   { id:"laporan", label:"Laporan Rutin", icon:"clipboard", children:[
     { id:"lap_genset", label:"Genset & Kendaraan", icon:"engine" },
     { id:"lap_air", label:"Penggunaan Air Bersih", icon:"drop" },
-    { id:"lap_sampah", label:"Sampah Organik & Anorganik", icon:"recycle" },
+    { id:"lap_sampah", label:"Laporan Sampah", icon:"recycle" },
     { id:"lap_sf6", label:"Penggunaan Gas SF6", icon:"wind" },
     { id:"lap_b3", label:"Inventarisasi B3", icon:"flask" },
   ]},
@@ -1161,7 +1161,7 @@ const TAB_INFO = {
   program:{label:"Program Penghematan", crumb:"Efisiensi Energi · Optimalisasi Lampu & AC", icon:"bulb"},
   air:{label:"Penggunaan Air Bersih", crumb:"Konservasi Air · Live Google Sheets Air 2026 per GI", icon:"drop"},
   air_uji:{label:"Pengujian Air Limbah & Air Bersih", crumb:"Pengurangan Pencemaran Air · Live Google Sheets UPT Palembang", icon:"flask"},
-  sampah:{label:"Pengelolaan Sampah", crumb:"Operasional · Integrasi Sampah Pintar", icon:"recycle"},
+  sampah:{label:"Pengelolaan Sampah", crumb:"Analitik · Grafik Timbulan & Pengelolaan Sampah (Sampah Pintar)", icon:"recycle"},
   sertifikasi:{label:"SK Tim & Sertifikasi", crumb:"Tata Kelola · Kompetensi Pegawai", icon:"award"},
   dokumen:{label:"Dokumen Lingkungan", crumb:"Tata Kelola · DPLH, UKL-UPL & Persetujuan", icon:"file"},
   medan:{label:"Medan Magnet & Listrik", crumb:"Pemantauan · Integrasi Monaling · Baku Mutu SNI/WHO", icon:"wave"},
@@ -1170,7 +1170,7 @@ const TAB_INFO = {
   b3_msds:{label:"Dokumentasi MSDS & Simbol", crumb:"Pengelolaan B3 · Kepatuhan Gardu Induk", icon:"file"},
   lap_genset:{label:"Laporan Genset & Kendaraan", crumb:"Laporan Rutin · Konsumsi BBM & Jam Operasi", icon:"engine"},
   lap_air:{label:"Laporan Penggunaan Air Bersih", crumb:"Laporan Rutin · Permenkes 2/2023", icon:"drop"},
-  lap_sampah:{label:"Laporan Sampah Organik & Anorganik", crumb:"Laporan Rutin · Sampah Pintar", icon:"recycle"},
+  lap_sampah:{label:"Laporan Sampah", crumb:"Laporan Rutin · Input Data via Aplikasi Sampah Pintar", icon:"recycle"},
   lap_sf6:{label:"Laporan Penggunaan Gas SF6", crumb:"Laporan Rutin · Peralatan GIS/GI", icon:"wind"},
   lap_b3:{label:"Inventarisasi B3", crumb:"Laporan Rutin · TPS & Limbah B3", icon:"flask"},
 };
@@ -1231,7 +1231,7 @@ let state = {
   calFilter: "Semua",
   calView: "month",
   calSelectedDay: null,
-  sampah:{status:"idle", rows:[], demo:false, err:null, view:"embed"},
+  sampah:{status:"idle", rows:[], demo:false, err:null, ultg:"Semua", lokasi:"Semua", tahun:"Semua"},
   monaling:{status:"idle", rows:[], source:"demo", tahun:"2026", availableYears:["2026"], pendingIds:[], loadingDetails:false, updatedAt:null, err:null, segmen:"Semua", zona:"Semua", chartScope:"top10", subTab:"rapor"},
   airUji:{status:"idle", rows:[], source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1mkEyj_WaX37HWQ0V2Aj6U-lYiHS-pmkUmQ7uUFutxYE/edit#gid=1919135371", updatedAt:null, err:null, mode:"limbah", ultg:"Semua", lokasi:"Semua", bulan:"Semua", param:"pH", subTab:"lokasi"},
   airBersih:{status:"idle", items:[], monthly:[], summary:null, source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1no6SP6Ng2XBwi1es0BxIaldsb3laAeXLtD2VfJCMC4g/edit#gid=1859266602", updatedAt:null, err:null, ultg:"Semua", selectedGI:"Semua", sumber:"Semua", chartMode:"total", tableMode:"usage"}
@@ -1241,18 +1241,16 @@ let state = {
    DATA CONTOH (FALLBACK) & KONFIGURASI GOOGLE SHEETS
    ═══════════════════════════════════════════════════════════════════ */
 const SAMPAH_DEMO = [
-  {tanggal:"2026-07-14", lokasi:"GI Betung", jenis:"Anorganik", berat_kg:38.5, status:"Terangkut"},
-  {tanggal:"2026-07-13", lokasi:"Kantor UPT Palembang", jenis:"Organik", berat_kg:52.1, status:"Terangkut"},
-  {tanggal:"2026-07-12", lokasi:"GI Kenten", jenis:"Anorganik", berat_kg:27.8, status:"Terangkut"},
-  {tanggal:"2026-07-10", lokasi:"GI Borang", jenis:"B3", berat_kg:12.4, status:"Diproses"},
-  {tanggal:"2026-06-28", lokasi:"GI Betung", jenis:"Organik", berat_kg:44.9, status:"Terangkut"},
-  {tanggal:"2026-06-21", lokasi:"GITET Sungai Lilin", jenis:"Anorganik", berat_kg:31.2, status:"Terangkut"},
-  {tanggal:"2026-06-15", lokasi:"Kantor UPT Palembang", jenis:"B3", berat_kg:9.7, status:"Diproses"},
-  {tanggal:"2026-06-09", lokasi:"GI Kayu Agung", jenis:"Organik", berat_kg:40.3, status:"Terangkut"},
-  {tanggal:"2026-05-30", lokasi:"GI Betung", jenis:"Anorganik", berat_kg:35.6, status:"Terangkut"},
-  {tanggal:"2026-05-22", lokasi:"GIS Kota Timur", jenis:"Organik", berat_kg:48.0, status:"Terangkut"},
-  {tanggal:"2026-05-14", lokasi:"GI Borang", jenis:"B3", berat_kg:14.1, status:"Diproses"},
-  {tanggal:"2026-05-05", lokasi:"GI Kenten", jenis:"Anorganik", berat_kg:29.9, status:"Terangkut"},
+  {tanggal:"2026-11-18", lokasi_ultg:"Kantor UPT Palembang", lokasi_nama:"Kantor UPT Palembang", vol_daun:18.5, vol_makan:14.2, vol_kertas:11.0, vol_plastik:6.4, vol_lain:4.1, pen_daun:"Komposting", pen_makan:"Komposting", pen_kertas:"Bank Sampah", pen_plastik:"Bank Sampah", pen_lain:"TPA", keterangan:"Pilah rutin mingguan"},
+  {tanggal:"2026-11-14", lokasi_ultg:"ULTG Keramasan", lokasi_nama:"GI Keramasan", vol_daun:22.0, vol_makan:6.5, vol_kertas:4.2, vol_plastik:5.1, vol_lain:3.8, pen_daun:"Komposting", pen_makan:"Komposting", pen_kertas:"Bank Sampah", pen_plastik:"Bank Sampah", pen_lain:"TPA", keterangan:"Pembersihan area switchyard"},
+  {tanggal:"2026-10-22", lokasi_ultg:"ULTG Borang", lokasi_nama:"GI Borang", vol_daun:26.4, vol_makan:8.1, vol_kertas:5.8, vol_plastik:7.2, vol_lain:5.0, pen_daun:"Komposting", pen_makan:"Komposting", pen_kertas:"Bank Sampah", pen_plastik:"Daur Ulang", pen_lain:"TPA", keterangan:"Pengangkutan rutin"},
+  {tanggal:"2026-10-15", lokasi_ultg:"ULTG Boom Baru", lokasi_nama:"GI Seduduk Putih", vol_daun:14.0, vol_makan:9.4, vol_kertas:8.6, vol_plastik:5.3, vol_lain:3.2, pen_daun:"Komposting", pen_makan:"Eco-Enzyme", pen_kertas:"Bank Sampah", pen_plastik:"Bank Sampah", pen_lain:"TPA", keterangan:"Setor Bank Sampah"},
+  {tanggal:"2026-09-20", lokasi_ultg:"ULTG Betung", lokasi_nama:"GITET Betung", vol_daun:31.2, vol_makan:10.5, vol_kertas:6.0, vol_plastik:8.4, vol_lain:6.1, pen_daun:"Komposting", pen_makan:"Komposting", pen_kertas:"Bank Sampah", pen_plastik:"Bank Sampah", pen_lain:"TPA", keterangan:"World Cleanup Day"},
+  {tanggal:"2026-09-12", lokasi_ultg:"Kantor UPT Palembang", lokasi_nama:"Kantor UPT Palembang", vol_daun:16.0, vol_makan:13.8, vol_kertas:12.5, vol_plastik:5.9, vol_lain:3.9, pen_daun:"Komposting", pen_makan:"Komposting", pen_kertas:"Bank Sampah", pen_plastik:"Bank Sampah", pen_lain:"TPA", keterangan:"Rekap September"},
+  {tanggal:"2026-08-19", lokasi_ultg:"ULTG Borang", lokasi_nama:"GI Kenten", vol_daun:19.5, vol_makan:7.2, vol_kertas:4.9, vol_plastik:6.3, vol_lain:4.4, pen_daun:"Komposting", pen_makan:"Komposting", pen_kertas:"Bank Sampah", pen_plastik:"Bank Sampah", pen_lain:"TPA", keterangan:"Rekap Agustus"},
+  {tanggal:"2026-08-11", lokasi_ultg:"ULTG Boom Baru", lokasi_nama:"GIS Kota Timur", vol_daun:11.8, vol_makan:8.0, vol_kertas:7.4, vol_plastik:4.8, vol_lain:2.9, pen_daun:"Komposting", pen_makan:"Komposting", pen_kertas:"Bank Sampah", pen_plastik:"Bank Sampah", pen_lain:"TPA", keterangan:"Rekap Agustus"},
+  {tanggal:"2026-07-18", lokasi_ultg:"ULTG Keramasan", lokasi_nama:"GI Kayu Agung", vol_daun:24.1, vol_makan:6.9, vol_kertas:5.1, vol_plastik:5.6, vol_lain:4.2, pen_daun:"Komposting", pen_makan:"Komposting", pen_kertas:"Bank Sampah", pen_plastik:"Bank Sampah", pen_lain:"TPA", keterangan:"Plastic Free July"},
+  {tanggal:"2026-06-05", lokasi_ultg:"ULTG Betung", lokasi_nama:"GITET Sungai Lilin", vol_daun:28.0, vol_makan:9.0, vol_kertas:5.5, vol_plastik:7.0, vol_lain:5.3, pen_daun:"Komposting", pen_makan:"Komposting", pen_kertas:"Bank Sampah", pen_plastik:"Bank Sampah", pen_lain:"TPA", keterangan:"Aksi Hari Lingkungan Hidup"}
 ];
 
 const SERTIFIKASI = [
@@ -1458,7 +1456,7 @@ async function loadSampah(force){
   if(state.sampah.status==="loading") return;
   if(!force && state.sampah.status==="ready" && !state.sampah.demo) return;
   state.sampah={...state.sampah, status:"loading"};
-  if(state.active==="sampah" || state.active==="lap_sampah") render();
+  if(state.active==="sampah") render();
   try{
     const r = await fetch("/api/sampah");
     if(!r.ok){
@@ -1468,13 +1466,44 @@ async function loadSampah(force){
     }
     const rows = await r.json();
     if(!Array.isArray(rows)) throw new Error("Format data tidak sesuai (bukan array).");
-    state.sampah={...state.sampah, status:"ready", rows, demo:false, err:null, view: state.sampah.view==="embed" && !force ? "analitik" : state.sampah.view};
+    state.sampah={...state.sampah, status:"ready", rows, demo:false, err:null};
   }catch(e){
     state.sampah={...state.sampah, status:"ready", rows:SAMPAH_DEMO, demo:true, err:e.message};
   }
   render();
 }
-function setSampahView(v){ state.sampah.view = v; render(); }
+function setSampahFilter(field, val){
+  state.sampah[field] = val;
+  if(field==="ultg") state.sampah.lokasi = "Semua";
+  render();
+}
+function exportSampahCsv(){
+  const rows = getFilteredSampahRows();
+  const esc = v => `"${String(v==null?"":v).replace(/"/g,'""')}"`;
+  const headers = ["Tanggal","ULTG","Lokasi","Organik Daun (kg)","Sisa Makanan (kg)","Kertas (kg)","Plastik (kg)","Lainnya/Residu (kg)","Total (kg)","Pengelolaan Daun","Pengelolaan Makanan","Pengelolaan Kertas","Pengelolaan Plastik","Pengelolaan Lainnya","Keterangan"];
+  const lines = [headers.map(esc).join(",")].concat(rows.map(r=>{
+    const tot = snum(r.vol_daun)+snum(r.vol_makan)+snum(r.vol_kertas)+snum(r.vol_plastik)+snum(r.vol_lain);
+    return [r.tanggal, r.lokasi_ultg||"", r.lokasi_nama||r.lokasi||"", snum(r.vol_daun), snum(r.vol_makan), snum(r.vol_kertas), snum(r.vol_plastik), snum(r.vol_lain), Number(tot.toFixed(2)), r.pen_daun||"", r.pen_makan||"", r.pen_kertas||"", r.pen_plastik||"", r.pen_lain||"", r.keterangan||""].map(esc).join(",");
+  }));
+  const blob = new Blob(["\uFEFF"+lines.join("\r\n")], { type:"text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "Pengelolaan_Sampah_UPT_Palembang.csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+}
+function getFilteredSampahRows(){
+  const all = (state.sampah.rows && state.sampah.rows.length) ? state.sampah.rows : SAMPAH_DEMO;
+  return all.filter(r=>{
+    const ultg = r.lokasi_ultg || "UPT Palembang";
+    const lok = r.lokasi_nama || r.lokasi || "–";
+    const th = String(r.tanggal||"").slice(0,4);
+    if(state.sampah.ultg!=="Semua" && ultg!==state.sampah.ultg) return false;
+    if(state.sampah.lokasi!=="Semua" && lok!==state.sampah.lokasi) return false;
+    if(state.sampah.tahun!=="Semua" && th!==state.sampah.tahun) return false;
+    return true;
+  });
+}
 
 function inferMedanSegmen(r){
   if(r.segmen && String(r.segmen).trim()!=="") return String(r.segmen).trim();
@@ -2992,173 +3021,289 @@ function monthKey(v){ const d=new Date(v); if(isNaN(d))return null; return d.get
 function sampah(){
   const s=state.sampah;
   if(s.status==="idle"){ setTimeout(()=>loadSampah(false), 15); }
-  const activeView = s.view || "embed";
   const isLive = s.status==="ready" && !s.demo;
+  const isLoading = s.status==="loading";
+  const allRows = (s.rows && s.rows.length) ? s.rows : SAMPAH_DEMO;
 
-  const topTabs = `
-    <div class="em-view-bar">
-      <div class="em-tabs">
-        <button class="em-tab ${activeView==='embed'?'active':''}" onclick="setSampahView('embed')">Dashboard Sampah Pintar (Live)</button>
-        <button class="em-tab ${activeView==='analitik'?'active':''}" onclick="setSampahView('analitik')">Ringkasan Analitik Supabase <span class="cnt">${isLive ? (s.rows||[]).length : "Sync"}</span></button>
+  const ultgList = [...new Set(allRows.map(r=>r.lokasi_ultg||"UPT Palembang"))].sort();
+  const lokBase = s.ultg==="Semua" ? allRows : allRows.filter(r=>(r.lokasi_ultg||"UPT Palembang")===s.ultg);
+  const lokList = [...new Set(lokBase.map(r=>r.lokasi_nama||r.lokasi||"–"))].sort();
+  const tahunList = [...new Set(allRows.map(r=>String(r.tanggal||"").slice(0,4)).filter(t=>/^20\d{2}$/.test(t)))].sort().reverse();
+
+  const rows = getFilteredSampahRows();
+
+  // Agregasi skema database Sampah Pintar (5 jenis sampah + metode pengelolaan)
+  const sumF = f => rows.reduce((a,r)=>a+snum(r[f]), 0);
+  const vDaun = sumF("vol_daun"), vMakan = sumF("vol_makan"), vKertas = sumF("vol_kertas"), vPlastik = sumF("vol_plastik"), vLain = sumF("vol_lain");
+  const totalOrg = vDaun + vMakan;
+  const totalAnorg = vKertas + vPlastik;
+  const totalResidu = vLain;
+  const totalKg = totalOrg + totalAnorg + totalResidu;
+
+  // Agregasi Metode Pengelolaan dari pen_daun..pen_lain
+  const penMap = {};
+  const addPen = (method, kg) => {
+    if(!kg || kg <= 0) return;
+    const key = String(method||"").trim() || "Lainnya";
+    penMap[key] = (penMap[key]||0) + kg;
+  };
+  rows.forEach(r=>{
+    addPen(r.pen_daun || "Komposting", snum(r.vol_daun));
+    addPen(r.pen_makan || "Komposting", snum(r.vol_makan));
+    addPen(r.pen_kertas || "Bank Sampah", snum(r.vol_kertas));
+    addPen(r.pen_plastik || "Bank Sampah", snum(r.vol_plastik));
+    addPen(r.pen_lain || "TPA", snum(r.vol_lain));
+  });
+  const penAgg = Object.entries(penMap).sort((a,b)=>b[1]-a[1]);
+  const tpaKg = Object.entries(penMap).filter(([k])=>/tpa|buang/i.test(k)).reduce((a,[,v])=>a+v, 0);
+  const terkelolaKg = Math.max(0, totalKg - tpaKg);
+  const terkelolaPct = totalKg > 0 ? Math.round(terkelolaKg / totalKg * 100) : 0;
+
+  // Agregasi Tren Bulanan (Organik vs Anorganik vs Residu)
+  const monMap = {};
+  rows.forEach(r=>{
+    const mk = monthKey(r.tanggal);
+    if(!mk) return;
+    if(!monMap[mk]) monMap[mk] = { org:0, anorg:0, residu:0 };
+    monMap[mk].org += snum(r.vol_daun) + snum(r.vol_makan);
+    monMap[mk].anorg += snum(r.vol_kertas) + snum(r.vol_plastik);
+    monMap[mk].residu += snum(r.vol_lain);
+  });
+  const monEntries = Object.entries(monMap).sort((a,b)=>a[0].localeCompare(b[0]));
+
+  // Agregasi Peringkat per Lokasi / GI
+  const locMap = {};
+  rows.forEach(r=>{
+    const lok = r.lokasi_nama || r.lokasi || "–";
+    const tot = snum(r.vol_daun)+snum(r.vol_makan)+snum(r.vol_kertas)+snum(r.vol_plastik)+snum(r.vol_lain);
+    locMap[lok] = (locMap[lok]||0) + tot;
+  });
+  const locAgg = Object.entries(locMap).sort((a,b)=>b[1]-a[1]).slice(0, 12);
+
+  const catAgg = [
+    ["Organik Daun", vDaun],
+    ["Sisa Makanan", vMakan],
+    ["Kertas / Kardus", vKertas],
+    ["Plastik", vPlastik],
+    ["Residu / Lainnya", vLain]
+  ].filter(x=>x[1]>0);
+
+  const srcBadge = isLoading
+    ? `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("refresh",12,2.4)} Menyinkronkan Supabase…</span>`
+    : isLive
+      ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)} Live Database Sampah Pintar (${allRows.length} catatan)</span>`
+      : `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("alert",12,2.4)} Mode Pratinjau · Database Supabase Paused</span>`;
+
+  const banner = !isLive && !isLoading
+    ? `<div class="note">${icon("alert",16,2)}<div><b>Menampilkan data pratinjau berformat Sampah Pintar.</b> ${escapeHtml(s.err || "Database Supabase belum aktif.")} Untuk menampilkan data asli, klik <b>Restore Project</b> pada proyek Supabase di <code>supabase.com</code> lalu klik <b>Segarkan</b>. Input data rutin tetap dapat dilakukan melalui menu <button class="link-cell" style="border:none;cursor:pointer;font-family:inherit;margin-left:4px" onclick="setActive('lap_sampah')">Laporan Rutin → Laporan Sampah →</button></div></div>`
+    : "";
+
+  const tblRows = rows.slice(0, 100);
+  const locChartH = Math.max(260, Math.min(440, locAgg.length * 32 + 44));
+
+  const html = sampahShell(`
+    <div class="em-hero">
+      <div>
+        <div class="em-hero-eyebrow">${icon("recycle",14,2.2,"#FFD100")} Analitik Pengelolaan Sampah · Integrasi Database Sampah Pintar</div>
+        <h3>TOTAL TIMBULAN: ${fmt1(totalKg)} KG · ${terkelolaPct}% TERKELOLA / TERPILAH</h3>
+        <p>Dari <b>${rows.length} catatan</b> di <b>${Object.keys(locMap).length} lokasi</b>, sebanyak <b>${fmt1(terkelolaKg)} kg (${terkelolaPct}%)</b> berhasil dikelola melalui Komposting &amp; Bank Sampah, sedangkan <b>${fmt1(tpaKg)} kg</b> dikirim ke TPA. Untuk menambah data baru, gunakan menu <b>Laporan Rutin → Laporan Sampah</b>.</p>
+      </div>
+      <div class="em-zones">
+        <div class="em-zone">
+          <div class="z-num">${fmt1(totalOrg)}</div>
+          <div class="z-lbl"><span class="z-dot" style="background:#34D399"></span>Organik (kg)</div>
+          <div class="z-sub">Daun &amp; Sisa Makanan</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${fmt1(totalAnorg)}</div>
+          <div class="z-lbl"><span class="z-dot" style="background:#38BDF8"></span>Anorganik (kg)</div>
+          <div class="z-sub">Kertas &amp; Plastik</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${terkelolaPct}%</div>
+          <div class="z-lbl"><span class="z-dot" style="background:#FFD100"></span>Pengurangan TPA</div>
+          <div class="z-sub">${fmt1(tpaKg)} kg ke TPA</div>
+        </div>
+      </div>
+    </div>
+
+    ${banner}
+
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        ${srcBadge}
+        <select class="em-select" onchange="setSampahFilter('ultg',this.value)" title="Filter ULTG">
+          <option value="Semua" ${s.ultg==="Semua"?"selected":""}>Semua ULTG</option>
+          ${ultgList.map(u=>`<option value="${escapeHtml(u)}" ${s.ultg===u?"selected":""}>${escapeHtml(u)}</option>`).join("")}
+        </select>
+        <select class="em-select" onchange="setSampahFilter('lokasi',this.value)" title="Filter Lokasi">
+          <option value="Semua" ${s.lokasi==="Semua"?"selected":""}>Semua Lokasi (${lokList.length})</option>
+          ${lokList.map(l=>`<option value="${escapeHtml(l)}" ${s.lokasi===l?"selected":""}>${escapeHtml(l)}</option>`).join("")}
+        </select>
+        ${tahunList.length ? `
+          <select class="em-select" onchange="setSampahFilter('tahun',this.value)" title="Filter Tahun">
+            <option value="Semua" ${s.tahun==="Semua"?"selected":""}>Semua Tahun</option>
+            ${tahunList.map(t=>`<option value="${t}" ${s.tahun===t?"selected":""}>Tahun ${t}</option>`).join("")}
+          </select>` : ""}
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <button class="src-btn" onclick="loadSampah(true)">${icon("refresh",13,2.2)} Coba Sambung Supabase</button>
-        <a class="src-btn primary" href="https://sampah-pintar.vercel.app/" target="_blank" rel="noopener">${icon("external",13,2.2)} Buka Layar Penuh</a>
+        <button class="src-btn primary" onclick="setActive('lap_sampah')">${icon("clipboard",13,2.2)} Input di Laporan Sampah</button>
+        <button class="src-btn" onclick="exportSampahCsv()">${icon("file",13,2.2)} Unduh Excel (CSV)</button>
+        <button class="src-btn" onclick="loadSampah(true)">${icon("refresh",13,2.2)} Segarkan</button>
       </div>
-    </div>`;
-
-  // Mode 1: Embed langsung aplikasi Sampah Pintar
-  if(activeView==="embed"){
-    const syncNote = isLive
-      ? `<div class="note ok">${icon("check",16,2)}<div><b>Tersambung Live ke Supabase Sampah Pintar</b> (${(s.rows||[]).length} catatan tercatat). Anda dapat menggunakan aplikasi Sampah Pintar langsung di bawah ini atau klik tab <b>Ringkasan Analitik Supabase</b> untuk rekap korporat.</div></div>`
-      : (s.err
-        ? `<div class="note">${icon("alert",16,2)}<div><b>Aplikasi Sampah Pintar tampil langsung di bawah ini.</b> Catatan koneksi database: ${escapeHtml(s.err)}</div></div>`
-        : "");
-    return {
-      html: sampahShell(topTabs + syncNote + `
-        <div class="table-wrap" style="overflow:hidden;border-radius:var(--radius-md);background:#fff">
-          <iframe src="https://sampah-pintar.vercel.app/" title="Dashboard Sampah Pintar — PLN UPT Palembang"
-            style="width:100%;height:78vh;min-height:660px;border:0;display:block;background:#fff" loading="lazy"></iframe>
-        </div>
-        <div class="src-note ok">${icon("recycle",12,2.4)} Terintegrasi langsung dengan <b>https://sampah-pintar.vercel.app/</b></div>
-      `),
-      draw:()=>{}
-    };
-  }
-
-  // Mode 2: Ringkasan Analitik (mendukung skema asli Sampah Pintar 5 kategori + fallback)
-  if(s.status==="loading"){ return {html:sampahShell(topTabs + `<div class="empty">Menyinkronkan data dari Supabase Sampah Pintar…</div>`), draw:()=>{}}; }
-
-  const rows=s.rows||[];
-  const banner = s.demo
-    ? `<div class="note">${icon("alert",16,2)}<div><b>Mode Pratinjau — data contoh.</b> ${escapeHtml(s.err || "Belum tersambung ke /api/sampah")}. Begitu proyek Supabase aktif kembali (*Restore Project* di supabase.com), klik <b>Coba Sambung Supabase</b> di atas agar data asli otomatis masuk.</div></div>`
-    : `<div class="note ok">${icon("check",16,2)}<div><b>Tersambung Live ke Supabase Sampah Pintar</b> — menampilkan ${rows.length} catatan sampah terbaru.</div></div>`;
-
-  if(!rows.length) return {html:sampahShell(topTabs + banner + `<div class="table-wrap"><div class="empty">Belum ada catatan sampah pada database.</div></div>`), draw:()=>{}};
-
-  // Deteksi apakah baris memakai skema asli Sampah Pintar (vol_daun, vol_makan, vol_kertas, vol_plastik, vol_lain)
-  const isSampahPintarSchema = rows.some(r=>"vol_daun" in r || "vol_plastik" in r || "lokasi_nama" in r);
-
-  if(isSampahPintarSchema){
-    const sumField = f => rows.reduce((a,r)=>a+snum(r[f]), 0);
-    const vDaun = sumField("vol_daun"), vMakan = sumField("vol_makan"), vKertas = sumField("vol_kertas"), vPlastik = sumField("vol_plastik"), vLain = sumField("vol_lain");
-    const totalKg = vDaun + vMakan + vKertas + vPlastik + vLain;
-    const totalOrg = vDaun + vMakan;
-    const totalAnorg = vKertas + vPlastik;
-    const locs = [...new Set(rows.map(r=>r.lokasi_nama||r.lokasi_ultg).filter(Boolean))];
-    const daurPct = totalKg > 0 ? Math.round((totalOrg + totalAnorg) / totalKg * 100) : 0;
-
-    const catAgg = [
-      ["Organik Daun", vDaun],
-      ["Sisa Makanan", vMakan],
-      ["Kertas / Kardus", vKertas],
-      ["Plastik", vPlastik],
-      ["Residu / Lainnya", vLain]
-    ].filter(x=>x[1]>0);
-
-    const monMap = {};
-    rows.forEach(r=>{
-      const k = monthKey(r.tanggal);
-      if(!k) return;
-      const tot = snum(r.vol_daun)+snum(r.vol_makan)+snum(r.vol_kertas)+snum(r.vol_plastik)+snum(r.vol_lain);
-      monMap[k] = (monMap[k]||0) + tot;
-    });
-    const monAgg = Object.entries(monMap).sort((a,b)=>a[0].localeCompare(b[0]));
-    const tblRows = rows.slice(0, 100);
-
-    const html = sampahShell(topTabs + banner + `
-      <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-accent" style="background:#005BAA"></div><div class="kpi-icon" style="background:#E8F2FC;color:#005BAA">${icon("recycle",17,2)}</div><div><div class="kpi-value">${fmt1(totalKg)} <span class="unit">kg</span></div><div class="kpi-label">Total Timbulan Sampah</div><div class="kpi-sub">${rows.length} catatan · ${locs.length} lokasi</div></div></div>
-        <div class="kpi-card"><div class="kpi-accent" style="background:#059669"></div><div class="kpi-icon" style="background:#E6F8F1;color:#059669">${icon("leaf",17,2)}</div><div><div class="kpi-value">${fmt1(totalOrg)} <span class="unit">kg</span></div><div class="kpi-label">Sampah Organik</div><div class="kpi-sub">Daun ${fmt1(vDaun)} + Makanan ${fmt1(vMakan)} kg</div></div></div>
-        <div class="kpi-card"><div class="kpi-accent" style="background:#0284C7"></div><div class="kpi-icon" style="background:#E3F6FE;color:#0284C7">${icon("box",17,2)}</div><div><div class="kpi-value">${fmt1(totalAnorg)} <span class="unit">kg</span></div><div class="kpi-label">Anorganik Daur Ulang</div><div class="kpi-sub">Kertas ${fmt1(vKertas)} + Plastik ${fmt1(vPlastik)} kg</div></div></div>
-        <div class="kpi-card"><div class="kpi-accent" style="background:#D97706"></div><div class="kpi-icon" style="background:#FEF3C7;color:#D97706">${icon("gauge",17,2)}</div><div><div class="kpi-value">${daurPct}%</div><div class="kpi-label">Rasio Terkelola / Terpilah</div><div class="kpi-sub">Residu ke TPA: ${fmt1(vLain)} kg</div></div></div>
-      </div>
-      <div class="charts-row">
-        <div class="panel"><div class="panel-head"><h3>${icon("recycle",15,2,"#059669")} Komposisi 5 Jenis Sampah (kg)</h3></div><div class="chart-box"><canvas id="c_sampahCat"></canvas></div></div>
-        <div class="panel"><div class="panel-head"><h3>${icon("trend",15,2,"#005BAA")} Tren Timbulan Bulanan (kg)</h3></div><div class="chart-box"><canvas id="c_sampahMon"></canvas></div></div>
-      </div>
-      <div class="table-wrap">${tableToolbar("Cari lokasi, ULTG, tanggal, atau keterangan…", tblRows.length)}<div class="table-scroll"><table>
-        <thead><tr><th>Tanggal</th><th>ULTG</th><th>Lokasi</th><th class="num">Daun (kg)</th><th class="num">Makanan</th><th class="num">Kertas</th><th class="num">Plastik</th><th class="num">Lainnya</th><th class="num">Total (kg)</th><th>Keterangan</th></tr></thead>
-        <tbody>${tblRows.map(r=>{
-          const tot = snum(r.vol_daun)+snum(r.vol_makan)+snum(r.vol_kertas)+snum(r.vol_plastik)+snum(r.vol_lain);
-          return `<tr>
-            <td>${fmtTgl(r.tanggal)}</td>
-            <td><span class="badge" style="background:#E8F2FC;color:#005BAA">${escapeHtml(r.lokasi_ultg||"–")}</span></td>
-            <td><b>${escapeHtml(r.lokasi_nama||"–")}</b></td>
-            <td class="num">${fmt1(snum(r.vol_daun))}</td>
-            <td class="num">${fmt1(snum(r.vol_makan))}</td>
-            <td class="num">${fmt1(snum(r.vol_kertas))}</td>
-            <td class="num">${fmt1(snum(r.vol_plastik))}</td>
-            <td class="num">${fmt1(snum(r.vol_lain))}</td>
-            <td class="num" style="font-weight:700;color:#005BAA">${fmt1(tot)}</td>
-            <td>${escapeHtml(r.keterangan||"–")}</td>
-          </tr>`;
-        }).join("")}</tbody>
-      </table></div></div>
-    `);
-
-    return { html, draw:()=>{
-      if(catAgg.length){ const el=document.getElementById("c_sampahCat");
-        if(el) charts.sc=new Chart(el,{type:"doughnut",data:{labels:catAgg.map(x=>x[0]),datasets:[{data:catAgg.map(x=>x[1]),backgroundColor:["#059669","#34D399","#005BAA","#00AEEF","#D97706"],borderWidth:3,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,cutout:"62%",plugins:{legend:{position:"bottom",labels:{usePointStyle:true,boxWidth:8,font:{size:11.5}}},tooltip:{callbacks:{label:c=>c.label+": "+fmt1(c.parsed)+" kg"}}}}}); }
-      if(monAgg.length){ const el=document.getElementById("c_sampahMon");
-        if(el) charts.sm=new Chart(el,{type:"bar",data:{labels:monAgg.map(x=>x[0]),datasets:[{label:"Total Sampah (kg)",data:monAgg.map(x=>x[1]),backgroundColor:"#005BAA",borderRadius:6}]},options:barOpts(v=>fmt1(v)+" kg")}); }
-    }};
-  }
-
-  // Fallback generic schema (data contoh saat Supabase belum aktif)
-  const A=analyzeSampah(rows);
-  const totalBerat = A.weightCol ? rows.reduce((a,r)=>a+snum(r[A.weightCol]),0) : null;
-  const dates = A.dateCol ? rows.map(r=>new Date(r[A.dateCol])).filter(d=>!isNaN(d)) : [];
-  const minD = dates.length?new Date(Math.min(...dates)):null, maxD=dates.length?new Date(Math.max(...dates)):null;
-  const cats = A.catCol ? [...new Set(rows.map(r=>r[A.catCol]).filter(x=>x!=null&&x!==""))] : [];
-  const fmtD = d=>d?d.toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"numeric"}):"–";
-
-  const kpis=[{ic:"box",c:"#005BAA",bg:"#E8F2FC",v:rows.length,l:"Total Catatan Sampah",sub:A.dateCol?`${fmtD(minD)} – ${fmtD(maxD)}`:""}];
-  if(totalBerat!=null) kpis.push({ic:"recycle",c:"#059669",bg:"#E6F8F1",v:fmt1(totalBerat),l:`Total ${A.weightCol.replace(/_/g," ")}`,sub:"akumulasi tercatat"});
-  if(cats.length) kpis.push({ic:"trash",c:"#0096D6",bg:"#E3F6FE",v:cats.length,l:"Jenis Sampah",sub:cats.slice(0,3).join(", ")+(cats.length>3?"…":"")});
-  if(A.locCol){ const locs=[...new Set(rows.map(r=>r[A.locCol]).filter(Boolean))]; kpis.push({ic:"grid",c:"#D97706",bg:"#FEF3C7",v:locs.length,l:"Lokasi Sumber",sub:"gardu/kantor"}); }
-
-  const metric = A.weightCol ? (r=>snum(r[A.weightCol])) : (()=>1);
-  const metricLabel = A.weightCol ? A.weightCol.replace(/_/g," ") : "jumlah catatan";
-
-  let catAgg=[];
-  if(A.catCol){ const map={}; rows.forEach(r=>{ const k=r[A.catCol]||"(kosong)"; map[k]=(map[k]||0)+metric(r); }); catAgg=Object.entries(map).sort((a,b)=>b[1]-a[1]); }
-  let monAgg=[];
-  if(A.dateCol){ const map={}; rows.forEach(r=>{ const k=monthKey(r[A.dateCol]); if(k)map[k]=(map[k]||0)+metric(r); }); monAgg=Object.entries(map).sort((a,b)=>a[0].localeCompare(b[0])); }
-
-  const showCols=A.cols;
-  const tblRows=rows.slice(0,60);
-
-  const charts_html = (catAgg.length||monAgg.length) ? `<div class="charts-row">
-    ${catAgg.length?`<div class="panel"><div class="panel-head"><h3>${icon("recycle",15,2,"#059669")} Komposisi per Jenis (${escapeHtml(metricLabel)})</h3></div><div class="chart-box"><canvas id="c_sampahCat"></canvas></div></div>`:""}
-    ${monAgg.length?`<div class="panel"><div class="panel-head"><h3>${icon("trend",15,2,"#005BAA")} Tren Bulanan (${escapeHtml(metricLabel)})</h3></div><div class="chart-box"><canvas id="c_sampahMon"></canvas></div></div>`:""}
-  </div>`:"";
-
-  const html = sampahShell(topTabs + banner + `
-    <div class="kpi-grid">
-      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-accent" style="background:${k.c}"></div>
-        <div class="kpi-icon" style="background:${k.bg};color:${k.c}">${icon(k.ic,17,2)}</div>
-        <div><div class="kpi-value">${typeof k.v==="number"?fmt(k.v):k.v}</div><div class="kpi-label">${escapeHtml(k.l)}</div>${k.sub?`<div class="kpi-sub">${escapeHtml(k.sub)}</div>`:""}</div>
-      </div>`).join("")}
     </div>
-    ${charts_html}
-    <div class="table-wrap">${tableToolbar("Cari catatan sampah atau lokasi…", tblRows.length)}<div class="table-scroll"><table>
-      <thead><tr>${showCols.map(c=>`<th class="${/berat|volume|massa|jumlah|kg|qty|bobot/i.test(c)?'num':''}">${escapeHtml(c.replace(/_/g," "))}</th>`).join("")}</tr></thead>
-      <tbody>${tblRows.map(r=>`<tr>${showCols.map(c=>{
-        const v=r[c];
-        if(A.statusCol&&c===A.statusCol) return `<td>${sampahBadge(v)}</td>`;
-        if(/berat|volume|massa|jumlah|kg|qty|bobot/i.test(c)) return `<td class="num">${v==null||v===""?"–":fmt1(snum(v))}</td>`;
-        return `<td>${escapeHtml(v==null?"":String(v))}</td>`;
-      }).join("")}</tr>`).join("")}</tbody>
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-accent" style="background:#005BAA"></div><div class="kpi-icon" style="background:#E8F2FC;color:#005BAA">${icon("recycle",17,2)}</div><div><div class="kpi-value">${fmt1(totalKg)} <span class="unit">kg</span></div><div class="kpi-label">Total Timbulan Sampah</div><div class="kpi-sub">${rows.length} catatan di ${Object.keys(locMap).length} lokasi</div></div></div>
+      <div class="kpi-card"><div class="kpi-accent" style="background:#059669"></div><div class="kpi-icon" style="background:#E6F8F1;color:#059669">${icon("leaf",17,2)}</div><div><div class="kpi-value">${fmt1(totalOrg)} <span class="unit">kg</span></div><div class="kpi-label">Sampah Organik</div><div class="kpi-sub">Daun ${fmt1(vDaun)} kg · Makanan ${fmt1(vMakan)} kg</div></div></div>
+      <div class="kpi-card"><div class="kpi-accent" style="background:#0284C7"></div><div class="kpi-icon" style="background:#E3F6FE;color:#0284C7">${icon("box",17,2)}</div><div><div class="kpi-value">${fmt1(totalAnorg)} <span class="unit">kg</span></div><div class="kpi-label">Sampah Anorganik</div><div class="kpi-sub">Kertas ${fmt1(vKertas)} kg · Plastik ${fmt1(vPlastik)} kg</div></div></div>
+      <div class="kpi-card"><div class="kpi-accent" style="background:#D97706"></div><div class="kpi-icon" style="background:#FEF3C7;color:#D97706">${icon("gauge",17,2)}</div><div><div class="kpi-value">${terkelolaPct}%</div><div class="kpi-label">Rasio Terkelola (Non-TPA)</div><div class="kpi-sub">${fmt1(terkelolaKg)} kg terkelola · ${fmt1(tpaKg)} kg ke TPA</div></div></div>
+    </div>
+
+    <div class="charts-row">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("trend",15,2.2,"#005BAA")} Tren Timbulan Sampah Bulanan (kg)</h3>
+            <div class="panel-sub">Perbandingan Organik, Anorganik, dan Residu setiap bulan</div>
+          </div>
+          <span class="panel-tag">Timbulan · kg</span>
+        </div>
+        <div class="chart-box" style="height:285px"><canvas id="c_sampahMon"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("recycle",15,2.2,"#059669")} Komposisi 5 Jenis Sampah (kg)</h3>
+            <div class="panel-sub">Proporsi Daun, Sisa Makanan, Kertas, Plastik, dan Residu</div>
+          </div>
+          <span class="panel-tag">5 Kategori</span>
+        </div>
+        <div class="chart-box" style="height:285px"><canvas id="c_sampahCat"></canvas></div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("leaf",15,2.2,"#059669")} Grafik Metode Pengelolaan Sampah (kg)</h3>
+            <div class="panel-sub">Distribusi pengolahan (Komposting, Bank Sampah, Daur Ulang vs TPA)</div>
+          </div>
+          <span class="panel-tag">${terkelolaPct}% Non-TPA</span>
+        </div>
+        <div class="chart-box" style="height:${locChartH}px"><canvas id="c_sampahPen"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("grid",15,2.2,"#005BAA")} Timbulan Sampah per Lokasi / GI (kg)</h3>
+            <div class="panel-sub">Peringkat lokasi penyumbang timbulan sampah terbesar</div>
+          </div>
+          <span class="panel-tag">${locAgg.length} lokasi</span>
+        </div>
+        <div class="chart-box" style="height:${locChartH}px"><canvas id="c_sampahLoc"></canvas></div>
+      </div>
+    </div>
+
+    <div class="table-wrap">${tableToolbar("Cari tanggal, ULTG, lokasi GI, metode pengelolaan, atau keterangan…", tblRows.length)}<div class="table-scroll"><table>
+      <thead><tr><th>Tanggal</th><th>ULTG</th><th>Lokasi</th><th class="num">Daun (kg)</th><th class="num">Makanan</th><th class="num">Kertas</th><th class="num">Plastik</th><th class="num">Residu</th><th class="num">Total (kg)</th><th>Pengelolaan Utama</th><th>Keterangan</th></tr></thead>
+      <tbody>${tblRows.map(r=>{
+        const tot = snum(r.vol_daun)+snum(r.vol_makan)+snum(r.vol_kertas)+snum(r.vol_plastik)+snum(r.vol_lain);
+        const pens = [...new Set([r.pen_daun,r.pen_kertas,r.pen_plastik].filter(Boolean))].slice(0,2).join(", ") || "Komposting, Bank Sampah";
+        return `<tr>
+          <td>${fmtTgl(r.tanggal)}</td>
+          <td><span class="badge" style="background:#E8F2FC;color:#005BAA">${escapeHtml((r.lokasi_ultg||"UPT Palembang").replace(/^ULTG\s+/,""))}</span></td>
+          <td><b>${escapeHtml(r.lokasi_nama||r.lokasi||"–")}</b></td>
+          <td class="num">${fmt1(snum(r.vol_daun))}</td>
+          <td class="num">${fmt1(snum(r.vol_makan))}</td>
+          <td class="num">${fmt1(snum(r.vol_kertas))}</td>
+          <td class="num">${fmt1(snum(r.vol_plastik))}</td>
+          <td class="num">${fmt1(snum(r.vol_lain))}</td>
+          <td class="num" style="font-weight:700;color:#005BAA">${fmt1(tot)}</td>
+          <td><span class="badge" style="background:#E6F8F1;color:#047857">${escapeHtml(pens)}</span></td>
+          <td>${escapeHtml(r.keterangan||"–")}</td>
+        </tr>`;
+      }).join("")}</tbody>
     </table></div></div>
-    ${rows.length>60?`<div class="empty" style="padding:12px">Menampilkan 60 dari ${rows.length} catatan terbaru.</div>`:""}
+    <div class="src-note ${isLive?'ok':''}">${icon(isLive?"check":"alert",12,2.4)} ${isLive ? `Sumber aktif: Database Supabase Sampah Pintar (${allRows.length} catatan)` : "Mode pratinjau skema Sampah Pintar — otomatis live saat database Supabase aktif"}</div>
   `);
 
   return { html, draw:()=>{
-    if(catAgg.length){ const el=document.getElementById("c_sampahCat");
-      if(el) charts.sc=new Chart(el,{type:"doughnut",data:{labels:catAgg.map(x=>x[0]),datasets:[{data:catAgg.map(x=>x[1]),backgroundColor:["#005BAA","#059669","#00AEEF","#D97706","#DC2626","#5E738E"],borderWidth:3,borderColor:"#fff"}]},options:{responsive:true,maintainAspectRatio:false,cutout:"64%",plugins:{legend:{position:"bottom",labels:{usePointStyle:true,boxWidth:8,font:{size:11.5}}},tooltip:{callbacks:{label:c=>c.label+": "+fmt1(c.parsed)}}}}}); }
-    if(monAgg.length){ const el=document.getElementById("c_sampahMon");
-      if(el) charts.sm=new Chart(el,{type:"bar",data:{labels:monAgg.map(x=>x[0]),datasets:[{data:monAgg.map(x=>x[1]),backgroundColor:"#005BAA",borderRadius:6}]},options:barOpts(v=>fmt1(v))}); }
+    // 1. Tren Timbulan Bulanan (Stacked Bar: Organik, Anorganik, Residu)
+    const elM = document.getElementById("c_sampahMon");
+    if(elM && monEntries.length){
+      const optsM = barOpts(v=>fmt1(v)+" kg", true);
+      optsM.scales.x.stacked = true;
+      optsM.scales.y.stacked = true;
+      optsM.scales.y.beginAtZero = true;
+      charts.sm = new Chart(elM, {
+        type:"bar",
+        data:{
+          labels: monEntries.map(x=>x[0]),
+          datasets:[
+            { label:"Organik (Daun & Makanan)", data:monEntries.map(x=>Number(x[1].org.toFixed(1))), backgroundColor:"#059669", borderRadius:4 },
+            { label:"Anorganik (Kertas & Plastik)", data:monEntries.map(x=>Number(x[1].anorg.toFixed(1))), backgroundColor:"#005BAA", borderRadius:4 },
+            { label:"Residu / Lainnya", data:monEntries.map(x=>Number(x[1].residu.toFixed(1))), backgroundColor:"#D97706", borderRadius:4 }
+          ]
+        },
+        options:optsM
+      });
+    }
+
+    // 2. Komposisi 5 Jenis Sampah (Doughnut)
+    const elC = document.getElementById("c_sampahCat");
+    if(elC && catAgg.length){
+      charts.sc = new Chart(elC, {
+        type:"doughnut",
+        data:{
+          labels: catAgg.map(x=>x[0]),
+          datasets:[{ data:catAgg.map(x=>Number(x[1].toFixed(1))), backgroundColor:["#059669","#34D399","#005BAA","#00AEEF","#D97706"], borderWidth:3, borderColor:"#fff" }]
+        },
+        options:{
+          responsive:true, maintainAspectRatio:false, cutout:"60%",
+          plugins:{
+            legend:{ position:"bottom", labels:{ usePointStyle:true, boxWidth:9, padding:12, font:{ size:11.5, weight:"600", family:"Plus Jakarta Sans" } } },
+            tooltip:{ backgroundColor:"#00264D", padding:10, cornerRadius:10, callbacks:{ label:c=>{ const pct = totalKg>0 ? Math.round(c.parsed/totalKg*100) : 0; return `${c.label}: ${fmt1(c.parsed)} kg (${pct}%)`; } } }
+          }
+        }
+      });
+    }
+
+    // 3. Metode Pengelolaan Sampah (Horizontal Bar)
+    const elP = document.getElementById("c_sampahPen");
+    if(elP && penAgg.length){
+      const optsP = barOpts(v=>{ const pct = totalKg>0 ? Math.round(v/totalKg*100) : 0; return `${fmt1(v)} kg (${pct}%)`; }, false, true);
+      optsP.scales.x.beginAtZero = true;
+      charts.sp = new Chart(elP, {
+        type:"bar",
+        data:{
+          labels: penAgg.map(x=>x[0]),
+          datasets:[{
+            label:"Volume Dikelola (kg)",
+            data: penAgg.map(x=>Number(x[1].toFixed(1))),
+            backgroundColor: penAgg.map(([k])=>/tpa|buang/i.test(k) ? "#DC2626" : /kompos|eco/i.test(k) ? "#059669" : "#005BAA"),
+            borderRadius: 6
+          }]
+        },
+        options:optsP
+      });
+    }
+
+    // 4. Timbulan per Lokasi / GI (Horizontal Bar)
+    const elL = document.getElementById("c_sampahLoc");
+    if(elL && locAgg.length){
+      const optsL = barOpts(v=>fmt1(v)+" kg", false, true);
+      optsL.scales.x.beginAtZero = true;
+      charts.sl = new Chart(elL, {
+        type:"bar",
+        data:{
+          labels: locAgg.map(x=>x[0]),
+          datasets:[{ label:"Total Timbulan (kg)", data:locAgg.map(x=>Number(x[1].toFixed(1))), backgroundColor:"#0284C7", borderRadius:6 }]
+        },
+        options:optsL
+      });
+    }
   }};
 }
 function sampahShell(inner){
@@ -3393,11 +3538,25 @@ function lap_air(){ return air(); }
 function lap_sf6(){ return laporanView("sf6"); }
 function lap_b3(){ return laporanView("b3"); }
 function lap_sampah(){
-  const s=state.sampah;
-  const link=`<div class="note ok">${icon("recycle",16,2)}<div>Data sampah organik & anorganik ditarik dari aplikasi <b>Sampah Pintar</b>. Buka aplikasi sumber: <a href="https://sampah-pintar.vercel.app/" target="_blank" rel="noopener" style="color:#047857;font-weight:700">sampah-pintar.vercel.app ↗</a></div></div>`;
-  if(s.status==="idle"){ setTimeout(loadSampah,10); }
-  const inner = sampah();
-  return { html: link + inner.html.replace(/^<div class="section-head">[\s\S]*?<\/div><\/div>/, `<div class="section-head"><div class="icon-badge" style="background:#E6F8F1;color:#059669">${icon("recycle",20,2.1)}</div><div><h2>Laporan Sampah Organik &amp; Anorganik</h2><p>Rekap timbulan sampah dari aplikasi Sampah Pintar (Supabase).</p></div></div>`), draw: inner.draw };
+  const html = `
+    <div class="section-head"><div class="icon-badge" style="background:#E6F8F1;color:#059669">${icon("recycle",20,2.1)}</div>
+      <div><h2>Laporan Sampah (Input Sampah Pintar)</h2><p>Input pencatatan rutin sampah organik, anorganik &amp; residu langsung melalui aplikasi Sampah Pintar.</p></div></div>
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        <span class="badge" style="background:#E6F8F1;color:#047857">${icon("recycle",12,2.4)} Portal Input Sampah Pintar</span>
+        <span style="font-size:12.5px;color:var(--muted)">Data yang diinput di sini otomatis terhubung ke grafik pada tab <b>Pengelolaan Sampah</b> (saat database Supabase aktif).</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn primary" onclick="setActive('sampah')">${icon("trend",13,2.2)} Lihat Grafik Pengelolaan →</button>
+        <a class="src-btn" href="https://sampah-pintar.vercel.app/" target="_blank" rel="noopener">${icon("external",13,2.2)} Buka Layar Penuh</a>
+      </div>
+    </div>
+    <div class="table-wrap" style="overflow:hidden;border-radius:var(--radius-md);background:#fff">
+      <iframe src="https://sampah-pintar.vercel.app/" title="Input Laporan Sampah — Sampah Pintar"
+        style="width:100%;height:78vh;min-height:680px;border:0;display:block;background:#fff" loading="lazy"></iframe>
+    </div>
+    <div class="src-note ok">${icon("recycle",12,2.4)} Sumber input: <b>https://sampah-pintar.vercel.app/</b></div>`;
+  return { html, draw:()=>{} };
 }
 
 /* ---------- MEDAN MAGNET & LISTRIK (CORPORATE EXECUTIVE + MONALING) ---------- */
