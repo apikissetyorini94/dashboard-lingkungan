@@ -1133,7 +1133,6 @@ const NAV = [
   ]},
   { id:"air", label:"Pengurangan Pencemaran Air", icon:"drop", children:[
     { id:"air", label:"Penggunaan Air", icon:"trend" },
-    { id:"gardu", label:"Air per Gardu", icon:"grid" },
     { id:"air_uji", label:"Pengujian Air Limbah & Bersih", icon:"flask" },
   ]},
   { section:"Kepatuhan & Operasional" },
@@ -1161,7 +1160,6 @@ const TAB_INFO = {
   energi:{label:"Pemakaian Energi", crumb:"Efisiensi Energi · Konsumsi Sendiri (PS)", icon:"zap"},
   program:{label:"Program Penghematan", crumb:"Efisiensi Energi · Optimalisasi Lampu & AC", icon:"bulb"},
   air:{label:"Penggunaan Air Bersih", crumb:"Konservasi Air · Live Google Sheets Air 2026 per GI", icon:"drop"},
-  gardu:{label:"Air per Gardu Induk", crumb:"Konservasi Air · Rekap & Grafik Bulanan per GI (2026)", icon:"grid"},
   air_uji:{label:"Pengujian Air Limbah & Air Bersih", crumb:"Pengurangan Pencemaran Air · Live Google Sheets UPT Palembang", icon:"flask"},
   sampah:{label:"Pengelolaan Sampah", crumb:"Operasional · Integrasi Sampah Pintar", icon:"recycle"},
   sertifikasi:{label:"SK Tim & Sertifikasi", crumb:"Tata Kelola · Kompetensi Pegawai", icon:"award"},
@@ -1829,7 +1827,7 @@ async function loadAirBersih(force){
   if(state.airBersih.status==="loading") return;
   if(!force && state.airBersih.status==="ready" && state.airBersih.source==="google_sheets") return;
   state.airBersih = {...state.airBersih, status:"loading", err:null};
-  if(state.active==="air" || state.active==="gardu" || state.active==="lap_air") render();
+  if(state.active==="air" || state.active==="lap_air") render();
   try{
     const r = await fetch("/api/air-bersih");
     if(!r.ok){
@@ -1968,9 +1966,9 @@ function renderQuickSearch(q){
     items.push({ title:ev.nama, sub:`${String(ev.d).padStart(2,'0')} ${MONTH_FULL[ev.m-1]} 2026 · ${ev.tema}`, tag:"Kalender", ic:"calendar", action:`closeQuickSearch();jumpToCalendar(${ev.d},${ev.m-1})` });
   });
 
-  // 3. Gardu Induk (from Water & Program)
-  DATA.water.gardu.forEach(g=>{
-    items.push({ title:g.gardu, sub:`Konsumsi Air 2025: ${fmt1(g.y2025)} m³ · 2026: ${fmt1(g.y2026)} m³`, tag:"Gardu", ic:"grid", action:`closeQuickSearch();setActive('gardu')` });
+  // 3. Gardu Induk (from Live Air 2026)
+  getAirBersihItems().forEach(g=>{
+    items.push({ title:g.sarana, sub:`Penggunaan Air 2026: ${fmt1(g.total2026)} m³ · ${g.sumber} · ${g.ultg}`, tag:"Gardu", ic:"drop", action:`closeQuickSearch();selectAirBersihGI(${JSON.stringify(g.sarana).replace(/"/g,"&quot;")},true)` });
   });
 
   // 4. B3 items
@@ -2318,7 +2316,7 @@ function beranda(){
       badgeCls:"info",
       pct:Math.min(100, Math.round(w.summary.total2026/w.summary.total2025*100)),
       foot:"Ada anomali meteran perlu cek",
-      target:"gardu"
+      target:"air"
     },
   ];
 
@@ -2502,7 +2500,7 @@ function beranda(){
             <h3><span class="h-ic" style="background:#E3F6FE;color:#0284C7">${icon("drop",15,2.2)}</span> Konsumsi Air per Bulan (m³)</h3>
             <div class="panel-sub">Menampilkan bulan dengan bacaan meteran dalam rentang wajar</div>
           </div>
-          <button class="top-btn" onclick="setActive('gardu')" style="padding:4px 10px;font-size:11px">Cek 26 Gardu →</button>
+          <button class="top-btn" onclick="setActive('air')" style="padding:4px 10px;font-size:11px">Detail per GI →</button>
         </div>
         <div class="chart-box"><canvas id="c_waterMonthly"></canvas></div>
         <div class="insight-bar">
@@ -2971,33 +2969,6 @@ function air(){
       }
     }
   };
-}
-
-/* ---------- AIR PER GARDU (TERINTEGRASI LIVE AIR 2026) ---------- */
-function gardu(){
-  if(state.airBersih.status==="idle"){ setTimeout(()=>loadAirBersih(false), 15); }
-  const items = [...getAirBersihItems()].sort((a,b)=>b.total2026-a.total2026);
-  const maxG = Math.max(1, ...items.map(r=>r.total2026));
-  const isLive = state.airBersih.source==="google_sheets";
-  return { html:`
-    <div class="section-head"><div class="icon-badge" style="background:#E3F6FE;color:#0284C7">${icon("grid",20,2.1)}</div>
-      <div><h2>Konsumsi Air per Gardu Induk (2026)</h2><p>Rekap pemakaian air bersih tahun 2026 tiap sarana &amp; GI dari Google Sheets <b>Air 2026</b> — klik <b>Grafik →</b> untuk tren bulanan.</p></div></div>
-    <div class="table-wrap">${tableToolbar("Cari nama gardu, ULTG, atau sumber air…", items.length)}<div class="table-scroll"><table>
-      <thead><tr><th>Induk ULTG</th><th>Sarana / Gardu Induk</th><th>Sumber Air</th><th>Flowmeter</th><th class="num">Bulan Terisi</th><th class="num">Avg / Bulan (m³)</th><th class="num">Total 2026 (m³)</th><th>Grafik</th></tr></thead>
-      <tbody>
-      ${items.map(r=>`<tr>
-        <td><span class="badge" style="background:#E8F2FC;color:#005BAA">${escapeHtml(r.ultg.replace(/^ULTG\s+/,""))}</span></td>
-        <td><b>${escapeHtml(r.sarana)}</b><div class="barbg"><div style="width:${Math.min(100,Math.round(r.total2026/maxG*100))}%;background:#005BAA"></div></div></td>
-        <td>${escapeHtml(r.sumber)}</td>
-        <td><span class="badge" style="background:${r.flowmeter?'#E6F8F1':'#F1F5F9'};color:${r.flowmeter?'#047857':'#64748B'}">${r.flowmeter?"Ya":"Tidak"}</span></td>
-        <td class="num">${r.filledMonths} bln</td>
-        <td class="num">${r.avgMonthly ? fmt1(r.avgMonthly) : "–"}</td>
-        <td class="num" style="font-weight:700;color:#005BAA">${r.total2026 ? fmt1(r.total2026) : "–"}</td>
-        <td><button class="link-cell" style="border:none;cursor:pointer;font-family:inherit" data-gi="${escapeHtml(r.sarana)}" onclick="selectAirBersihGI(this.dataset.gi, true)">Grafik →</button></td>
-      </tr>`).join("")}
-      </tbody></table></div></div>
-    <div class="src-note ${isLive?'ok':''}">${icon(isLive?"check":"alert",12,2.4)} ${isLive ? `Sumber aktif: Google Sheets — sheet "Air 2026" (${items.length} sarana)` : "Mode pratinjau lokal — tersinkron otomatis ke sheet Air 2026 saat online di Vercel"}</div>`,
-    draw:()=>{}};
 }
 
 /* ---------- PENGELOLAAN SAMPAH ---------- */
@@ -4210,7 +4181,7 @@ function air_uji(){
 }
 
 /* ---------- MASTER RENDER ---------- */
-const VIEWS={beranda,energi,program,air,gardu,air_uji,sampah,sertifikasi,dokumen,medan,limbahb3,b3_daftar,b3_msds,lap_genset,lap_air,lap_sampah,lap_sf6,lap_b3};
+const VIEWS={beranda,energi,program,air,air_uji,sampah,sertifikasi,dokumen,medan,limbahb3,b3_daftar,b3_msds,lap_genset,lap_air,lap_sampah,lap_sf6,lap_b3};
 function render(){
   renderNav();
   updateSyncPill();
