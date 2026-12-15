@@ -978,6 +978,34 @@
   .param-pill.active{ background:var(--pln-blue); color:#fff; border-color:var(--pln-blue); }
   .param-pill .dot-err{ width:7px; height:7px; border-radius:50%; background:#DC2626; }
 
+  /* ── INPUT FORM BBM GENSET & KENDARAAN ── */
+  .bbm-form-card{
+    background:#fff; border:1.5px solid var(--pln-blue); border-radius:var(--radius-md);
+    padding:18px 20px; margin-bottom:18px; box-shadow:var(--shadow-md);
+  }
+  .bbm-form-head{
+    display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    padding-bottom:12px; margin-bottom:14px; border-bottom:1px solid var(--line);
+  }
+  .bbm-form-head h3{ margin:0; font-family:'Space Grotesk',sans-serif; font-size:16px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:8px; }
+  .bbm-form-grid{
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; align-items:end;
+  }
+  .bbm-field label{
+    display:block; font-size:11.5px; font-weight:700; color:var(--muted); text-transform:uppercase;
+    letter-spacing:.04em; margin-bottom:5px;
+  }
+  .bbm-field input, .bbm-field select{
+    width:100%; padding:9px 11px; border-radius:9px; border:1px solid var(--line-strong);
+    background:#F8FBFE; color:var(--ink); font-size:13px; font-weight:600; font-family:inherit; outline:none;
+  }
+  .bbm-field input:focus, .bbm-field select:focus{ border-color:var(--pln-blue); background:#fff; box-shadow:0 0 0 3px rgba(0,91,170,.12); }
+  .bbm-cur-hint{ font-size:11.5px; color:var(--pln-blue); font-weight:600; margin-top:4px; font-family:'IBM Plex Mono',monospace; }
+  .bbm-form-foot{
+    display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    margin-top:14px; padding-top:12px; border-top:1px solid var(--line);
+  }
+
   /* ── PRINT / PDF EXPORT MODE ── */
   @media print{
     #sidebar, #sidebar-backdrop, .topbar-right, .menu-btn, .hero-actions, .cal-toolbar, .cal-today-btn, .cal-nav, .table-toolbar, .em-filter-bar, .em-view-bar, #qs-modal{ display:none !important; }
@@ -1168,7 +1196,7 @@ const TAB_INFO = {
   limbahb3:{label:"Pengelolaan Limbah B3", crumb:"Kepatuhan · Status TPS & Masa Simpan", icon:"trash"},
   b3_daftar:{label:"Daftar B3 UPT Palembang", crumb:"Pengelolaan B3 · Inventaris & MSDS", icon:"clipboard"},
   b3_msds:{label:"Dokumentasi MSDS & Simbol", crumb:"Pengelolaan B3 · Kepatuhan Gardu Induk", icon:"file"},
-  lap_genset:{label:"Laporan Genset & Kendaraan", crumb:"Laporan Rutin · Konsumsi BBM & Jam Operasi", icon:"engine"},
+  lap_genset:{label:"Laporan Genset & Kendaraan", crumb:"Laporan Rutin · Live Google Sheets Genset & Kendaraan 2026 + Input BBM", icon:"engine"},
   lap_air:{label:"Laporan Penggunaan Air Bersih", crumb:"Laporan Rutin · Permenkes 2/2023", icon:"drop"},
   lap_sampah:{label:"Laporan Sampah", crumb:"Laporan Rutin · Input Data via Aplikasi Sampah Pintar", icon:"recycle"},
   lap_sf6:{label:"Laporan Penggunaan Gas SF6", crumb:"Laporan Rutin · Peralatan GIS/GI", icon:"wind"},
@@ -1234,7 +1262,8 @@ let state = {
   sampah:{status:"idle", rows:[], demo:false, err:null, ultg:"Semua", lokasi:"Semua", tahun:"Semua"},
   monaling:{status:"idle", rows:[], source:"demo", tahun:"2026", availableYears:["2026"], pendingIds:[], loadingDetails:false, updatedAt:null, err:null, segmen:"Semua", zona:"Semua", chartScope:"top10", subTab:"rapor"},
   airUji:{status:"idle", rows:[], source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1mkEyj_WaX37HWQ0V2Aj6U-lYiHS-pmkUmQ7uUFutxYE/edit#gid=1919135371", updatedAt:null, err:null, mode:"limbah", ultg:"Semua", lokasi:"Semua", bulan:"Semua", param:"pH", subTab:"lokasi"},
-  airBersih:{status:"idle", items:[], monthly:[], summary:null, source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1no6SP6Ng2XBwi1es0BxIaldsb3laAeXLtD2VfJCMC4g/edit#gid=1859266602", updatedAt:null, err:null, ultg:"Semua", selectedGI:"Semua", sumber:"Semua", chartMode:"total", tableMode:"usage"}
+  airBersih:{status:"idle", items:[], monthly:[], summary:null, source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1no6SP6Ng2XBwi1es0BxIaldsb3laAeXLtD2VfJCMC4g/edit#gid=1859266602", updatedAt:null, err:null, ultg:"Semua", selectedGI:"Semua", sumber:"Semua", chartMode:"total", tableMode:"usage"},
+  bbm:{status:"idle", source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1jcqZuqs-My9Icg8XxxJnRe7xujN-19KfXBwpjqvcKS4/edit#gid=1047201986", summary:null, monthly:[], genset:[], kendaraan:[], updatedAt:null, err:null, showForm:false, formType:"genset", formTarget:"", formMonth:Math.min(11, NOW_INIT.getMonth()), formMode:"add", formBusy:false, toast:null, subTab:"genset", rankMode:"genset", filterBbm:"Semua"}
 };
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -1426,7 +1455,7 @@ async function loadSheets(){
   render();
 }
 
-function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); }
+function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, true); }
 
 function updateSyncPill(){
   const el=document.getElementById("sync-status");
@@ -1926,6 +1955,149 @@ function exportAirBersihCsv(){
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = `Penggunaan_Air_Bersih_2026_per_GI_${mode==="readings"?"BacaanMeter":"Pemakaian"}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   BBM GENSET & KENDARAAN 2026 (LIVE GOOGLE SHEETS + INPUT LANGSUNG)
+   ═══════════════════════════════════════════════════════════════════ */
+const BBM_GENSET_DEMO = [
+  { no:1, tahun:"2026", lokasi:"GI KERAMASAN", bbm:"Solar", bbmGroup:"Solar", merk:"Powerline PL100DZ", seri:"G1805151", kva:"100", kw:"80", months:[4,4,5,7,8.5,6,6,5,5,5.5,5,null], total:61, jam:null, kondisi:"Baik", ket:"" },
+  { no:16, tahun:"2026", lokasi:"GI TANJUNG API API", bbm:"Solar", bbmGroup:"Solar", merk:"Powerline PL100DZ", seri:"G1805160", kva:"100", kw:"80", months:[5,5,5,45,10,10,10,10,35,10,200,null], total:345, jam:1, kondisi:"Baik", ket:"" },
+  { no:18, tahun:"2026", lokasi:"GITET SUNGAI LILIN", bbm:"Solar", bbmGroup:"Solar", merk:"Dossan", seri:"620101", kva:"360", kw:"", months:[0,0,5,5,50,5,5,100,5,5,5,null], total:185, jam:1, kondisi:"Baik", ket:"" },
+  { no:19, tahun:"2026", lokasi:"GITET BETUNG", bbm:"Solar", bbmGroup:"Solar", merk:"STAMFORD", seri:"X15G311631", kva:"500", kw:"400", months:[0,0,0.5,35,60,30,6,5,5,6,6,null], total:153.5, jam:null, kondisi:"Baik", ket:"" }
+];
+const BBM_KENDARAAN_DEMO = [
+  { no:12, tahun:"2026", lokasi:"ULTG Betung", jenis:"microbus", bbm:"Solar", bbmGroup:"Solar", unit:"Toyota Hilux D.Cabin 2.4 Diesel", plat:"BG 8090 OM", kepemilikan:"Sewa/Leasing", months:[382,231,176,331,286,347,240,470,294,235,354,null], total:3346, ket:"" },
+  { no:5, tahun:"2026", lokasi:"ULTG Borang", jenis:"microbus", bbm:"Solar", bbmGroup:"Solar", unit:"Toyota Hilux D.Cabin 2.4 Diesel", plat:"BG 8087 OM", kepemilikan:"Sewa/Leasing", months:[306.72,315.82,294.19,385.26,336.08,288.2,264.53,174.55,195.57,310.27,183.8,null], total:3054.99, ket:"" },
+  { no:9, tahun:"2026", lokasi:"ULTG Keramasan", jenis:"microbus", bbm:"Solar/Dexlite", bbmGroup:"Solar", unit:"Toyota Hilux D.Cabin", plat:"BG 8094 OM", kepemilikan:"Sewa/Leasing", months:[233.58,296.11,195.6,326.59,287.32,327.99,249.41,265.45,362.27,552.87,136.73,null], total:3233.92, ket:"" },
+  { no:1, tahun:"2026", lokasi:"ULTG Boom Baru", jenis:"minibus", bbm:"Bensin", bbmGroup:"Bensin", unit:"Mitsubishi Xpander 1.5 L Exceed", plat:"BG 1181 AAG", kepemilikan:"Sewa/Leasing", months:[120,100,116.41,156.41,75,150,135,150,175,155,175,null], total:1507.82, ket:"" }
+];
+
+async function loadBbm(force, nocache){
+  if(state.bbm.status==="loading") return;
+  if(!force && state.bbm.status==="ready" && state.bbm.source==="google_sheets") return;
+  state.bbm = {...state.bbm, status:"loading", err:null};
+  if(state.active==="lap_genset") render();
+  try{
+    const r = await fetch(`/api/genset${nocache ? "?nocache=1" : ""}`);
+    if(!r.ok){
+      let msg = "HTTP "+r.status;
+      try{ const j=await r.json(); if(j.error) msg=j.error+(j.detail?" — "+j.detail:""); }catch(_){}
+      throw new Error(msg);
+    }
+    const data = await r.json();
+    state.bbm = {
+      ...state.bbm,
+      status:"ready",
+      source:"google_sheets",
+      canWrite:Boolean(data.canWrite),
+      spreadsheetUrl:data.spreadsheetUrl || state.bbm.spreadsheetUrl,
+      summary:data.summary || null,
+      monthly:data.monthly || [],
+      genset:Array.isArray(data.genset) ? data.genset : [],
+      kendaraan:Array.isArray(data.kendaraan) ? data.kendaraan : [],
+      updatedAt:data.updatedAt || new Date().toISOString(),
+      err:null
+    };
+  }catch(e){
+    state.bbm = {...state.bbm, status:"ready", source:"demo", canWrite:false, genset:BBM_GENSET_DEMO, kendaraan:BBM_KENDARAAN_DEMO, err:e.message};
+  }
+  render();
+}
+
+function getBbmData(){
+  const g = (state.bbm.genset && state.bbm.genset.length) ? state.bbm.genset : BBM_GENSET_DEMO;
+  const k = (state.bbm.kendaraan && state.bbm.kendaraan.length) ? state.bbm.kendaraan : BBM_KENDARAAN_DEMO;
+  return { genset:g, kendaraan:k };
+}
+
+function setBbmProp(k, v){
+  state.bbm[k] = v;
+  if(k==="formType") state.bbm.formTarget = "";
+  render();
+}
+
+function openBbmInput(tipe, target){
+  state.bbm.showForm = true;
+  state.bbm.formType = tipe || "genset";
+  state.bbm.formTarget = target || "";
+  state.bbm.toast = null;
+  render();
+  setTimeout(()=>{ const el=document.getElementById("bbm-input-card"); if(el) el.scrollIntoView({behavior:"smooth",block:"start"}); }, 40);
+}
+
+async function submitBbmForm(ev){
+  ev.preventDefault();
+  if(state.bbm.formBusy) return;
+  const form = ev.target;
+  const tipe = state.bbm.formType;
+  const targetVal = form.target.value;
+  const bulanIdx = parseInt(form.bulanIdx.value, 10);
+  const liter = parseFloat(form.liter.value);
+  const mode = form.mode.value;
+  const jamOperasi = form.jamOperasi ? form.jamOperasi.value : "";
+  const kondisi = form.kondisi ? form.kondisi.value : "";
+  const keterangan = form.keterangan ? form.keterangan.value : "";
+
+  if(!targetVal){
+    state.bbm.toast = { ok:false, msg:"Pilih lokasi genset atau nomor plat kendaraan terlebih dahulu." };
+    render(); return;
+  }
+  if(isNaN(liter) || liter < 0){
+    state.bbm.toast = { ok:false, msg:"Masukkan jumlah liter BBM yang valid (angka ≥ 0)." };
+    render(); return;
+  }
+
+  const { genset, kendaraan } = getBbmData();
+  let lokasi = targetVal, plat = "";
+  if(tipe==="kendaraan"){
+    const item = kendaraan.find(x=>x.plat===targetVal || `${x.lokasi} | ${x.plat}`===targetVal);
+    plat = item ? item.plat : targetVal;
+    lokasi = item ? item.lokasi : "";
+  }
+
+  state.bbm.formBusy = true;
+  state.bbm.toast = null;
+  render();
+
+  try{
+    const r = await fetch("/api/genset", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({ tipe, lokasi, plat, bulanIdx, liter, mode, jamOperasi, kondisi, keterangan })
+    });
+    const resJson = await r.json().catch(()=>({}));
+    if(!r.ok || resJson.ok===false){
+      throw new Error(resJson.error + (resJson.detail ? " — " + resJson.detail : ""));
+    }
+    state.bbm.formBusy = false;
+    state.bbm.toast = { ok:true, msg: (resJson.message || "Berhasil tersimpan ke Google Sheets!") + " Grafik diperbarui otomatis." };
+    await loadBbm(true, true);
+  }catch(err){
+    state.bbm.formBusy = false;
+    state.bbm.toast = { ok:false, msg: err.message || "Gagal mengirim ke Google Sheets." };
+    render();
+  }
+}
+
+function exportBbmCsv(){
+  const { genset, kendaraan } = getBbmData();
+  const sub = state.bbm.subTab || "genset";
+  const esc = v => `"${String(v==null?"":v).replace(/"/g,'""')}"`;
+  let lines = [];
+  if(sub==="kendaraan"){
+    const h = ["No","ULTG","Plat Nomor","Unit Kendaraan","Jenis","BBM","Kepemilikan",...MONTHS.map(m=>`${m} (L)`),"Total (L)","Keterangan"];
+    lines = [h.map(esc).join(",")].concat(kendaraan.map(x=>[x.no,x.lokasi,x.plat,x.unit,x.jenis,x.bbm,x.kepemilikan,...x.months.map(v=>v!==null?v:""),x.total,x.ket].map(esc).join(",")));
+  } else {
+    const h = ["No","Lokasi GI","BBM","Merk","No Seri","kVA","kW",...MONTHS.map(m=>`${m} (L)`),"Total (L)","Jam Ops","Kondisi","Keterangan"];
+    lines = [h.map(esc).join(",")].concat(genset.map(x=>[x.no,x.lokasi,x.bbm,x.merk,x.seri,x.kva,x.kw,...x.months.map(v=>v!==null?v:""),x.total,x.jam!==null?x.jam:"",x.kondisi,x.ket].map(esc).join(",")));
+  }
+  const blob = new Blob(["\uFEFF"+lines.join("\r\n")], { type:"text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `BBM_${sub==="kendaraan"?"Kendaraan":"Genset"}_2026_PLN_UPT_Palembang.csv`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
 }
@@ -3485,54 +3657,370 @@ function laporanView(key){
 
 const BULAN_GENSET=[["jan","Jan"],["feb","Feb"],["mar","Mar"],["apr","Apr"],["mei","Mei"],["jun","Jun"],["jul","Jul"],["agu","Agu"],["sep","Sep"],["okt","Okt"],["nov","Nov"],["des","Des"]];
 function numCell(v){ if(v==null||v==="")return "–"; const n=toNum(v); return (typeof n==="number")?fmt1(n):escapeHtml(String(v)); }
+
 function lap_genset(){
-  const rows=getData("lap_genset", LAPORAN.genset.rows);
-  const totalBBM=rows.reduce((s,r)=>s+toNum(r.total||0),0);
-  const baik=rows.filter(r=>/baik/i.test(r.kondisi||"")).length;
-  const kpis=[
-    {ic:"engine",c:"#005BAA",bg:"#E8F2FC",v:rows.length,l:"Unit Genset Tercatat"},
-    {ic:"gauge",c:"#D97706",bg:"#FEF3C7",v:fmt1(totalBBM),l:"Total Konsumsi BBM (Liter)"},
-    {ic:"check",c:"#059669",bg:"#E6F8F1",v:baik+"/"+rows.length,l:"Kondisi Baik"},
-    {ic:"box",c:"#0284C7",bg:"#E3F6FE",v:[...new Set(rows.map(r=>r.lokasi).filter(Boolean))].length,l:"Lokasi"},
-  ];
-  const perBulan=BULAN_GENSET.map(([k])=>rows.reduce((s,r)=>s+toNum(r[k]||0),0));
-  const adaData=perBulan.some(v=>v>0);
-  const html=`
-    <div class="section-head"><div class="icon-badge" style="background:#E8F2FC;color:#005BAA">${icon("engine",20,2.1)}</div>
-      <div><h2>Laporan Genset & Kendaraan</h2><p>Data genset operasional, konsumsi bahan bakar bulanan, dan jam operasi.</p></div></div>
-    <div class="kpi-grid">
-      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-accent" style="background:${k.c}"></div><div class="kpi-icon" style="background:${k.bg};color:${k.c}">${icon(k.ic,17,2)}</div><div><div class="kpi-value">${k.v}</div><div class="kpi-label">${k.l}</div></div></div>`).join("")}
-    </div>
-    ${adaData?`<div class="panel"><div class="panel-head"><h3>${icon("trend",16,2,"#005BAA")} Tren Konsumsi Bahan Bakar per Bulan (Liter)</h3></div><div class="chart-box"><canvas id="c_gensetBBM"></canvas></div></div>`:""}
-    <div class="table-wrap">${tableToolbar("Cari lokasi genset, merk, atau kondisi…", rows.length)}<div class="table-scroll"><table style="min-width:1400px">
+  if(state.bbm.status==="idle"){ setTimeout(()=>loadBbm(false, false), 15); }
+  const b = state.bbm;
+  const { genset:allG, kendaraan:allK } = getBbmData();
+  const fBbm = b.filterBbm || "Semua";
+  const genset = fBbm==="Semua" ? allG : allG.filter(x=>x.bbmGroup===fBbm);
+  const kendaraan = fBbm==="Semua" ? allK : allK.filter(x=>x.bbmGroup===fBbm);
+
+  const mG = MONTHS.map((_,i)=>Number(genset.reduce((s,r)=>s+(r.months[i]||0),0).toFixed(2)));
+  const mK = MONTHS.map((_,i)=>Number(kendaraan.reduce((s,r)=>s+(r.months[i]||0),0).toFixed(2)));
+  const totalG = Number(genset.reduce((s,r)=>s+r.total,0).toFixed(2));
+  const totalK = Number(kendaraan.reduce((s,r)=>s+r.total,0).toFixed(2));
+  const grandTotal = Number((totalG + totalK).toFixed(2));
+
+  const solarAll = genset.filter(x=>x.bbmGroup==="Solar").reduce((s,r)=>s+r.total,0) + kendaraan.filter(x=>x.bbmGroup==="Solar").reduce((s,r)=>s+r.total,0);
+  const bensinAll = genset.filter(x=>x.bbmGroup!=="Solar").reduce((s,r)=>s+r.total,0) + kendaraan.filter(x=>x.bbmGroup!=="Solar").reduce((s,r)=>s+r.total,0);
+  const co2Ton = (solarAll * 2.68 + bensinAll * 2.31) / 1000;
+
+  const filledMG = mG.filter(v=>v>0);
+  const avgMG = filledMG.length ? Number((filledMG.reduce((a,c)=>a+c,0)/filledMG.length).toFixed(1)) : 0;
+  const baikCount = genset.filter(r=>/baik/i.test(r.kondisi||"")).length;
+
+  // Agregasi Kendaraan per ULTG & Jenis BBM
+  const ultgMap = {};
+  kendaraan.forEach(x=>{
+    if(!ultgMap[x.lokasi]) ultgMap[x.lokasi] = { solar:0, bensin:0 };
+    if(x.bbmGroup==="Solar") ultgMap[x.lokasi].solar += x.total;
+    else ultgMap[x.lokasi].bensin += x.total;
+  });
+  const ultgAgg = Object.entries(ultgMap).sort((a,b)=>(b[1].solar+b[1].bensin)-(a[1].solar+a[1].bensin));
+
+  const isLive = b.source==="google_sheets";
+  const isLoading = b.status==="loading";
+  const srcBadge = isLoading
+    ? `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("refresh",12,2.4)} Memuat Sheets BBM…</span>`
+    : isLive
+      ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)} Live Sheets · 2026 (${allG.length} Genset · ${allK.length} Kendaraan)</span>`
+      : `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("alert",12,2.4)} Mode Pratinjau</span>`;
+
+  // Siapkan nilai saat ini di Sheets untuk preview di Form Input
+  const activeFormList = b.formType==="kendaraan" ? allK : allG;
+  const defaultTarget = b.formTarget || (activeFormList[0] ? (b.formType==="kendaraan" ? activeFormList[0].plat : activeFormList[0].lokasi) : "");
+  const selectedRec = b.formType==="kendaraan"
+    ? allK.find(x=>x.plat===defaultTarget)
+    : allG.find(x=>x.lokasi===defaultTarget);
+  const curMonthVal = selectedRec ? selectedRec.months[b.formMonth] : null;
+
+  const formHtml = b.showForm ? `
+    <div class="bbm-form-card" id="bbm-input-card">
+      <div class="bbm-form-head">
+        <h3>${icon("engine",18,2.2,"#005BAA")} Input Penggunaan BBM Langsung ke Google Sheets (2026)</h3>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="em-tabs">
+            <button type="button" class="em-tab ${b.formType==='genset'?'active':''}" onclick="setBbmProp('formType','genset')">Genset (${allG.length} GI)</button>
+            <button type="button" class="em-tab ${b.formType==='kendaraan'?'active':''}" onclick="setBbmProp('formType','kendaraan')">Kendaraan (${allK.length} Unit)</button>
+          </div>
+          <button type="button" class="src-btn" onclick="setBbmProp('showForm',false)">Tutup ×</button>
+        </div>
+      </div>
+
+      ${!b.canWrite && isLive ? `
+        <div class="note" style="margin-bottom:12px">${icon("alert",15,2)}<div><b>Satu langkah aktivasi tulis ke Google Sheets:</b> Endpoint baca sudah <b>Live</b>, namun agar tombol Simpan langsung menulis ke Google Sheets, pasang skrip <code>scripts/genset_apps_script.gs</code> di <i>Google Sheets → Ekstensi → Apps Script → Deploy Web App</i>, lalu tambahkan URL-nya ke Vercel Environment Variable <code>GENSET_APPS_SCRIPT_URL</code>.</div></div>` : ""}
+
+      ${b.toast ? `<div class="note ${b.toast.ok?'ok':''}" style="margin-bottom:12px">${icon(b.toast.ok?"check":"alert",15,2)}<div>${escapeHtml(b.toast.msg)}</div></div>` : ""}
+
+      <form onsubmit="submitBbmForm(event)">
+        <div class="bbm-form-grid">
+          <div class="bbm-field">
+            <label>${b.formType==="kendaraan" ? "Pilih Kendaraan & Plat Nomor" : "Pilih Lokasi GI (Genset)"}</label>
+            <select name="target" onchange="setBbmProp('formTarget',this.value)">
+              ${b.formType==="kendaraan"
+                ? allK.map(x=>`<option value="${escapeHtml(x.plat)}" ${defaultTarget===x.plat?"selected":""}>${escapeHtml(x.lokasi)} — ${escapeHtml(x.plat)} (${escapeHtml(x.bbm)})</option>`).join("")
+                : allG.map(x=>`<option value="${escapeHtml(x.lokasi)}" ${defaultTarget===x.lokasi?"selected":""}>${escapeHtml(x.lokasi)} (${escapeHtml(x.kva||"–")} kVA)</option>`).join("")
+              }
+            </select>
+          </div>
+
+          <div class="bbm-field">
+            <label>Bulan Pencatatan (2026)</label>
+            <select name="bulanIdx" onchange="setBbmProp('formMonth',parseInt(this.value,10))">
+              ${MONTH_FULL.map((nm, idx)=>`<option value="${idx}" ${b.formMonth===idx?"selected":""}>${nm} 2026</option>`).join("")}
+            </select>
+            <div class="bbm-cur-hint">Tercatat saat ini: ${curMonthVal!==null ? fmt1(curMonthVal)+" Liter" : "Belum terisi (0 L)"}</div>
+          </div>
+
+          <div class="bbm-field">
+            <label>Jumlah BBM (Liter)</label>
+            <input type="number" name="liter" step="0.01" min="0" required placeholder="Contoh: 15.5">
+          </div>
+
+          <div class="bbm-field">
+            <label>Mode Pencatatan</label>
+            <select name="mode" onchange="setBbmProp('formMode',this.value)">
+              <option value="add" ${b.formMode==="add"?"selected":""}>Tambah (+) ke angka bulan ini</option>
+              <option value="set" ${b.formMode==="set"?"selected":""}>Ganti (=) total bulan ini</option>
+            </select>
+          </div>
+
+          ${b.formType==="genset" ? `
+            <div class="bbm-field">
+              <label>Jam Operasi (Opsional)</label>
+              <input type="number" name="jamOperasi" step="0.1" min="0" placeholder="Jam/bulan">
+            </div>
+            <div class="bbm-field">
+              <label>Kondisi Genset (Opsional)</label>
+              <select name="kondisi">
+                <option value="">(Biarkan tetap)</option>
+                <option value="Baik">Baik</option>
+                <option value="Perlu Pemeliharaan">Perlu Pemeliharaan</option>
+                <option value="Rusak / Standby">Rusak / Standby</option>
+              </select>
+            </div>` : ""}
+
+          <div class="bbm-field">
+            <label>Keterangan (Opsional)</label>
+            <input type="text" name="keterangan" placeholder="Catatan pengisian / har…">
+          </div>
+        </div>
+
+        <div class="bbm-form-foot">
+          <span style="font-size:12px;color:var(--muted)">Target sheet: <b>${b.formType==="kendaraan" ? "Kendaraan 2026" : "Genset 2026"}</b> · Grafik otomatis dimuat ulang setelah tersimpan.</span>
+          <button type="submit" class="src-btn primary" ${b.formBusy?"disabled":""}>
+            ${icon("check",14,2.4)} ${b.formBusy ? "Menyimpan ke Google Sheets…" : "Simpan ke Google Sheets & Update Grafik"}
+          </button>
+        </div>
+      </form>
+    </div>` : "";
+
+  const subTab = b.subTab || "genset";
+  const rankMode = b.rankMode || "genset";
+
+  const tblGensetHtml = `
+    <div class="table-wrap">${tableToolbar("Cari lokasi GI genset, merk, atau kondisi…", genset.length)}<div class="table-scroll"><table style="min-width:1420px">
       <thead><tr>
-        <th>No</th><th>Tahun</th><th>Lokasi</th><th>Bahan Bakar</th><th>Merk</th><th>No Seri</th>
-        <th class="num">kVA</th><th class="num">kW</th><th class="num">Jml</th>
-        ${BULAN_GENSET.map(([,lbl])=>`<th class="num">${lbl}</th>`).join("")}
-        <th class="num">Total</th><th class="num">Jam Ops</th><th>Kondisi</th><th>Keterangan</th>
+        <th>No</th><th>Lokasi GI</th><th>Merk / kVA</th>
+        ${MONTHS.map(m=>`<th class="num">${m}</th>`).join("")}
+        <th class="num">Total (L)</th><th class="num">Jam Ops</th><th>Kondisi</th><th>Aksi</th>
       </tr></thead>
-      <tbody>${rows.map((r,i)=>`<tr>
-        <td class="num">${escapeHtml(r.no||String(i+1))}</td>
-        <td>${escapeHtml(r.tahun)}</td>
-        <td><b>${escapeHtml(r.lokasi)}</b></td>
-        <td>${escapeHtml(r.bbm)}</td>
-        <td>${escapeHtml(r.merk)}</td>
-        <td style="font-family:'IBM Plex Mono',monospace;font-size:11.5px">${escapeHtml(r.seri)}</td>
-        <td class="num">${numCell(r.kva)}</td>
-        <td class="num">${numCell(r.kw)}</td>
-        <td class="num">${numCell(r.jumlah)}</td>
-        ${BULAN_GENSET.map(([k])=>`<td class="num">${numCell(r[k])}</td>`).join("")}
-        <td class="num"><b>${numCell(r.total)}</b></td>
-        <td class="num">${numCell(r.jam)}</td>
-        <td>${r.kondisi?`<span class="badge" style="background:${/baik/i.test(r.kondisi)?'#E6F8F1':'#FEF3C7'};color:${/baik/i.test(r.kondisi)?'#047857':'#B45309'}">${escapeHtml(r.kondisi)}</span>`:"–"}</td>
-        <td>${escapeHtml(r.ket)}</td></tr>`).join("")}</tbody>
-    </table></div></div>
-    ${sourceNote("lap_genset","Laporan_Genset")}`;
-  return { html, draw:()=>{
-    if(!adaData) return;
-    const el=document.getElementById("c_gensetBBM"); if(!el) return;
-    charts.gbbm=new Chart(el,{type:"bar",data:{labels:BULAN_GENSET.map(x=>x[1]),datasets:[{label:"Konsumsi BBM (L)",data:perBulan,backgroundColor:"#005BAA",borderRadius:6}]},options:barOpts(v=>fmt1(v)+" L")});
-  }};
+      <tbody>${genset.map(r=>`<tr>
+        <td class="num">${r.no}</td>
+        <td><b>${escapeHtml(r.lokasi)}</b>${r.ket?`<div style="font-size:10.5px;color:#B45309">${escapeHtml(r.ket)}</div>`:""}</td>
+        <td style="font-size:11.8px">${escapeHtml(r.merk||"–")} ${r.kva && r.kva!=="-" ? `<span style="color:var(--muted)">(${escapeHtml(r.kva)} kVA)</span>` : ""}</td>
+        ${r.months.map(v=>`<td class="num" style="${v===null?'color:#CBD5E1':''}">${v!==null ? fmt1(v) : "–"}</td>`).join("")}
+        <td class="num" style="font-weight:700;color:#005BAA">${fmt1(r.total)}</td>
+        <td class="num">${r.jam!==null ? fmt1(r.jam) : "–"}</td>
+        <td>${r.kondisi && r.kondisi!=="-" ? `<span class="badge" style="background:${/baik/i.test(r.kondisi)?'#E6F8F1':'#FEF3C7'};color:${/baik/i.test(r.kondisi)?'#047857':'#B45309'}">${escapeHtml(r.kondisi)}</span>` : "–"}</td>
+        <td><button class="link-cell" style="border:none;cursor:pointer;font-family:inherit" data-lok="${escapeHtml(r.lokasi)}" onclick="openBbmInput('genset',this.dataset.lok)">+ Input</button></td>
+      </tr>`).join("")}</tbody>
+    </table></div></div>`;
+
+  const tblKendHtml = `
+    <div class="table-wrap">${tableToolbar("Cari ULTG, nomor plat, unit kendaraan, atau jenis BBM…", kendaraan.length)}<div class="table-scroll"><table style="min-width:1480px">
+      <thead><tr>
+        <th>No</th><th>ULTG</th><th>Plat Nomor</th><th>Unit Kendaraan</th><th>BBM</th>
+        ${MONTHS.map(m=>`<th class="num">${m}</th>`).join("")}
+        <th class="num">Total (L)</th><th>Aksi</th>
+      </tr></thead>
+      <tbody>${kendaraan.map(r=>`<tr>
+        <td class="num">${r.no}</td>
+        <td><span class="badge" style="background:#E8F2FC;color:#005BAA">${escapeHtml(r.lokasi.replace(/^ULTG\s+/,""))}</span></td>
+        <td style="font-family:'IBM Plex Mono',monospace;font-weight:700;white-space:nowrap">${escapeHtml(r.plat)}</td>
+        <td style="font-size:12px">${escapeHtml(r.unit||"–")}</td>
+        <td><span class="badge" style="background:${r.bbmGroup==='Solar'?'#FEF3C7':'#E6F8F1'};color:${r.bbmGroup==='Solar'?'#B45309':'#047857'}">${escapeHtml(r.bbm)}</span></td>
+        ${r.months.map(v=>`<td class="num" style="${v===null?'color:#CBD5E1':''}">${v!==null ? fmt1(v) : "–"}</td>`).join("")}
+        <td class="num" style="font-weight:700;color:#059669">${fmt1(r.total)}</td>
+        <td><button class="link-cell" style="border:none;cursor:pointer;font-family:inherit" data-plat="${escapeHtml(r.plat)}" onclick="openBbmInput('kendaraan',this.dataset.plat)">+ Input</button></td>
+      </tr>`).join("")}</tbody>
+    </table></div></div>`;
+
+  const html = `
+    <div class="section-head"><div class="icon-badge" style="background:#E8F2FC;color:#005BAA">${icon("engine",20,2.1)}</div>
+      <div><h2>Laporan BBM Genset &amp; Kendaraan Operasional (2026)</h2><p>Inventarisasi konsumsi BBM Scope 1 (GRK) — sinkron live Google Sheets <b>Genset 2026</b> &amp; <b>Kendaraan 2026</b> + input langsung.</p></div></div>
+
+    <div class="em-hero">
+      <div>
+        <div class="em-hero-eyebrow">${icon("engine",14,2.2,"#FFD100")} Inventarisasi Emisi GRK Scope 1 · PLN UPT Palembang (2026)</div>
+        <h3>TOTAL KONSUMSI BBM 2026: ${fmt1(grandTotal)} LITER</h3>
+        <p>Terdiri dari <b>${fmt1(totalG)} L BBM Genset</b> (${genset.length} GI) dan <b>${fmt1(totalK)} L BBM Kendaraan Operasional</b> (${kendaraan.length} unit) dengan estimasi emisi GRK Scope 1 sebesar <b>${fmt1(co2Ton)} ton CO₂e</b>. Gunakan tombol <b>+ Input Penggunaan BBM</b> untuk mencatat pemakaian baru langsung ke Google Sheets.</p>
+      </div>
+      <div class="em-zones">
+        <div class="em-zone">
+          <div class="z-num">${fmt1(totalG)}</div>
+          <div class="z-lbl">BBM Genset (L)</div>
+          <div class="z-sub">${genset.length} unit · ${baikCount} Baik</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${fmt1(totalK)}</div>
+          <div class="z-lbl">BBM Kendaraan (L)</div>
+          <div class="z-sub">${kendaraan.length} unit operasional</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${fmt1(co2Ton)}</div>
+          <div class="z-lbl">Est. Emisi (tCO₂e)</div>
+          <div class="z-sub">Scope 1 GRK 2026</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        ${srcBadge}
+        <select class="em-select" onchange="setBbmProp('filterBbm',this.value)" title="Filter Jenis BBM">
+          <option value="Semua" ${fBbm==="Semua"?"selected":""}>Semua Jenis BBM (Solar &amp; Bensin)</option>
+          <option value="Solar" ${fBbm==="Solar"?"selected":""}>Solar / Dexlite (${fmt1(solarAll)} L)</option>
+          <option value="Bensin" ${fBbm==="Bensin"?"selected":""}>Bensin / Pertalite (${fmt1(bensinAll)} L)</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn primary" onclick="openBbmInput(state.bbm.formType, state.bbm.formTarget)">${icon("sparkles",13,2.2)} + Input Penggunaan BBM</button>
+        <button class="src-btn" onclick="exportBbmCsv()">${icon("file",13,2.2)} Unduh Excel (CSV)</button>
+        <button class="src-btn" onclick="loadBbm(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
+        <a class="src-btn" href="${escapeHtml(b.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Google Sheets</a>
+      </div>
+    </div>
+
+    ${formHtml}
+
+    <div class="charts-row">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("trend",15,2.2,"#005BAA")} Tren BBM Kendaraan vs Genset per Bulan (Liter)</h3>
+            <div class="panel-sub">Perbandingan konsumsi bulanan BBM Kendaraan Operasional &amp; Genset Jan–Des 2026</div>
+          </div>
+          <span class="panel-tag">Total ${fmt1(grandTotal)} L</span>
+        </div>
+        <div class="chart-box" style="height:290px"><canvas id="c_bbmMonthlyAll"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("engine",15,2.2,"#D97706")} Tren Konsumsi BBM Genset per Bulan (Liter)</h3>
+            <div class="panel-sub">Fokus tren bulanan khusus 31 unit Genset GI · garis putus-putus = rata-rata ${fmt1(avgMG)} L/bln</div>
+          </div>
+          <span class="panel-tag">Genset · ${fmt1(totalG)} L</span>
+        </div>
+        <div class="chart-box" style="height:290px"><canvas id="c_bbmGensetMon"></canvas></div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("gauge",15,2.2,"#059669")} Konsumsi BBM Kendaraan per ULTG (Solar vs Bensin)</h3>
+            <div class="panel-sub">Distribusi konsumsi bahan bakar kendaraan operasional per wilayah ULTG (Liter)</div>
+          </div>
+          <span class="panel-tag">${ultgAgg.length} ULTG</span>
+        </div>
+        <div class="chart-box" style="height:310px"><canvas id="c_bbmKendUltg"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("grid",15,2.2,"#005BAA")} Top 10 Pemakaian BBM Tertinggi 2026 (Liter)</h3>
+            <div class="panel-sub">Peringkat ${rankMode==="kendaraan" ? "10 kendaraan operasional" : "10 gardu induk (genset)"} dengan konsumsi BBM tertinggi</div>
+          </div>
+          <div class="em-tabs">
+            <button class="em-tab ${rankMode==='genset'?'active':''}" style="padding:4px 10px;font-size:11.5px" onclick="setBbmProp('rankMode','genset')">Genset</button>
+            <button class="em-tab ${rankMode==='kendaraan'?'active':''}" style="padding:4px 10px;font-size:11.5px" onclick="setBbmProp('rankMode','kendaraan')">Kendaraan</button>
+          </div>
+        </div>
+        <div class="chart-box" style="height:310px"><canvas id="c_bbmTop10"></canvas></div>
+      </div>
+    </div>
+
+    <div class="em-view-bar">
+      <div class="em-tabs">
+        <button class="em-tab ${subTab==='genset'?'active':''}" onclick="setBbmProp('subTab','genset')">Genset 2026 <span class="cnt">${genset.length}</span></button>
+        <button class="em-tab ${subTab==='kendaraan'?'active':''}" onclick="setBbmProp('subTab','kendaraan')">Kendaraan 2026 <span class="cnt">${kendaraan.length}</span></button>
+      </div>
+      <span style="font-size:12px;color:var(--muted)">Klik tombol <b>+ Input</b> pada baris mana saja untuk langsung mencatat BBM unit tersebut.</span>
+    </div>
+
+    ${subTab==="kendaraan" ? tblKendHtml : tblGensetHtml}
+    <div class="src-note ${isLive?'ok':''}">${icon(isLive?"check":"alert",12,2.4)} ${isLive ? `Sumber aktif: Google Sheets — sheet "Genset 2026" & "Kendaraan 2026"` : "Mode pratinjau lokal — otomatis tersinkron ke Google Sheets saat online di Vercel"}</div>`;
+
+  return {
+    html,
+    draw:()=>{
+      // 1. Tren Bulanan Kendaraan vs Genset
+      const el1 = document.getElementById("c_bbmMonthlyAll");
+      if(el1){
+        const opts1 = barOpts(v=>fmt1(v)+" L", true);
+        opts1.scales.x.stacked = true;
+        opts1.scales.y.stacked = true;
+        opts1.scales.y.beginAtZero = true;
+        charts.bbmAll = new Chart(el1, {
+          type:"bar",
+          data:{
+            labels:MONTHS,
+            datasets:[
+              { label:"BBM Kendaraan (L)", data:mK.map(v=>v>0?v:null), backgroundColor:"#005BAA", borderRadius:5 },
+              { label:"BBM Genset (L)", data:mG.map(v=>v>0?v:null), backgroundColor:"#F59E0B", borderRadius:5 }
+            ]
+          },
+          options:opts1
+        });
+      }
+
+      // 2. Tren Bulanan Khusus Genset + garis rata-rata
+      const el2 = document.getElementById("c_bbmGensetMon");
+      if(el2){
+        const opts2 = barOpts(v=>fmt1(v)+" L", false);
+        opts2.scales.y.beginAtZero = true;
+        if(avgMG > 0) opts2.plugins.thresholdLine = { value:avgMG, label:`RATA-RATA ${fmt1(avgMG)} L`, color:"#D97706", bg:"#FEF3C7" };
+        charts.bbmG = new Chart(el2, {
+          type:"bar",
+          data:{
+            labels:MONTHS,
+            datasets:[{
+              label:"BBM Genset (L)",
+              data:mG.map(v=>v>0?v:null),
+              backgroundColor:mG.map(v=>v>avgMG*1.3 ? "#DC2626" : "#F59E0B"),
+              borderRadius:6
+            }]
+          },
+          options:opts2,
+          plugins:[thresholdLinePlugin]
+        });
+      }
+
+      // 3. Kendaraan per ULTG (Solar vs Bensin)
+      const el3 = document.getElementById("c_bbmKendUltg");
+      if(el3 && ultgAgg.length){
+        const opts3 = barOpts(v=>fmt1(v)+" L", true, true);
+        opts3.scales.x.stacked = true;
+        opts3.scales.y.stacked = true;
+        opts3.scales.x.beginAtZero = true;
+        charts.bbmU = new Chart(el3, {
+          type:"bar",
+          data:{
+            labels:ultgAgg.map(x=>x[0]),
+            datasets:[
+              { label:"Solar / Dexlite (L)", data:ultgAgg.map(x=>Number(x[1].solar.toFixed(1))), backgroundColor:"#005BAA", borderRadius:4 },
+              { label:"Bensin / Pertalite (L)", data:ultgAgg.map(x=>Number(x[1].bensin.toFixed(1))), backgroundColor:"#059669", borderRadius:4 }
+            ]
+          },
+          options:opts3
+        });
+      }
+
+      // 4. Top 10 Genset atau Kendaraan
+      const el4 = document.getElementById("c_bbmTop10");
+      if(el4){
+        const list = rankMode==="kendaraan"
+          ? [...kendaraan].sort((a,b)=>b.total-a.total).slice(0,10).map(x=>({ lbl:`${x.plat} (${x.lokasi.replace(/^ULTG\s+/,"")})`, val:x.total }))
+          : [...genset].sort((a,b)=>b.total-a.total).slice(0,10).map(x=>({ lbl:x.lokasi, val:x.total }));
+        const opts4 = barOpts(v=>fmt1(v)+" L", false, true);
+        opts4.scales.x.beginAtZero = true;
+        charts.bbmT = new Chart(el4, {
+          type:"bar",
+          data:{
+            labels:list.map(x=>x.lbl),
+            datasets:[{ label:"Total 2026 (L)", data:list.map(x=>x.val), backgroundColor:rankMode==="kendaraan" ? "#0284C7" : "#D97706", borderRadius:5 }]
+          },
+          options:opts4
+        });
+      }
+    }
+  };
 }
 function lap_air(){ return air(); }
 function lap_sf6(){ return laporanView("sf6"); }
@@ -4466,7 +4954,8 @@ loadSheets();
 loadMonaling(false);
 loadAirUji(false);
 loadAirBersih(false);
-if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); }, CONFIG.REFRESH_MINUTES*60000);
+loadBbm(false, false);
+if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, false); }, CONFIG.REFRESH_MINUTES*60000);
 </script>
 </body>
 </html>
