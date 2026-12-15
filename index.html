@@ -862,61 +862,94 @@
   .split{ display:grid; grid-template-columns:1fr 1fr; gap:18px; }
   .empty{ padding:34px 20px; text-align:center; color:var(--muted); font-size:13.5px; }
 
-  /* ── MEDAN MAGNET & LISTRIK (MONALING SEGMENT DASHBOARD) ── */
-  .source-bar{
-    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
-    background:#fff; border:1px solid var(--line); border-radius:var(--radius-md);
-    padding:12px 16px; margin-bottom:16px; box-shadow:var(--shadow-sm);
+  /* ── MEDAN MAGNET & LISTRIK (CORPORATE EXECUTIVE VIEW) ── */
+  .em-hero{
+    display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:18px; align-items:center;
+    background:linear-gradient(125deg, #00264D 0%, #004E92 55%, #057A55 100%);
+    color:#fff; border-radius:var(--radius-lg); padding:22px 24px; margin-bottom:16px;
+    box-shadow:var(--shadow-md); position:relative; overflow:hidden;
   }
-  .source-bar .src-left{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:12.8px; color:var(--ink-soft); }
-  .source-bar .src-actions{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .em-hero.warn{ background:linear-gradient(125deg, #451A03 0%, #92400E 55%, #B45309 100%); }
+  .em-hero.danger{ background:linear-gradient(125deg, #450A0A 0%, #991B1B 60%, #B91C1C 100%); }
+  .em-hero-eyebrow{
+    display:inline-flex; align-items:center; gap:7px; font-size:11px; font-weight:700;
+    letter-spacing:.06em; text-transform:uppercase; color:#FFD100; margin-bottom:7px;
+  }
+  .em-hero h3{
+    font-family:'Space Grotesk',sans-serif; font-size:21px; font-weight:700;
+    margin:0 0 8px; line-height:1.22; letter-spacing:-.015em; color:#fff;
+  }
+  .em-hero p{ margin:0; font-size:13px; color:rgba(255,255,255,.88); line-height:1.55; }
+  .em-zones{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; }
+  .em-zone{
+    background:rgba(255,255,255,.11); border:1px solid rgba(255,255,255,.2);
+    border-radius:13px; padding:12px 12px; text-align:center;
+  }
+  .em-zone .z-dot{ width:9px; height:9px; border-radius:50%; display:inline-block; margin-right:5px; }
+  .em-zone .z-num{ font-family:'Space Grotesk',sans-serif; font-size:23px; font-weight:700; line-height:1.1; color:#fff; }
+  .em-zone .z-lbl{ font-size:11px; font-weight:700; color:rgba(255,255,255,.92); margin-top:4px; }
+  .em-zone .z-sub{ font-size:10px; color:rgba(255,255,255,.72); margin-top:2px; }
+
+  .em-meters{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px; margin-bottom:16px; }
+  .em-meter-card{
+    background:#fff; border:1px solid var(--line); border-radius:var(--radius-md);
+    padding:16px 18px; box-shadow:var(--shadow-sm);
+  }
+  .em-meter-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:10px; }
+  .em-meter-title{ font-family:'Space Grotesk',sans-serif; font-size:14.5px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:7px; }
+  .em-meter-big{ display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+  .em-meter-big .val{ font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:700; color:var(--ink); letter-spacing:-.02em; }
+  .em-meter-big .unit{ font-size:13px; font-weight:600; color:var(--muted); }
+  .em-meter-big .margin{ font-size:12px; font-weight:700; padding:2px 9px; border-radius:99px; }
+  .em-track{ position:relative; height:10px; background:#EAF0F7; border-radius:99px; overflow:hidden; margin:8px 0 6px; }
+  .em-track-fill{ height:100%; border-radius:99px; transition:width .4s ease; }
+  .em-scale{ display:flex; justify-content:space-between; font-size:10.8px; color:var(--muted); font-family:'IBM Plex Mono',monospace; margin-bottom:8px; }
+  .em-explain{ font-size:12px; color:var(--muted); line-height:1.5; background:#F7FAFD; border-radius:9px; padding:8px 11px; border:1px solid #E6EFF8; }
+
+  .em-filter-bar{
+    display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    background:#fff; border:1px solid var(--line); border-radius:var(--radius-md);
+    padding:12px 15px; margin-bottom:16px; box-shadow:var(--shadow-sm);
+  }
+  .em-filter-group{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; flex:1; min-width:240px; }
+  .em-select{
+    padding:7.5px 11px; border-radius:9px; border:1px solid var(--line-strong);
+    background:#F8FBFE; color:var(--ink); font-size:12.4px; font-weight:600; font-family:inherit;
+    outline:none; cursor:pointer; max-width:100%;
+  }
+  .em-select:focus{ border-color:var(--pln-blue); box-shadow:0 0 0 3px rgba(0,91,170,.12); background:#fff; }
   .src-btn{
-    display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border-radius:9px;
+    display:inline-flex; align-items:center; gap:6px; padding:7.5px 12px; border-radius:9px;
     border:1px solid var(--line-strong); background:#fff; color:var(--pln-blue);
     font-size:12.2px; font-weight:700; cursor:pointer; text-decoration:none; font-family:inherit;
-    transition:all .15s ease;
+    transition:all .15s ease; white-space:nowrap;
   }
   .src-btn:hover{ background:var(--pln-blue); color:#fff; border-color:var(--pln-blue); }
-  .seg-bar{
-    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
-    margin-bottom:16px;
+  .src-btn.primary{ background:var(--pln-blue); color:#fff; border-color:var(--pln-blue); }
+  .src-btn.primary:hover{ background:#004684; }
+
+  .em-view-bar{
+    display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    margin-bottom:12px;
   }
-  .seg-bar-lbl{ font-size:11.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-right:4px; }
-  .seg-chip{
-    display:inline-flex; align-items:center; gap:6px; padding:7px 13px; border-radius:99px;
-    border:1px solid var(--line-strong); background:#fff; color:var(--ink-soft);
-    font-size:12.3px; font-weight:600; cursor:pointer; font-family:inherit;
-    transition:all .15s ease;
+  .em-tabs{
+    display:inline-flex; background:#E8F0F8; border-radius:11px; padding:3.5px; gap:3px;
   }
-  .seg-chip:hover{ border-color:var(--pln-blue); color:var(--pln-blue); background:var(--pln-blue-soft); }
-  .seg-chip.active{ background:var(--pln-blue); color:#fff; border-color:var(--pln-blue); box-shadow:0 4px 12px rgba(0,91,170,.22); }
-  .seg-chip .cnt{
-    font-family:'IBM Plex Mono',monospace; font-size:11px; padding:1px 7px; border-radius:99px;
-    background:rgba(0,91,170,.1); color:var(--pln-blue);
+  .em-tab{
+    border:none; background:transparent; color:var(--ink-soft); font-family:inherit;
+    font-size:12.5px; font-weight:700; padding:7px 14px; border-radius:8px; cursor:pointer;
+    display:inline-flex; align-items:center; gap:6px; transition:all .15s ease;
   }
-  .seg-chip.active .cnt{ background:rgba(255,255,255,.22); color:#FFD100; }
-  .seg-grid{
-    display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr));
-    gap:14px; margin-bottom:18px;
+  .em-tab.active{ background:#fff; color:var(--pln-blue); box-shadow:0 2px 6px rgba(0,38,77,.1); }
+  .em-tab .cnt{ font-family:'IBM Plex Mono',monospace; font-size:11px; padding:1px 6px; border-radius:99px; background:#E8F2FC; color:var(--pln-blue); }
+
+  @media (max-width:900px){
+    .em-hero, .em-meters{ grid-template-columns:minmax(0,1fr); }
   }
-  .seg-card{
-    background:#fff; border:1px solid var(--line); border-radius:var(--radius-md);
-    padding:14px 16px; box-shadow:var(--shadow-sm); cursor:pointer;
-    transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease;
-  }
-  .seg-card:hover{ transform:translateY(-2px); box-shadow:var(--shadow-md); border-color:var(--pln-blue); }
-  .seg-card-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:10px; }
-  .seg-card-title{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14.2px; color:var(--ink); line-height:1.25; }
-  .seg-card-sub{ font-size:11.5px; color:var(--muted); margin-top:2px; }
-  .seg-metrics{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .seg-m{ background:#F7FAFD; border:1px solid #E6EFF8; border-radius:10px; padding:8px 10px; }
-  .seg-m-lbl{ font-size:10.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; }
-  .seg-m-val{ font-family:'IBM Plex Mono',monospace; font-size:14.5px; font-weight:700; color:var(--ink); margin-top:2px; }
-  .seg-m-sub{ font-size:10.5px; color:var(--muted); margin-top:2px; }
 
   /* ── PRINT / PDF EXPORT MODE ── */
   @media print{
-    #sidebar, #sidebar-backdrop, .topbar-right, .menu-btn, .hero-actions, .cal-toolbar, .cal-today-btn, .cal-nav, .table-toolbar, #qs-modal{ display:none !important; }
+    #sidebar, #sidebar-backdrop, .topbar-right, .menu-btn, .hero-actions, .cal-toolbar, .cal-today-btn, .cal-nav, .table-toolbar, .em-filter-bar, .em-view-bar, #qs-modal{ display:none !important; }
     #topbar{ position:static; border-bottom:2px solid #005BAA; padding:10px 0; }
     #content{ padding:14px 0; max-width:none; }
     body{ background:#fff; }
@@ -1168,7 +1201,7 @@ let state = {
   calView: "month",
   calSelectedDay: null,
   sampah:{status:"idle", rows:[], demo:false, err:null},
-  monaling:{status:"idle", rows:[], source:"demo", tahun:"2026", availableYears:["2026"], pendingIds:[], loadingDetails:false, updatedAt:null, err:null, segmen:"Semua"}
+  monaling:{status:"idle", rows:[], source:"demo", tahun:"2026", availableYears:["2026"], pendingIds:[], loadingDetails:false, updatedAt:null, err:null, segmen:"Semua", zona:"Semua", chartScope:"top10", subTab:"rapor"}
 };
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -1522,8 +1555,10 @@ async function loadMonaling(force, tahunOverride){
   render();
 }
 
-function setMedanSegmen(seg){
+function setMedanSegmen(seg, openDetail){
   state.monaling.segmen = seg;
+  if(openDetail) state.monaling.subTab = "detail";
+  else if(seg==="Semua") state.monaling.subTab = "rapor";
   render();
 }
 
@@ -1531,6 +1566,92 @@ function setMedanTahun(th){
   state.monaling.segmen = "Semua";
   loadMonaling(true, th);
 }
+
+function setMedanZona(z){ state.monaling.zona = z; render(); }
+function setMedanChartScope(sc){ state.monaling.chartScope = sc; render(); }
+function setMedanSubTab(tb){ state.monaling.subTab = tb; render(); }
+
+function getMedanZone(ml, mm){
+  if(ml===null || mm===null) return "loading";
+  if(ml > 5 || mm > 100) return "melebihi";
+  const pct = Math.max(ml/5, mm/100);
+  if(pct >= 0.5) return "pantau";
+  return "aman";
+}
+
+function exportMedanCsv(){
+  const allRows = getMedanRows();
+  const activeSeg = state.monaling.segmen;
+  const activeZona = state.monaling.zona;
+  const rows = allRows.filter(r=>{
+    if(activeSeg!=="Semua" && r.segmen!==activeSeg) return false;
+    if(activeZona!=="Semua" && getMedanZone(r.ml, r.mm)!==activeZona) return false;
+    return true;
+  });
+  const esc = v => `"${String(v==null?"":v).replace(/"/g,'""')}"`;
+  const headers = ["Segmen","Span / Lokasi","Titik / Jarak Ukur","Medan Listrik Maks (kV/m)","Medan Magnet Maks (uT)","Tanggal Ukur","Status Baku Mutu","Link Form Monaling"];
+  const lines = [headers.map(esc).join(",")].concat(rows.map(r=>[
+    r.segmen, r.lokasi, r.titik,
+    r._loaded ? r.ml : "", r._loaded ? r.mm : "",
+    r.tanggal,
+    !r._loaded ? "Memuat" : (r._ok ? "Memenuhi SNI/WHO" : "Melebihi Baku Mutu"),
+    r.detailUrl || ""
+  ].map(esc).join(",")));
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type:"text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `Medan_Magnet_Listrik_PLN_UPT_Palembang_${state.monaling.tahun||"2026"}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+}
+
+// Inline Chart.js plugin untuk garis batas aman (SNI/WHO) dengan label jelas
+const thresholdLinePlugin = {
+  id: "thresholdLine",
+  afterDatasetsDraw(chart, args, opts){
+    if(!opts || typeof opts.value !== "number") return;
+    const { ctx, chartArea, scales } = chart;
+    const isHoriz = chart.options.indexAxis === "y";
+    ctx.save();
+    ctx.strokeStyle = opts.color || "#DC2626";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    if(isHoriz){
+      const x = scales.x.getPixelForValue(opts.value);
+      if(x >= chartArea.left && x <= chartArea.right){
+        ctx.moveTo(x, chartArea.top);
+        ctx.lineTo(x, chartArea.bottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#FEE2E2";
+        const lbl = opts.label || "BATAS AMAN";
+        ctx.font = "700 10.5px 'Plus Jakarta Sans', sans-serif";
+        const tw = ctx.measureText(lbl).width + 12;
+        const bx = Math.min(chartArea.right - tw - 2, Math.max(chartArea.left + 2, x - tw/2));
+        ctx.fillRect(bx, chartArea.top + 3, tw, 18);
+        ctx.fillStyle = "#B91C1C";
+        ctx.fillText(lbl, bx + 6, chartArea.top + 15.5);
+      }
+    } else {
+      const y = scales.y.getPixelForValue(opts.value);
+      if(y >= chartArea.top && y <= chartArea.bottom){
+        ctx.moveTo(chartArea.left, y);
+        ctx.lineTo(chartArea.right, y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#FEE2E2";
+        const lbl = opts.label || "BATAS AMAN";
+        ctx.font = "700 10.5px 'Plus Jakarta Sans', sans-serif";
+        const tw = ctx.measureText(lbl).width + 12;
+        ctx.fillRect(chartArea.right - tw - 4, y - 21, tw, 18);
+        ctx.fillStyle = "#B91C1C";
+        ctx.fillText(lbl, chartArea.right - tw + 2, y - 8.5);
+      }
+    }
+    ctx.restore();
+  }
+};
 
 let charts={};
 function destroyCharts(){ Object.values(charts).forEach(c=>c&&c.destroy()); charts={}; }
@@ -2681,7 +2802,7 @@ function lap_sampah(){
   return { html: link + inner.html.replace(/^<div class="section-head">[\s\S]*?<\/div><\/div>/, `<div class="section-head"><div class="icon-badge" style="background:#E6F8F1;color:#059669">${icon("recycle",20,2.1)}</div><div><h2>Laporan Sampah Organik &amp; Anorganik</h2><p>Rekap timbulan sampah dari aplikasi Sampah Pintar (Supabase).</p></div></div>`), draw: inner.draw };
 }
 
-/* ---------- MEDAN MAGNET & LISTRIK (INTEGRASI MONALING) ---------- */
+/* ---------- MEDAN MAGNET & LISTRIK (CORPORATE EXECUTIVE + MONALING) ---------- */
 function medan(){
   if(state.monaling.status==="idle"){ setTimeout(()=>loadMonaling(false), 15); }
   const allRows = getMedanRows();
@@ -2690,17 +2811,30 @@ function medan(){
     state.monaling.segmen = "Semua";
   }
   const activeSeg = state.monaling.segmen;
-  const rows = activeSeg==="Semua" ? allRows : allRows.filter(r=>r.segmen===activeSeg);
+  const activeZona = state.monaling.zona || "Semua";
+  const isAll = activeSeg==="Semua";
+
+  const rows = allRows.filter(r=>{
+    if(!isAll && r.segmen!==activeSeg) return false;
+    if(activeZona!=="Semua" && getMedanZone(r.ml, r.mm)!==activeZona) return false;
+    return true;
+  });
   const measuredRows = rows.filter(r=>r._loaded);
 
-  const patuh = measuredRows.filter(r=>r._ok).length;
+  const countAman = measuredRows.filter(r=>getMedanZone(r.ml, r.mm)==="aman").length;
+  const countPantau = measuredRows.filter(r=>getMedanZone(r.ml, r.mm)==="pantau").length;
+  const countMelebihi = measuredRows.filter(r=>getMedanZone(r.ml, r.mm)==="melebihi").length;
+  const patuh = countAman + countPantau;
   const patuhPct = measuredRows.length ? Math.round(patuh/measuredRows.length*100) : 100;
+
   const maxML = measuredRows.length ? Math.max(...measuredRows.map(r=>r.ml)) : 0;
   const maxMM = measuredRows.length ? Math.max(...measuredRows.map(r=>r.mm)) : 0;
   const avgML = measuredRows.length ? measuredRows.reduce((a,b)=>a+b.ml,0)/measuredRows.length : 0;
   const avgMM = measuredRows.length ? measuredRows.reduce((a,b)=>a+b.mm,0)/measuredRows.length : 0;
+  const mlPct = Math.round(maxML / 5 * 100);
+  const mmPct = Math.round(maxMM / 100 * 100);
 
-  // Agregasi per segmen untuk grafik & kartu ringkasan (urut berdasarkan jumlah titik terbanyak)
+  // Agregasi per segmen untuk grafik & Rapor Manajemen
   const segStats = segList.map(seg=>{
     const items = allRows.filter(r=>r.segmen===seg);
     const loadedItems = items.filter(r=>r._loaded);
@@ -2709,141 +2843,212 @@ function medan(){
     const sMaxMM = loadedItems.length ? Math.max(...loadedItems.map(r=>r.mm)) : 0;
     const sAvgMM = loadedItems.length ? loadedItems.reduce((a,b)=>a+b.mm,0)/loadedItems.length : 0;
     const sOk = loadedItems.filter(r=>r._ok).length;
-    return { seg, shortSeg:shortSegmenLabel(seg), count:items.length, loadedCount:loadedItems.length, ok:sOk, maxML:sMaxML, avgML:sAvgML, maxMM:sMaxMM, avgMM:sAvgMM };
-  }).sort((a,b)=>b.count-a.count);
+    const sZona = loadedItems.length ? getMedanZone(sMaxML, sMaxMM) : "loading";
+    return { seg, shortSeg:shortSegmenLabel(seg), count:items.length, loadedCount:loadedItems.length, ok:sOk, maxML:sMaxML, avgML:sAvgML, maxMM:sMaxMM, avgMM:sAvgMM, zona:sZona };
+  });
+  const segStatsByCount = [...segStats].sort((a,b)=>b.count-a.count);
+  const segStatsByML = [...segStats].sort((a,b)=>b.maxML-a.maxML);
+  const segStatsByMM = [...segStats].sort((a,b)=>b.maxMM-a.maxMM);
 
   const isLive = state.monaling.source==="monaling";
   const isLoading = state.monaling.status==="loading";
   const pendingCount = (state.monaling.pendingIds||[]).length;
   const totalLoadedAll = allRows.filter(r=>r._loaded).length;
 
-  const srcBadge = isLoading
-    ? `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("refresh",12,2.4)} Menyinkronkan Monaling…</span>`
-    : isLive && pendingCount>0
-      ? `<span class="badge" style="background:#E3F6FE;color:#0284C7">${icon("refresh",12,2.4)} Live Monaling · Memuat detail ${totalLoadedAll}/${allRows.length}…</span>`
-      : isLive
-        ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)} Live Monaling · APPROVED (${allRows.length} data)</span>`
-        : `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("alert",12,2.4)} Mode Pratinjau · Siap Integrasi Monaling</span>`;
+  const heroCls = countMelebihi>0 ? "danger" : (countPantau>0 && countAman===0 ? "warn" : "");
+  const heroTitle = countMelebihi>0
+    ? `PERHATIAN: ${countMelebihi} TITIK MELEBIHI AMBANG BAKU MUTU`
+    : `STATUS JARINGAN: ${patuhPct}% AMAN SESUAI BAKU MUTU SNI & WHO`;
+  const heroDesc = isLoading
+    ? "Sedang menarik data pengukuran APPROVED terbaru dari portal Monaling…"
+    : `Dari <b>${rows.length} titik pengukuran APPROVED</b> pada <b>${isAll ? segStats.length+" segmen transmisi" : shortSegmenLabel(activeSeg)}</b>${isLive ? ` (Tahun ${state.monaling.tahun==="all"?"Semua":state.monaling.tahun})` : ""}, nilai tertinggi Medan Listrik baru <b>${mlPct}%</b> dari batas aman 5 kV/m dan Medan Magnet baru <b>${mmPct}%</b> dari batas aman 100 µT.`;
 
-  const srcDetail = isLive
-    ? `Tersinkron otomatis dari <b>admin.monaling.com/Pengukuran</b> (Tahun ${state.monaling.tahun==="all"?"Semua":state.monaling.tahun})${state.monaling.updatedAt ? " · Update "+fmtTgl(state.monaling.updatedAt) : ""}.`
-    : `Menunggu konfigurasi <code>MONALING_USERNAME</code> &amp; <code>MONALING_PASSWORD</code> di Vercel (saat ini menampilkan ${usingSheet("medan") ? 'cadangan Google Sheets "Medan_EM"' : "data contoh"} per segmen).`;
+  const srcBadge = isLoading
+    ? `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("refresh",12,2.4)} Menyinkronkan…</span>`
+    : isLive && pendingCount>0
+      ? `<span class="badge" style="background:#E3F6FE;color:#0284C7">${icon("refresh",12,2.4)} Memuat detail ${totalLoadedAll}/${allRows.length}…</span>`
+      : isLive
+        ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)} Live Monaling · ${allRows.length} APPROVED</span>`
+        : `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("alert",12,2.4)} Mode Pratinjau</span>`;
 
   const years = [...new Set(["2026", ...(state.monaling.availableYears||[])])].sort().reverse();
-  const yearSelect = isLive ? `
-    <select class="src-btn" style="padding:6px 10px" onchange="setMedanTahun(this.value)" title="Filter Tahun Monaling">
-      ${years.map(y=>`<option value="${y}" ${state.monaling.tahun===y?"selected":""}>Tahun ${y}</option>`).join("")}
-      <option value="all" ${state.monaling.tahun==="all"?"selected":""}>Semua Tahun</option>
-    </select>` : "";
+  const chartScope = state.monaling.chartScope || "top10";
+  const subTab = !isAll ? "detail" : (state.monaling.subTab || "rapor");
 
-  const kpis=[
-    {
-      ic:"wave", c:"#005BAA", bg:"#E8F2FC",
-      v:rows.length, unit:"titik",
-      l:"Titik Pengukuran APPROVED",
-      sub: activeSeg==="Semua" ? `${segStats.length} segmen terukur` : `Segmen: ${shortSegmenLabel(activeSeg)}`
-    },
-    {
-      ic:"check", c:patuh===measuredRows.length?"#059669":"#DC2626", bg:patuh===measuredRows.length?"#E6F8F1":"#FEE2E2",
-      v:`${patuh}/${measuredRows.length}`, unit:`(${patuhPct}%)`,
-      l:"Memenuhi Baku Mutu",
-      sub: pendingCount>0 ? `Memuat ${totalLoadedAll}/${allRows.length} detail…` : (patuh===measuredRows.length ? "Seluruh titik di bawah ambang SNI/WHO" : `${measuredRows.length-patuh} titik perlu evaluasi`)
-    },
-    {
-      ic:"zap", c:maxML<=5?"#D97706":"#DC2626", bg:maxML<=5?"#FEF3C7":"#FEE2E2",
-      v:fmt1(maxML), unit:"kV/m",
-      l:"Medan Listrik Tertinggi",
-      sub:`Rata-rata ${fmt1(avgML)} kV/m · ${Math.round(maxML/5*100)}% dari batas 5 kV/m`
-    },
-    {
-      ic:"gauge", c:maxMM<=100?"#0284C7":"#DC2626", bg:maxMM<=100?"#E3F6FE":"#FEE2E2",
-      v:fmt1(maxMM), unit:"µT",
-      l:"Medan Magnet Tertinggi",
-      sub:`Rata-rata ${fmt1(avgMM)} µT · ${Math.round(maxMM/100*100)}% dari batas 100 µT`
-    },
-  ];
+  const mlDisplayList = isAll ? (chartScope==="top10" ? segStatsByML.slice(0,10) : segStatsByML) : rows.filter(r=>r._loaded).slice(0,25);
+  const mmDisplayList = isAll ? (chartScope==="top10" ? segStatsByMM.slice(0,10) : segStatsByMM) : rows.filter(r=>r._loaded).slice(0,25);
+  const chartRowsCount = Math.max(mlDisplayList.length, mmDisplayList.length);
+  const useHoriz = chartRowsCount > 4;
+  const chartHeight = useHoriz ? Math.max(270, Math.min(540, chartRowsCount * 36 + 56)) : 270;
 
-  const isAll = activeSeg==="Semua";
-  const chartItemsCount = isAll ? segStats.length : Math.min(rows.length, 30);
-  const useHoriz = chartItemsCount > 5;
-  const chartHeight = useHoriz ? Math.max(270, Math.min(540, chartItemsCount * 36 + 50)) : 270;
+  const zonaBadge = z => {
+    if(z==="melebihi") return `<span class="badge" style="background:#FEE2E2;color:#B91C1C">${icon("xcircle",12,2.4)}Melebihi</span>`;
+    if(z==="pantau") return `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("alert",12,2.4)}Pantau (50–100%)</span>`;
+    if(z==="loading") return `<span class="badge" style="background:#F1F5F9;color:#475569">Memuat…</span>`;
+    return `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)}Sangat Aman</span>`;
+  };
 
-  const chartTitleML = isAll
-    ? "Grafik Medan Listrik per Segmen (kV/m)"
-    : `Grafik Medan Listrik — ${shortSegmenLabel(activeSeg)} (kV/m)`;
-  const chartTitleMM = isAll
-    ? "Grafik Medan Magnet per Segmen (µT)"
-    : `Grafik Medan Magnet — ${shortSegmenLabel(activeSeg)} (µT)`;
+  const raporTableHtml = `
+    <div class="table-wrap">
+      ${tableToolbar("Cari nama ruas / segmen transmisi…", segStatsByCount.length)}
+      <div class="table-scroll"><table>
+        <thead><tr>
+          <th>Segmen / Ruas Transmisi</th>
+          <th class="num">Titik APPROVED</th>
+          <th class="num">Maks Medan Listrik</th>
+          <th class="num">Maks Medan Magnet</th>
+          <th>Kepatuhan</th>
+          <th>Predikat</th>
+          <th>Aksi</th>
+        </tr></thead>
+        <tbody>${segStatsByCount.map(s=>`<tr>
+          <td>
+            <div style="font-weight:700;color:var(--ink)">${escapeHtml(s.shortSeg)}</div>
+            <div style="font-size:11px;color:var(--muted)">${escapeHtml(s.seg)}</div>
+          </td>
+          <td class="num"><b>${s.count}</b> titik</td>
+          <td class="num">
+            <div style="font-weight:700;color:${s.maxML<=5?'#005BAA':'#B91C1C'}">${s.loadedCount ? fmt1(s.maxML)+" kV/m" : "Memuat…"}</div>
+            <div style="font-size:10.5px;color:var(--muted)">${s.loadedCount ? Math.round(s.maxML/5*100)+"% dr batas 5" : ""}</div>
+            <div class="barbg"><div style="width:${Math.min(100,Math.round(s.maxML/5*100))}%;background:${s.maxML<=5?'#005BAA':'#DC2626'}"></div></div>
+          </td>
+          <td class="num">
+            <div style="font-weight:700;color:${s.maxMM<=100?'#047857':'#B91C1C'}">${s.loadedCount ? fmt1(s.maxMM)+" µT" : "Memuat…"}</div>
+            <div style="font-size:10.5px;color:var(--muted)">${s.loadedCount ? Math.round(s.maxMM/100*100)+"% dr batas 100" : ""}</div>
+            <div class="barbg"><div style="width:${Math.min(100,Math.round(s.maxMM/100*100))}%;background:${s.maxMM<=100?'#059669':'#DC2626'}"></div></div>
+          </td>
+          <td><span class="badge" style="background:${s.ok===s.loadedCount?'#E6F8F1':'#FEE2E2'};color:${s.ok===s.loadedCount?'#047857':'#B91C1C'}">${s.ok}/${s.loadedCount} Aman</span></td>
+          <td>${zonaBadge(s.zona)}</td>
+          <td><button class="link-cell" style="border:none;cursor:pointer;font-family:inherit" data-seg="${escapeHtml(s.seg)}" onclick="setMedanSegmen(this.dataset.seg, true)">Detail →</button></td>
+        </tr>`).join("")}</tbody>
+      </table></div>
+    </div>`;
 
-  const segCardsHtml = isAll ? `
-    <div class="seg-grid">
-      ${segStats.map(s=>`
-        <div class="seg-card" data-seg="${escapeHtml(s.seg)}" onclick="setMedanSegmen(this.dataset.seg)">
-          <div class="seg-card-top">
-            <div>
-              <div class="seg-card-title">${escapeHtml(s.shortSeg)}</div>
-              <div class="seg-card-sub">${escapeHtml(s.seg)} · ${s.count} titik APPROVED</div>
-            </div>
-            <span class="badge" style="background:${s.ok===s.loadedCount?'#E6F8F1':'#FEE2E2'};color:${s.ok===s.loadedCount?'#047857':'#B91C1C'}">
-              ${s.ok}/${s.loadedCount} Aman
-            </span>
-          </div>
-          <div class="seg-metrics">
-            <div class="seg-m">
-              <div class="seg-m-lbl">Medan Listrik</div>
-              <div class="seg-m-val">${s.loadedCount ? fmt1(s.maxML)+" kV/m" : "…"}</div>
-              <div class="seg-m-sub">Avg ${s.loadedCount ? fmt1(s.avgML) : "…"} · Maks 5</div>
-              <div class="barbg"><div style="width:${Math.min(100,Math.round(s.maxML/5*100))}%;background:${s.maxML<=5?'#005BAA':'#DC2626'}"></div></div>
-            </div>
-            <div class="seg-m">
-              <div class="seg-m-lbl">Medan Magnet</div>
-              <div class="seg-m-val">${s.loadedCount ? fmt1(s.maxMM)+" µT" : "…"}</div>
-              <div class="seg-m-sub">Avg ${s.loadedCount ? fmt1(s.avgMM) : "…"} · Maks 100</div>
-              <div class="barbg"><div style="width:${Math.min(100,Math.round(s.maxMM/100*100))}%;background:${s.maxMM<=100?'#059669':'#DC2626'}"></div></div>
-            </div>
-          </div>
-        </div>
-      `).join("")}
-    </div>` : "";
+  const detailTableHtml = `
+    <div class="table-wrap">
+      ${tableToolbar("Cari segmen, nomor span/tower, kab/kota, atau tanggal…", rows.length)}
+      <div class="table-scroll"><table>
+        <thead><tr><th>Segmen</th><th>Span / Lokasi</th><th>Titik / Jarak Ukur</th><th class="num">Medan Listrik (kV/m)</th><th class="num">Medan Magnet (µT)</th><th>Tanggal Ukur</th><th>Zona &amp; Status</th>${isLive?"<th>Form Resmi</th>":""}</tr></thead>
+        <tbody>${rows.map(r=>`<tr>
+          <td><span class="badge" style="background:#E8F2FC;color:#005BAA" title="${escapeHtml(r.segmen)}">${escapeHtml(shortSegmenLabel(r.segmen))}</span></td>
+          <td><b>${escapeHtml(r.lokasi)}</b></td>
+          <td>${escapeHtml(r.titik)}</td>
+          <td class="num" style="font-weight:700;color:${!r._loaded?'#94A3B8':r.ml<=5?'#005BAA':'#B91C1C'}">${r._loaded ? fmt1(r.ml) : "Memuat…"}</td>
+          <td class="num" style="font-weight:700;color:${!r._loaded?'#94A3B8':r.mm<=100?'#047857':'#B91C1C'}">${r._loaded ? fmt1(r.mm) : "Memuat…"}</td>
+          <td>${fmtTgl(r.tanggal)}</td>
+          <td>${zonaBadge(getMedanZone(r.ml, r.mm))}</td>
+          ${isLive ? `<td>${r.detailUrl?`<a class="link-cell" href="${escapeHtml(r.detailUrl)}" target="_blank" rel="noopener">${icon("external",12,2)} Form</a>`:"–"}</td>` : ""}
+        </tr>`).join("")}</tbody>
+      </table></div>
+    </div>`;
 
   const html=`
     <div class="section-head"><div class="icon-badge" style="background:#E8F2FC;color:#005BAA">${icon("wave",20,2.1)}</div>
-      <div><h2>Pengukuran Medan Magnet & Medan Listrik</h2><p>Dashboard hasil pengukuran medan elektromagnetik per segmen — integrasi otomatis portal Monaling (status APPROVED).</p></div></div>
+      <div><h2>Pengukuran Medan Magnet &amp; Medan Listrik</h2><p>Ringkasan kepatuhan baku mutu elektromagnetik (SNI 04-6950-2003 / WHO) — sumber langsung Portal Monaling.</p></div></div>
 
-    <div class="source-bar">
-      <div class="src-left">
+    <div class="em-hero ${heroCls}">
+      <div>
+        <div class="em-hero-eyebrow">${icon("shield",14,2.2,"#FFD100")} Kesimpulan Kepatuhan Lingkungan · PLN UPT Palembang</div>
+        <h3>${heroTitle}</h3>
+        <p>${heroDesc}</p>
+      </div>
+      <div class="em-zones">
+        <div class="em-zone">
+          <div class="z-num">${countAman}</div>
+          <div class="z-lbl"><span class="z-dot" style="background:#34D399"></span>Sangat Aman</div>
+          <div class="z-sub">&lt; 50% ambang</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${countPantau}</div>
+          <div class="z-lbl"><span class="z-dot" style="background:#FBBF24"></span>Pantau</div>
+          <div class="z-sub">50%–100% ambang</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${countMelebihi}</div>
+          <div class="z-lbl"><span class="z-dot" style="background:#F87171"></span>Melebihi</div>
+          <div class="z-sub">&gt; 100% ambang</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="em-meters">
+      <div class="em-meter-card">
+        <div class="em-meter-head">
+          <div class="em-meter-title">${icon("zap",16,2.2,"#005BAA")} Medan Listrik Tertinggi</div>
+          <span class="badge" style="background:#E8F2FC;color:#005BAA">Batas Aman ≤ 5,0 kV/m</span>
+        </div>
+        <div class="em-meter-big">
+          <span class="val">${fmt1(maxML)}</span>
+          <span class="unit">kV/m</span>
+          <span class="margin" style="background:${maxML<=5?'#E6F8F1':'#FEE2E2'};color:${maxML<=5?'#047857':'#B91C1C'}">
+            ${maxML<=5 ? `${mlPct}% dari batas · Margin aman ${Math.max(0,100-mlPct)}%` : `Melebihi batas (${mlPct}%)`}
+          </span>
+        </div>
+        <div class="em-track"><div class="em-track-fill" style="width:${Math.min(100,mlPct)}%;background:${maxML>5?'#DC2626':mlPct>=50?'#D97706':'#005BAA'}"></div></div>
+        <div class="em-scale"><span>0 kV/m</span><span>Rata-rata: ${fmt1(avgML)} kV/m</span><span>Batas: 5,0 kV/m</span></div>
+        <div class="em-explain"><b>Arti sederhana:</b> Kuat medan listrik di bawah penghantar transmisi. Selama di bawah <b>5,0 kV/m</b>, aman untuk aktivitas umum di bawah jaringan sesuai standar SNI &amp; WHO.</div>
+      </div>
+
+      <div class="em-meter-card">
+        <div class="em-meter-head">
+          <div class="em-meter-title">${icon("gauge",16,2.2,"#059669")} Medan Magnet Tertinggi</div>
+          <span class="badge" style="background:#E6F8F1;color:#047857">Batas Aman ≤ 100 µT</span>
+        </div>
+        <div class="em-meter-big">
+          <span class="val">${fmt1(maxMM)}</span>
+          <span class="unit">µT</span>
+          <span class="margin" style="background:${maxMM<=100?'#E6F8F1':'#FEE2E2'};color:${maxMM<=100?'#047857':'#B91C1C'}">
+            ${maxMM<=100 ? `${mmPct}% dari batas · Margin aman ${Math.max(0,100-mmPct)}%` : `Melebihi batas (${mmPct}%)`}
+          </span>
+        </div>
+        <div class="em-track"><div class="em-track-fill" style="width:${Math.min(100,mmPct)}%;background:${maxMM>100?'#DC2626':mmPct>=50?'#D97706':'#059669'}"></div></div>
+        <div class="em-scale"><span>0 µT</span><span>Rata-rata: ${fmt1(avgMM)} µT</span><span>Batas: 100 µT</span></div>
+        <div class="em-explain"><b>Arti sederhana:</b> Induksi medan magnet dari arus listrik. Sebagai gambaran, peralatan rumah tangga sehari-hari (blender/pengering rambut) berkisar <b>5–30 µT</b>, jauh di bawah ambang <b>100 µT</b>.</div>
+      </div>
+    </div>
+
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
         ${srcBadge}
-        <span>${srcDetail}</span>
+        <select class="em-select" onchange="setMedanSegmen(this.value)" title="Filter Segmen Transmisi">
+          <option value="Semua" ${isAll?"selected":""}>Semua Segmen (${allRows.length} titik)</option>
+          ${segStatsByCount.map(s=>`<option value="${escapeHtml(s.seg)}" ${activeSeg===s.seg?"selected":""}>${escapeHtml(s.shortSeg)} (${s.count} titik)</option>`).join("")}
+        </select>
+        ${isLive ? `
+          <select class="em-select" onchange="setMedanTahun(this.value)" title="Filter Tahun Monaling">
+            ${years.map(y=>`<option value="${y}" ${state.monaling.tahun===y?"selected":""}>Tahun ${y}</option>`).join("")}
+            <option value="all" ${state.monaling.tahun==="all"?"selected":""}>Semua Tahun</option>
+          </select>` : ""}
+        <select class="em-select" onchange="setMedanZona(this.value)" title="Filter Zona Risiko">
+          <option value="Semua" ${activeZona==="Semua"?"selected":""}>Semua Zona Risiko</option>
+          <option value="aman" ${activeZona==="aman"?"selected":""}>Sangat Aman (&lt;50%)</option>
+          <option value="pantau" ${activeZona==="pantau"?"selected":""}>Pantau (50–100%)</option>
+          <option value="melebihi" ${activeZona==="melebihi"?"selected":""}>Melebihi (&gt;100%)</option>
+        </select>
+        ${!isAll ? `<button class="src-btn" onclick="setMedanSegmen('Semua')">← Semua Segmen</button>` : ""}
       </div>
-      <div class="src-actions">
-        ${yearSelect}
-        <button class="src-btn" onclick="loadMonaling(true)">${icon("refresh",13,2.2)} Segarkan Monaling</button>
-        <a class="src-btn" href="https://admin.monaling.com/Pengukuran" target="_blank" rel="noopener">${icon("external",13,2.2)} Portal Monaling</a>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn primary" onclick="exportMedanCsv()">${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
+        <button class="src-btn" onclick="loadMonaling(true)">${icon("refresh",13,2.2)} Segarkan</button>
+        <a class="src-btn" href="https://admin.monaling.com/Pengukuran" target="_blank" rel="noopener">${icon("external",13,2.2)} Monaling</a>
       </div>
     </div>
 
-    <div class="seg-bar">
-      <span class="seg-bar-lbl">Segmen Diukur:</span>
-      <button class="seg-chip ${isAll?'active':''}" onclick="setMedanSegmen('Semua')">
-        Semua Segmen <span class="cnt">${allRows.length}</span>
-      </button>
-      ${segStats.map(s=>`
-        <button class="seg-chip ${activeSeg===s.seg?'active':''}" data-seg="${escapeHtml(s.seg)}" onclick="setMedanSegmen(this.dataset.seg)">
-          ${escapeHtml(s.shortSeg)} <span class="cnt">${s.count}</span>
-        </button>
-      `).join("")}
-    </div>
-
-    <div class="kpi-grid">
-      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-accent" style="background:${k.c}"></div><div class="kpi-icon" style="background:${k.bg};color:${k.c}">${icon(k.ic,17,2)}</div><div><div class="kpi-value">${k.v}${k.unit?` <span class="unit">${k.unit}</span>`:""}</div><div class="kpi-label">${k.l}</div>${k.sub?`<div class="kpi-sub">${k.sub}</div>`:""}</div></div>`).join("")}
-    </div>
+    ${isAll && segStats.length > 10 ? `
+      <div class="em-view-bar">
+        <div style="font-size:12.5px;color:var(--muted);font-weight:600">Tampilan Grafik Segmen (${segStats.length} ruas terukur):</div>
+        <div class="em-tabs">
+          <button class="em-tab ${chartScope==='top10'?'active':''}" onclick="setMedanChartScope('top10')">Top 10 Tertinggi</button>
+          <button class="em-tab ${chartScope==='all'?'active':''}" onclick="setMedanChartScope('all')">Semua Segmen (${segStats.length})</button>
+        </div>
+      </div>` : ""}
 
     <div class="charts-row">
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h3>${icon("zap",15,2.2,"#005BAA")} ${escapeHtml(chartTitleML)}</h3>
-            <div class="panel-sub">${isAll ? "Perbandingan nilai maksimum & rata-rata tiap segmen terhadap baku mutu ≤ 5 kV/m" : "Hasil pengukuran per span/titik pada segmen terpilih terhadap baku mutu ≤ 5 kV/m"}</div>
+            <h3>${icon("zap",15,2.2,"#005BAA")} ${isAll ? `Medan Listrik per Segmen (kV/m)` : `Medan Listrik — ${escapeHtml(shortSegmenLabel(activeSeg))}`}</h3>
+            <div class="panel-sub">${isAll ? (chartScope==="top10" && segStats.length>10 ? "10 segmen dengan nilai tertinggi · garis merah = batas aman 5 kV/m" : "Nilai maksimum & rata-rata tiap segmen · garis merah = batas aman 5 kV/m") : "Hasil per span/titik ukur · garis merah = batas aman 5 kV/m"}</div>
           </div>
           <span class="panel-tag">Batas ≤ 5 kV/m</span>
         </div>
@@ -2852,8 +3057,8 @@ function medan(){
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h3>${icon("gauge",15,2.2,"#059669")} ${escapeHtml(chartTitleMM)}</h3>
-            <div class="panel-sub">${isAll ? "Perbandingan nilai maksimum & rata-rata tiap segmen terhadap baku mutu ≤ 100 µT" : "Hasil pengukuran per span/titik pada segmen terpilih terhadap baku mutu ≤ 100 µT"}</div>
+            <h3>${icon("gauge",15,2.2,"#059669")} ${isAll ? `Medan Magnet per Segmen (µT)` : `Medan Magnet — ${escapeHtml(shortSegmenLabel(activeSeg))}`}</h3>
+            <div class="panel-sub">${isAll ? (chartScope==="top10" && segStats.length>10 ? "10 segmen dengan nilai tertinggi · garis merah = batas aman 100 µT" : "Nilai maksimum & rata-rata tiap segmen · garis merah = batas aman 100 µT") : "Hasil per span/titik ukur · garis merah = batas aman 100 µT"}</div>
           </div>
           <span class="panel-tag">Batas ≤ 100 µT</span>
         </div>
@@ -2861,79 +3066,66 @@ function medan(){
       </div>
     </div>
 
-    ${segCardsHtml}
-
-    <div class="note ${patuh===measuredRows.length?'ok':''}">
-      ${icon(patuh===measuredRows.length?"check":"alert",16,2)}
-      <div>Ambang baku mutu paparan umum mengacu <b>SNI 04-6950-2003 / WHO / ICNIRP</b>: <b>Medan Listrik ≤ 5 kV/m</b> dan <b>Medan Magnet ≤ 100 µT</b>. ${patuh===measuredRows.length ? "Seluruh titik ukur yang termuat berada dalam batas aman." : `Terdapat <b>${measuredRows.length-patuh} titik</b> melebihi ambang batas dan memerlukan tindak lanjut.`}</div>
+    <div class="em-view-bar" style="margin-top:6px">
+      <div class="em-tabs">
+        ${isAll ? `<button class="em-tab ${subTab==='rapor'?'active':''}" onclick="setMedanSubTab('rapor')">Rapor per Segmen <span class="cnt">${segStats.length}</span></button>` : ""}
+        <button class="em-tab ${subTab==='detail'?'active':''}" onclick="setMedanSubTab('detail')">Rincian Titik Pengukuran <span class="cnt">${rows.length}</span></button>
+      </div>
+      <span style="font-size:12px;color:var(--muted)">${subTab==="rapor" ? "Ringkasan eksekutif 1 baris per ruas transmisi — klik Detail untuk melihat tiap span." : "Daftar lengkap titik pengukuran APPROVED beserta tautan formulir resmi Monaling."}</span>
     </div>
 
-    <div class="table-wrap">
-      ${tableToolbar("Cari segmen, nomor span/tower, lokasi, atau tanggal…", rows.length)}
-      <div class="table-scroll"><table>
-        <thead><tr><th>Segmen</th><th>Span / Lokasi</th><th>Titik / Jarak Ukur</th><th class="num">Medan Listrik (kV/m)</th><th class="num">Medan Magnet (µT)</th><th>Tanggal Ukur</th><th>Status</th>${isLive?"<th>Form</th>":""}</tr></thead>
-        <tbody>${rows.map(r=>`<tr>
-          <td><span class="badge" style="background:#E8F2FC;color:#005BAA" title="${escapeHtml(r.segmen)}">${escapeHtml(shortSegmenLabel(r.segmen))}</span></td>
-          <td><b>${escapeHtml(r.lokasi)}</b></td>
-          <td>${escapeHtml(r.titik)}</td>
-          <td class="num" style="font-weight:700;color:${!r._loaded?'#94A3B8':r.ml<=5?'#005BAA':'#B91C1C'}">${r._loaded ? fmt1(r.ml) : "Memuat…"}</td>
-          <td class="num" style="font-weight:700;color:${!r._loaded?'#94A3B8':r.mm<=100?'#047857':'#B91C1C'}">${r._loaded ? fmt1(r.mm) : "Memuat…"}</td>
-          <td>${fmtTgl(r.tanggal)}</td>
-          <td>${!r._loaded ? `<span class="badge" style="background:#F1F5F9;color:#475569">Memuat…</span>` : r._ok ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)}Memenuhi</span>` : `<span class="badge" style="background:#FEE2E2;color:#B91C1C">${icon("xcircle",12,2.4)}Melebihi</span>`}</td>
-          ${isLive ? `<td>${r.detailUrl?`<a class="link-cell" href="${escapeHtml(r.detailUrl)}" target="_blank" rel="noopener">${icon("external",12,2)} Form</a>`:"–"}</td>` : ""}
-        </tr>`).join("")}</tbody>
-      </table></div>
-    </div>
-    ${isLive ? `<div class="src-note ok">${icon("check",12,2.4)} Sumber aktif: Portal Monaling (<code>/api/monaling</code> · ${allRows.length} data APPROVED)</div>` : sourceNote("medan","Medan_EM")}`;
+    ${subTab==="rapor" && isAll ? raporTableHtml : detailTableHtml}
+    ${isLive ? `<div class="src-note ok">${icon("check",12,2.4)} Sumber aktif: Portal Monaling (<code>/api/monaling</code> · ${allRows.length} data APPROVED · Tahun ${state.monaling.tahun==="all"?"Semua":state.monaling.tahun})</div>` : sourceNote("medan","Medan_EM")}`;
 
   return {
     html,
     draw:()=>{
-      const chartRows = isAll ? segStats : rows.filter(r=>r._loaded).slice(0, 30);
-      const labels = isAll
-        ? chartRows.map(s=>`${s.shortSeg} (${s.count})`)
-        : chartRows.map(r=>`${r.spanA && r.spanB ? r.spanA+"-"+r.spanB : r.lokasi}`.slice(0,26));
-      const mlMaxData = isAll ? chartRows.map(s=>Number(s.maxML.toFixed(2))) : chartRows.map(r=>r.ml);
-      const mlAvgData = isAll ? chartRows.map(s=>Number(s.avgML.toFixed(2))) : null;
-      const mmMaxData = isAll ? chartRows.map(s=>Number(s.maxMM.toFixed(2))) : chartRows.map(r=>r.mm);
-      const mmAvgData = isAll ? chartRows.map(s=>Number(s.avgMM.toFixed(2))) : null;
+      const labelsML = isAll
+        ? mlDisplayList.map(s=>`${s.shortSeg} (${s.count})`)
+        : mlDisplayList.map(r=>`${r.spanA && r.spanB ? r.spanA+"-"+r.spanB : r.lokasi}`.slice(0,26));
+      const mlMaxData = isAll ? mlDisplayList.map(s=>Number(s.maxML.toFixed(2))) : mlDisplayList.map(r=>r.ml);
+      const mlAvgData = isAll ? mlDisplayList.map(s=>Number(s.avgML.toFixed(2))) : null;
+
+      const labelsMM = isAll
+        ? mmDisplayList.map(s=>`${s.shortSeg} (${s.count})`)
+        : mmDisplayList.map(r=>`${r.spanA && r.spanB ? r.spanA+"-"+r.spanB : r.lokasi}`.slice(0,26));
+      const mmMaxData = isAll ? mmDisplayList.map(s=>Number(s.maxMM.toFixed(2))) : mmDisplayList.map(r=>r.mm);
+      const mmAvgData = isAll ? mmDisplayList.map(s=>Number(s.avgMM.toFixed(2))) : null;
 
       const elML = document.getElementById("c_medanListrik");
-      if(elML && labels.length){
+      if(elML && labelsML.length){
         const dsML = isAll
           ? [
-              { label:"Maksimum (kV/m)", data:mlMaxData, backgroundColor:mlMaxData.map(v=>v>5?"#DC2626":"#005BAA"), borderRadius:5 },
-              { label:"Rata-rata (kV/m)", data:mlAvgData, backgroundColor:"#38BDF8", borderRadius:5 },
-              ...(!useHoriz ? [{ label:"Baku Mutu (5 kV/m)", type:"line", data:labels.map(()=>5), borderColor:"#DC2626", borderWidth:2, borderDash:[6,4], pointRadius:0, fill:false }] : [])
+              { label:"Maksimum (kV/m)", data:mlMaxData, backgroundColor:mlMaxData.map(v=>v>5?"#DC2626":v>=2.5?"#D97706":"#005BAA"), borderRadius:5 },
+              { label:"Rata-rata (kV/m)", data:mlAvgData, backgroundColor:"#38BDF8", borderRadius:5 }
             ]
           : [
-              { label:"Medan Listrik Maks (kV/m)", data:mlMaxData, backgroundColor:mlMaxData.map(v=>v>5?"#DC2626":"#005BAA"), borderRadius:5 },
-              ...(!useHoriz ? [{ label:"Baku Mutu (5 kV/m)", type:"line", data:labels.map(()=>5), borderColor:"#DC2626", borderWidth:2, borderDash:[6,4], pointRadius:0, fill:false }] : [])
+              { label:"Medan Listrik Maks (kV/m)", data:mlMaxData, backgroundColor:mlMaxData.map(v=>v>5?"#DC2626":v>=2.5?"#D97706":"#005BAA"), borderRadius:5 }
             ];
         const optsML = barOpts(v=>fmt1(v)+" kV/m", true, useHoriz);
+        optsML.plugins.thresholdLine = { value:5, label:"BATAS AMAN 5 kV/m", color:"#DC2626" };
         const valAxisML = useHoriz ? optsML.scales.x : optsML.scales.y;
-        valAxisML.suggestedMax = Math.max(5.5, ...mlMaxData) * 1.1;
+        valAxisML.suggestedMax = Math.max(5.5, ...mlMaxData) * 1.12;
         valAxisML.beginAtZero = true;
-        charts.ml = new Chart(elML, { type:"bar", data:{ labels, datasets:dsML }, options:optsML });
+        charts.ml = new Chart(elML, { type:"bar", data:{ labels:labelsML, datasets:dsML }, options:optsML, plugins:[thresholdLinePlugin] });
       }
 
       const elMM = document.getElementById("c_medanMagnet");
-      if(elMM && labels.length){
+      if(elMM && labelsMM.length){
         const dsMM = isAll
           ? [
-              { label:"Maksimum (µT)", data:mmMaxData, backgroundColor:mmMaxData.map(v=>v>100?"#DC2626":"#059669"), borderRadius:5 },
-              { label:"Rata-rata (µT)", data:mmAvgData, backgroundColor:"#34D399", borderRadius:5 },
-              ...(!useHoriz ? [{ label:"Baku Mutu (100 µT)", type:"line", data:labels.map(()=>100), borderColor:"#DC2626", borderWidth:2, borderDash:[6,4], pointRadius:0, fill:false }] : [])
+              { label:"Maksimum (µT)", data:mmMaxData, backgroundColor:mmMaxData.map(v=>v>100?"#DC2626":v>=50?"#D97706":"#059669"), borderRadius:5 },
+              { label:"Rata-rata (µT)", data:mmAvgData, backgroundColor:"#34D399", borderRadius:5 }
             ]
           : [
-              { label:"Medan Magnet Maks (µT)", data:mmMaxData, backgroundColor:mmMaxData.map(v=>v>100?"#DC2626":"#059669"), borderRadius:5 },
-              ...(!useHoriz ? [{ label:"Baku Mutu (100 µT)", type:"line", data:labels.map(()=>100), borderColor:"#DC2626", borderWidth:2, borderDash:[6,4], pointRadius:0, fill:false }] : [])
+              { label:"Medan Magnet Maks (µT)", data:mmMaxData, backgroundColor:mmMaxData.map(v=>v>100?"#DC2626":v>=50?"#D97706":"#059669"), borderRadius:5 }
             ];
         const optsMM = barOpts(v=>fmt1(v)+" µT", true, useHoriz);
+        optsMM.plugins.thresholdLine = { value:100, label:"BATAS AMAN 100 µT", color:"#DC2626" };
         const valAxisMM = useHoriz ? optsMM.scales.x : optsMM.scales.y;
-        valAxisMM.suggestedMax = Math.max(105, ...mmMaxData) * 1.08;
+        valAxisMM.suggestedMax = Math.max(108, ...mmMaxData) * 1.08;
         valAxisMM.beginAtZero = true;
-        charts.mm = new Chart(elMM, { type:"bar", data:{ labels, datasets:dsMM }, options:optsMM });
+        charts.mm = new Chart(elMM, { type:"bar", data:{ labels:labelsMM, datasets:dsMM }, options:optsMM, plugins:[thresholdLinePlugin] });
       }
     }
   };
