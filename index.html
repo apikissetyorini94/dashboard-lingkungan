@@ -1266,7 +1266,8 @@ let state = {
   airUji:{status:"idle", rows:[], source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1mkEyj_WaX37HWQ0V2Aj6U-lYiHS-pmkUmQ7uUFutxYE/edit#gid=1919135371", updatedAt:null, err:null, mode:"limbah", ultg:"Semua", lokasi:"Semua", bulan:"Semua", param:"pH", subTab:"lokasi"},
   airBersih:{status:"idle", items:[], monthly:[], summary:null, source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1no6SP6Ng2XBwi1es0BxIaldsb3laAeXLtD2VfJCMC4g/edit#gid=1859266602", updatedAt:null, err:null, ultg:"Semua", selectedGI:"Semua", sumber:"Semua", chartMode:"total", tableMode:"usage", formSarana:"", formMonth:Math.min(11, NOW_INIT.getMonth()), formMode:"meter", formBusy:false, toast:null},
   bbm:{status:"idle", source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1jcqZuqs-My9Icg8XxxJnRe7xujN-19KfXBwpjqvcKS4/edit#gid=1047201986", summary:null, monthly:[], genset:[], kendaraan:[], updatedAt:null, err:null, showForm:false, formType:"genset", formTarget:"", formMonth:Math.min(11, NOW_INIT.getMonth()), formMode:"add", formBusy:false, toast:null, subTab:"genset", rankMode:"genset", filterBbm:"Semua"},
-  sertif:{status:"idle", source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1h5VNqfGO-kuRIc7UPWqRmqqWr4twb4wMvt23tvq51-c/edit#gid=614937486", updatedAt:null, err:null, summary:null, sertifikasi:[], nonSertifikasi:[], subUnit:"Semua", statusFilter:"Semua", subTab:"sertifikasi"}
+  sertif:{status:"idle", source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1h5VNqfGO-kuRIc7UPWqRmqqWr4twb4wMvt23tvq51-c/edit#gid=614937486", updatedAt:null, err:null, summary:null, sertifikasi:[], nonSertifikasi:[], subUnit:"Semua", statusFilter:"Semua", subTab:"sertifikasi"},
+  msds:{status:"idle", source:"demo", canWrite:false, hasFolder2027:false, rootFolderUrl:"https://drive.google.com/drive/folders/1uuq1nrO53UdSIElmG9iV6FWcIQ8-tdcs", availableYears:["2027","2026","2025","2024"], years:{}, masterGi:[], year:"2026", ultg:"Semua", statusFilter:"Semua", subTab:"gardu", showForm:true, formUltg:"ULTG Keramasan", formGi:"GI Keramasan", formKet:"", formFiles:[], formBusy:false, initBusy:false, toast:null, updatedAt:null, err:null}
 };
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -1398,11 +1399,52 @@ const DAFTAR_B3 = [
   { nama:"Hexane Teknis", sifat:"Mudah menyala", produsen:"Sciencelab", penggunaan:"Reagen Lab", kebutuhan:"0,00", pengelolaan:"Dimanifest", msds:"" },
 ];
 
+const MSDS_MASTER_GI = [
+  { ultg:"ULTG Keramasan", gi:"GI Keramasan" },
+  { ultg:"ULTG Keramasan", gi:"GI Bungaran" },
+  { ultg:"ULTG Keramasan", gi:"GI New Jakabaring" },
+  { ultg:"ULTG Keramasan", gi:"GI Sungai Kedukan" },
+  { ultg:"ULTG Keramasan", gi:"GI Mariana" },
+  { ultg:"ULTG Keramasan", gi:"GI Kayu Agung" },
+  { ultg:"ULTG Boom Baru", gi:"GI Boom Baru" },
+  { ultg:"ULTG Boom Baru", gi:"GI Sungai Juaro" },
+  { ultg:"ULTG Boom Baru", gi:"GI Seduduk Putih" },
+  { ultg:"ULTG Boom Baru", gi:"GI Talang Ratu" },
+  { ultg:"ULTG Boom Baru", gi:"GI Bukit Siguntang" },
+  { ultg:"ULTG Boom Baru", gi:"GIS Kota Timur" },
+  { ultg:"ULTG Borang", gi:"GI Borang" },
+  { ultg:"ULTG Borang", gi:"GI Talang Kelapa" },
+  { ultg:"ULTG Borang", gi:"GI Kenten" },
+  { ultg:"ULTG Borang", gi:"GI Gandus" },
+  { ultg:"ULTG Borang", gi:"GI Tanjung Api Api" },
+  { ultg:"ULTG Borang", gi:"GIS Kota Barat" },
+  { ultg:"ULTG Betung", gi:"GI/TET Betung" },
+  { ultg:"ULTG Betung", gi:"GI Sungai Lilin" },
+  { ultg:"ULTG Betung", gi:"GI Sekayu" }
+];
+
 const DOK_B3 = [
-  { ultg:"ULTG Keramasan", gi:"GI Sungai Kedukan", item:"MSDS Terpasang di Gardu Induk", status:"Terpasang", tanggal:"2026-05-10", foto:"" },
-  { ultg:"ULTG Keramasan", gi:"GI Keramasan", item:"Simbol B3 di Lab Minyak", status:"Terpasang", tanggal:"2026-05-10", foto:"" },
-  { ultg:"ULTG Betung", gi:"GI Betung", item:"MSDS di Ruang Battery", status:"Terpasang", tanggal:"2026-05-12", foto:"" },
-  { ultg:"ULTG Betung", gi:"GI Borang", item:"Simbol B3 di Ruang Battery", status:"Belum", tanggal:"", foto:"" },
+  { year:"2026", ultg:"ULTG Keramasan", gi:"GI Sungai Kedukan", tanggalIso:"2026-03-05 10:45", urls:["https://drive.google.com/open?id=1-9Wkvk0yPTe4gUca6Qz8A4zcXW9w7whP"] },
+  { year:"2026", ultg:"ULTG Betung", gi:"GI/TET Betung", tanggalIso:"2026-03-05 11:07", urls:["https://drive.google.com/open?id=1QrMiAiKWarXSElEI4Dz-7LU_2tR_o_W7"] },
+  { year:"2026", ultg:"ULTG Borang", gi:"GI Gandus", tanggalIso:"2026-03-06 10:22", urls:["https://drive.google.com/open?id=1wQjJcQlvOn4el4ihGWNoOzNB_z9rdeue","https://drive.google.com/open?id=1Q2bLEQ66AOBeO0lm1si7xXeGhsp9lBTn"] },
+  { year:"2026", ultg:"ULTG Borang", gi:"GIS Kota Barat", tanggalIso:"2026-03-05 11:18", urls:["https://drive.google.com/open?id=1y18qE9QxrjtOADe_bjXMQ1JRRtf5e84z"] },
+  { year:"2026", ultg:"ULTG Keramasan", gi:"GI Keramasan", tanggalIso:"2026-03-05 11:38", urls:["https://drive.google.com/open?id=1AN6e0ZzUrKJ9rU8SnDhn8sMYK4e255Sn"] },
+  { year:"2026", ultg:"ULTG Boom Baru", gi:"GI Bukit Siguntang", tanggalIso:"2026-03-05 12:58", urls:["https://drive.google.com/open?id=1QArNJybz4lWlcv2d1WgQcjKSU7Fj5XVB","https://drive.google.com/open?id=11dqWhBoIOsQSJsoyGlXl7V3AuIWoSmrz"] },
+  { year:"2026", ultg:"ULTG Boom Baru", gi:"GI Boom Baru", tanggalIso:"2026-03-06 02:53", urls:["https://drive.google.com/open?id=1mHBj4FeAT97Xs0NOabuffWsP0jn95zNo"] },
+  { year:"2026", ultg:"ULTG Boom Baru", gi:"GIS Kota Timur", tanggalIso:"2026-03-06 02:54", urls:["https://drive.google.com/open?id=1bPS0gJQ5N-KenTXYxPIKQU08WbGPw_9e"] },
+  { year:"2026", ultg:"ULTG Betung", gi:"GI Sekayu", tanggalIso:"2026-03-06 09:13", urls:["https://drive.google.com/open?id=1iX5mZvDFDhuISQLDrE7_H-4v9UN2Gah_"] },
+  { year:"2026", ultg:"ULTG Boom Baru", gi:"GI Seduduk Putih", tanggalIso:"2026-03-06 09:24", urls:["https://drive.google.com/open?id=1fB_UvQ3PNqSpXp9Ht2IcRwy_uqayMUwU"] },
+  { year:"2026", ultg:"ULTG Borang", gi:"GI Kenten", tanggalIso:"2026-03-06 09:36", urls:["https://drive.google.com/open?id=1mM6EppFobfzd7nrPJGvMIxEARSaoTD3y"] },
+  { year:"2026", ultg:"ULTG Boom Baru", gi:"GI Talang Ratu", tanggalIso:"2026-03-06 09:42", urls:["https://drive.google.com/open?id=1Sk_YOx4Q9hg4RIHkRp8XhfjofMn4K4Zd","https://drive.google.com/open?id=1EtPdh0DFQDVIAtbUg4CgBBMMDGJwuYg9"] },
+  { year:"2026", ultg:"ULTG Boom Baru", gi:"GI Sungai Juaro", tanggalIso:"2026-03-06 09:54", urls:["https://drive.google.com/open?id=1F0jYU8wZ93M919MR6_mMi_zb2Lwqb3DP"] },
+  { year:"2026", ultg:"ULTG Keramasan", gi:"GI Mariana", tanggalIso:"2026-03-06 10:00", urls:["https://drive.google.com/open?id=15XMgwQntg3_sskIzF6SaDStcRSIVlTim"] },
+  { year:"2026", ultg:"ULTG Borang", gi:"GI Talang Kelapa", tanggalIso:"2026-03-06 10:11", urls:["https://drive.google.com/open?id=1K0Uh_IUcnpEllxdcjWkeqquVd4s3lk_d"] },
+  { year:"2026", ultg:"ULTG Keramasan", gi:"GI New Jakabaring", tanggalIso:"2026-03-06 10:25", urls:["https://drive.google.com/open?id=1UKS_Cl3-ZAFFEQQxafTXfMzTMQEFKqVf"] },
+  { year:"2026", ultg:"ULTG Keramasan", gi:"GI Bungaran", tanggalIso:"2026-03-06 10:30", urls:["https://drive.google.com/open?id=1wdm4IIxZ8I1oz-GZQR0Xl1gowa2fm-9H","https://drive.google.com/open?id=1ra3dSt_cWVkIX0-0qVK0azcTAm4g2DmY","https://drive.google.com/open?id=154U0Rz1IAnPXvLYy3sIbr9h7NO7GQPdK","https://drive.google.com/open?id=1FV1Zi-Npj_2Vwa4K_XH-oJRVk_jwML9k","https://drive.google.com/open?id=1MNfnCE5mi3Du7V4GNC81fNM808p3NxPJ"] },
+  { year:"2026", ultg:"ULTG Borang", gi:"GI Tanjung Api Api", tanggalIso:"2026-03-06 10:32", urls:["https://drive.google.com/open?id=1hKjc8RRvqLobTmOHA-qXQVrwra3NozqZ"] },
+  { year:"2026", ultg:"ULTG Borang", gi:"GI Borang", tanggalIso:"2026-03-06 10:37", urls:["https://drive.google.com/open?id=1nskfAGVreEqbIIL9EOsO0tvRrq5SnTC_"] },
+  { year:"2026", ultg:"ULTG Keramasan", gi:"GI Kayu Agung", tanggalIso:"2026-03-06 13:13", urls:["https://drive.google.com/open?id=1wUeV25kX27fJiK_z5pn7rGWmzSkTS22T"] },
+  { year:"2026", ultg:"ULTG Betung", gi:"GI Sungai Lilin", tanggalIso:"2026-03-06 13:58", urls:["https://drive.google.com/open?id=10pDiydUPtfillJNDlv2GDuZcVgFNi2aZ"] }
 ];
 
 const SK_TIM = [
@@ -1481,7 +1523,7 @@ async function loadSheets(){
   render();
 }
 
-function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, true); loadSertifikasi(true, true); }
+function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, true); loadSertifikasi(true, true); loadMsds(true, true); }
 
 function updateSyncPill(){
   const el=document.getElementById("sync-status");
@@ -2259,6 +2301,303 @@ function exportSertifikasiCsv(){
   setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
 }
 
+/* ---------- LIVE DOKUMENTASI MSDS & SIMBOL B3 (GOOGLE DRIVE + UPLOAD 2027) ---------- */
+async function loadMsds(force, nocache){
+  if(state.msds.status==="loading") return;
+  if(!force && state.msds.status==="ready" && state.msds.source==="google_drive") return;
+  state.msds = {...state.msds, status:"loading", err:null};
+  if(state.active==="b3_msds") render();
+  try{
+    const qs = nocache ? "?nocache=1" : "";
+    const r = await fetch(`/api/msds${qs}`);
+    if(!r.ok){
+      let msg = "HTTP "+r.status;
+      try{ const j = await r.json(); if(j.error) msg = j.error + (j.detail ? " — "+j.detail : ""); }catch(_){}
+      throw new Error(msg);
+    }
+    const data = await r.json();
+    if(!data || !data.years) throw new Error("Format respons MSDS Google Drive tidak dikenali.");
+    state.msds = {
+      ...state.msds,
+      status:"ready",
+      source:"google_drive",
+      canWrite: !!data.canWrite,
+      hasFolder2027: !!data.hasFolder2027,
+      rootFolderUrl: data.rootFolderUrl || state.msds.rootFolderUrl,
+      availableYears: Array.isArray(data.availableYears) && data.availableYears.length ? data.availableYears : ["2027","2026","2025","2024"],
+      years: data.years,
+      masterGi: Array.isArray(data.masterGi) && data.masterGi.length ? data.masterGi : MSDS_MASTER_GI,
+      updatedAt: data.updatedAt || new Date().toISOString(),
+      err: null
+    };
+  }catch(e){
+    state.msds = {
+      ...state.msds,
+      status:"ready",
+      source:"demo",
+      err: e.message
+    };
+  }
+  render();
+}
+
+function buildFallbackMsdsYears(){
+  const giStatus26 = MSDS_MASTER_GI.map(m=>{
+    const hit = DOK_B3.find(x=>x.gi===m.gi);
+    return {
+      ultg: m.ultg,
+      gi: m.gi,
+      status: hit ? "Sudah Upload" : "Belum Upload",
+      uploads: hit ? 1 : 0,
+      fileCount: hit ? hit.urls.length : 0,
+      lastTimestamp: hit ? hit.tanggalIso : "",
+      urls: hit ? hit.urls : [],
+      keterangan: ""
+    };
+  });
+  const totalFiles26 = DOK_B3.reduce((s,r)=>s+r.urls.length,0);
+  const y26 = {
+    year:"2026", exists:true,
+    folderUrl:"https://drive.google.com/drive/folders/1gJHvu8AsS70454Lz4rPLkSDB5WqTesf3",
+    filesFolderUrl:"https://drive.google.com/drive/folders/1_UfKYVw1X-uLscJSu-agq10Yz3m99tnmMrnT25gUl6NJQ5nsEBhFOOWr7qHbcY0eSgmVUump",
+    sheetUrl:"https://docs.google.com/spreadsheets/d/12JaVH1-O5TckHPGJifh_g6shPfK0sKu9M2W1-9C39bI/edit",
+    totalMasterGi: MSDS_MASTER_GI.length, uploadedGi: giStatus26.filter(x=>x.status==="Sudah Upload").length,
+    missingGi: giStatus26.filter(x=>x.status!=="Sudah Upload").length,
+    pct: Math.round(giStatus26.filter(x=>x.status==="Sudah Upload").length / MSDS_MASTER_GI.length * 100),
+    totalSubmissions: DOK_B3.length, totalFiles: totalFiles26,
+    giStatus: giStatus26,
+    records: DOK_B3.map(r=>({...r, fileCount:r.urls.length, keterangan:""}))
+  };
+  const y27 = {
+    year:"2027", exists:false,
+    folderUrl: state.msds.rootFolderUrl, filesFolderUrl: state.msds.rootFolderUrl, sheetUrl:"",
+    totalMasterGi: MSDS_MASTER_GI.length, uploadedGi:0, missingGi: MSDS_MASTER_GI.length, pct:0,
+    totalSubmissions:0, totalFiles:0,
+    giStatus: MSDS_MASTER_GI.map(m=>({ ultg:m.ultg, gi:m.gi, status:"Belum Upload", uploads:0, fileCount:0, lastTimestamp:"", urls:[], keterangan:"" })),
+    records:[]
+  };
+  return { "2027": y27, "2026": y26 };
+}
+
+function getMsdsLive(){
+  const isLive = state.msds.source==="google_drive" && Object.keys(state.msds.years||{}).length>0;
+  const years = isLive ? state.msds.years : buildFallbackMsdsYears();
+  const availableYears = Object.keys(years).sort((a,b)=>b.localeCompare(a));
+  const masterGi = (state.msds.masterGi && state.msds.masterGi.length) ? state.msds.masterGi : MSDS_MASTER_GI;
+  return { isLive, years, availableYears, masterGi };
+}
+
+function setMsdsFilter(field, val){
+  state.msds[field] = val;
+  render();
+}
+
+function onMsdsUltgChange(ultg){
+  const { masterGi } = getMsdsLive();
+  const gis = masterGi.filter(m=>m.ultg===ultg);
+  state.msds.formUltg = ultg;
+  state.msds.formGi = gis.length ? gis[0].gi : "";
+  render();
+}
+
+function openMsdsUploadForGi(ultg, gi){
+  state.msds.year = "2027";
+  state.msds.showForm = true;
+  state.msds.formUltg = ultg;
+  state.msds.formGi = gi;
+  state.msds.toast = null;
+  render();
+  setTimeout(()=>{
+    const el = document.getElementById("msds-upload-2027-box");
+    if(el) el.scrollIntoView({ behavior:"smooth", block:"start" });
+  }, 60);
+}
+
+function compressImageForUpload(file){
+  return new Promise((resolve, reject)=>{
+    if(!file.type || !file.type.startsWith("image/")){
+      // PDF atau dokumen non-gambar: baca langsung sebagai base64
+      if(file.size > 3.5 * 1024 * 1024){
+        reject(new Error(`File "${file.name}" melebihi batas 3,5 MB untuk dokumen PDF.`));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        const res = String(reader.result || "");
+        const b64 = res.includes(",") ? res.split(",")[1] : res;
+        resolve({ name:file.name, mimeType:file.type || "application/pdf", dataBase64:b64, sizeKb:Math.round(b64.length * 0.75 / 1024) });
+      };
+      reader.onerror = ()=>reject(new Error(`Gagal membaca file "${file.name}".`));
+      reader.readAsDataURL(file);
+      return;
+    }
+
+    // Kompresi otomatis foto kamera/timestamp agar tetap tajam (lebar maks 1600px) & ringan (~300 KB)
+    const img = new Image();
+    const objUrl = URL.createObjectURL(file);
+    img.onload = ()=>{
+      try{
+        const MAX_DIM = 1600;
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if(w > MAX_DIM || h > MAX_DIM){
+          if(w >= h){ h = Math.round(h * MAX_DIM / w); w = MAX_DIM; }
+          else { w = Math.round(w * MAX_DIM / h); h = MAX_DIM; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+        const b64 = dataUrl.split(",")[1];
+        const baseName = file.name.replace(/\.[^.]+$/, "") + ".jpg";
+        URL.revokeObjectURL(objUrl);
+        resolve({ name:baseName, mimeType:"image/jpeg", dataBase64:b64, sizeKb:Math.round(b64.length * 0.75 / 1024) });
+      }catch(err){
+        URL.revokeObjectURL(objUrl);
+        reject(err);
+      }
+    };
+    img.onerror = ()=>{
+      URL.revokeObjectURL(objUrl);
+      reject(new Error(`Format gambar "${file.name}" tidak didukung browser.`));
+    };
+    img.src = objUrl;
+  });
+}
+
+async function onMsdsFilesSelected(inputEl){
+  const list = Array.from(inputEl.files || []);
+  if(!list.length) return;
+  const maxAllowed = 5 - (state.msds.formFiles || []).length;
+  if(maxAllowed <= 0){
+    state.msds.toast = { ok:false, msg:"Maksimal 5 file dalam sekali upload." };
+    render();
+    return;
+  }
+  const picked = list.slice(0, maxAllowed);
+  state.msds.toast = null;
+  try{
+    const processed = [];
+    for(const f of picked){
+      processed.push(await compressImageForUpload(f));
+    }
+    state.msds.formFiles = [...(state.msds.formFiles || []), ...processed];
+  }catch(err){
+    state.msds.toast = { ok:false, msg: err.message || "Gagal memproses file." };
+  }
+  render();
+}
+
+function removeMsdsFile(idx){
+  state.msds.formFiles = (state.msds.formFiles || []).filter((_,i)=>i!==idx);
+  render();
+}
+
+async function initMsdsFolder2027(){
+  if(state.msds.initBusy) return;
+  state.msds.initBusy = true;
+  state.msds.toast = null;
+  render();
+  try{
+    const r = await fetch("/api/msds", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ action:"init2027" })
+    });
+    const j = await r.json();
+    if(!r.ok || !j.ok) throw new Error(j.error || "Gagal membuat folder 2027 di Google Drive.");
+    state.msds.initBusy = false;
+    state.msds.hasFolder2027 = true;
+    state.msds.toast = { ok:true, msg: j.message || 'Folder "2027" berhasil dibuat di Google Drive!', link: j.folder2027Url };
+    await loadMsds(true, true);
+  }catch(err){
+    state.msds.initBusy = false;
+    state.msds.toast = { ok:false, msg: err.message || "Gagal menyiapkan folder 2027." };
+    render();
+  }
+}
+
+async function submitMsds2027Form(ev){
+  ev.preventDefault();
+  if(state.msds.formBusy) return;
+  const ultg = state.msds.formUltg;
+  const gi = state.msds.formGi;
+  const ketEl = document.getElementById("msds-form-ket");
+  const keterangan = ketEl ? ketEl.value.trim() : (state.msds.formKet || "");
+  state.msds.formKet = keterangan;
+
+  if(!ultg || !gi){
+    state.msds.toast = { ok:false, msg:"Pilih ULTG dan Gardu Induk terlebih dahulu." };
+    render(); return;
+  }
+  if(!state.msds.formFiles || !state.msds.formFiles.length){
+    state.msds.toast = { ok:false, msg:"Pilih minimal 1 foto (dengan timestamp) atau PDF dokumentasi MSDS untuk diunggah." };
+    render(); return;
+  }
+
+  const totalKb = state.msds.formFiles.reduce((s,f)=>s+(f.sizeKb||0), 0);
+  if(totalKb > 3300){
+    state.msds.toast = { ok:false, msg:`Total ukuran file (${fmt(totalKb)} KB) terlalu besar untuk 1x kirim. Kurangi jumlah file atau unggah bertahap.` };
+    render(); return;
+  }
+
+  state.msds.formBusy = true;
+  state.msds.toast = null;
+  render();
+
+  try{
+    const r = await fetch("/api/msds", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({
+        action:"upload",
+        tahun:"2027",
+        ultg,
+        gi,
+        keterangan,
+        files: state.msds.formFiles.map(f=>({ name:f.name, mimeType:f.mimeType, dataBase64:f.dataBase64 }))
+      })
+    });
+    const j = await r.json();
+    if(!r.ok || !j.ok) throw new Error(j.error || "Gagal mengunggah dokumentasi MSDS 2027.");
+    state.msds.formBusy = false;
+    state.msds.formFiles = [];
+    state.msds.formKet = "";
+    state.msds.year = "2027";
+    state.msds.hasFolder2027 = true;
+    state.msds.toast = {
+      ok:true,
+      msg: j.message || `Dokumentasi MSDS 2027 untuk ${gi} berhasil tersimpan di folder 2027 Google Drive!`,
+      link: j.folder2027Url || (j.fileUrls && j.fileUrls[0]) || ""
+    };
+    await loadMsds(true, true);
+  }catch(err){
+    state.msds.formBusy = false;
+    state.msds.toast = { ok:false, msg: err.message || "Gagal mengunggah ke Google Drive." };
+    render();
+  }
+}
+
+function exportMsdsCsv(){
+  const { years } = getMsdsLive();
+  const yr = state.msds.year || "2026";
+  const yData = years[yr] || years["2026"] || Object.values(years)[0];
+  if(!yData) return;
+  const esc = v => `"${String(v==null?"":v).replace(/"/g,'""')}"`;
+  const h = ["Tahun","ULTG","Gardu Induk","Status","Jumlah File","Waktu Upload Terakhir","Link Google Drive","Keterangan"];
+  const lines = [h.map(esc).join(",")].concat((yData.giStatus||[]).map(x=>[
+    yr, x.ultg, x.gi, x.status, x.fileCount, x.lastTimestamp, (x.urls||[]).join(" | "), x.keterangan||""
+  ].map(esc).join(",")));
+  const blob = new Blob(["\uFEFF"+lines.join("\r\n")], { type:"text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `Dokumentasi_MSDS_${yr}_PLN_UPT_Palembang.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+}
+
 let charts={};
 function destroyCharts(){ Object.values(charts).forEach(c=>c&&c.destroy()); charts={}; }
 
@@ -2628,8 +2967,11 @@ function beranda(){
   const medanOk = medanRows.filter(r=>r._ok).length;
   const lb3Rows = getData("limbahb3",LIMBAH_B3);
   const lb3Perlu = lb3Rows.filter(r=>r.status==="Perlu Tindak Lanjut").length;
-  const msdsRows = getData("dokmsds",DOK_B3);
-  const msdsOk = msdsRows.filter(r=>/terpasang/i.test(r.status||"")).length;
+  const msdsLive = getMsdsLive();
+  const msdsRefYear = (msdsLive.years["2027"] && msdsLive.years["2027"].uploadedGi > 0) ? msdsLive.years["2027"] : (msdsLive.years["2026"] || Object.values(msdsLive.years)[0]);
+  const msdsOk = msdsRefYear ? msdsRefYear.uploadedGi : 0;
+  const msdsTotal = msdsRefYear ? msdsRefYear.totalMasterGi : 21;
+  const msdsYearLbl = msdsRefYear ? msdsRefYear.year : "2026";
   const certLive = getSertifikasiLive();
   const certRows = certLive.sertRows.map(r=>r._st);
   const certAktif = certRows.filter(s=>s==="Aktif").length;
@@ -2726,9 +3068,9 @@ function beranda(){
           <div class="it-sub">100% di bawah baku mutu SNI/WHO</div>
         </div>
         <div class="impact-tile">
-          <div class="it-top"><span>MSDS & Simbol B3</span>${icon("file",15,2,"#7DD3FC")}</div>
-          <div class="it-val">${msdsOk}/${msdsRows.length} <span style="font-size:12px;font-weight:500;color:#B7DCFF">Terpasang</span></div>
-          <div class="it-sub">${w.summary.totalGardu} gardu induk dipantau</div>
+          <div class="it-top"><span>MSDS & Simbol B3 (${msdsYearLbl})</span>${icon("file",15,2,"#7DD3FC")}</div>
+          <div class="it-val">${msdsOk}/${msdsTotal} <span style="font-size:12px;font-weight:500;color:#B7DCFF">GI Terupload</span></div>
+          <div class="it-sub">${Math.round(msdsOk/Math.max(1,msdsTotal)*100)}% kelengkapan Google Drive</div>
         </div>
       </div>
     </section>
@@ -2763,10 +3105,10 @@ function beranda(){
       </button>
 
       <button class="pulse-chip" onclick="setActive('b3_msds')">
-        <div class="pulse-ic" style="background:#E3F6FE;color:#0284C7">${icon("flask",17,2.1)}</div>
+        <div class="pulse-ic" style="background:${msdsOk===msdsTotal?'#E6F8F1':'#E3F6FE'};color:${msdsOk===msdsTotal?'#047857':'#0284C7'}">${icon("flask",17,2.1)}</div>
         <div class="pulse-body">
-          <div class="pulse-title">Dokumentasi B3 · ${Math.round(msdsOk/Math.max(1,msdsRows.length)*100)}% Terpasang</div>
-          <div class="pulse-sub">${msdsOk} dari ${msdsRows.length} titik MSDS & simbol terverifikasi</div>
+          <div class="pulse-title">Dokumentasi MSDS ${msdsYearLbl} · ${Math.round(msdsOk/Math.max(1,msdsTotal)*100)}%</div>
+          <div class="pulse-sub">${msdsOk} dari ${msdsTotal} Gardu Induk terdokumentasi di Drive</div>
         </div>
         <span class="pulse-go">${icon("arrowR",15,2)}</span>
       </button>
@@ -4976,34 +5318,324 @@ function b3_daftar(){
 
 /* ---------- DOKUMENTASI MSDS & SIMBOL B3 ---------- */
 function b3_msds(){
-  const rows=getData("dokmsds",DOK_B3);
-  const terpasang=rows.filter(r=>/terpasang/i.test(r.status||"")).length;
-  const kpis=[
-    {ic:"file",c:"#059669",bg:"#E6F8F1",v:terpasang+"/"+rows.length,l:"MSDS & Simbol Terpasang"},
-    {ic:"box",c:"#005BAA",bg:"#E8F2FC",v:[...new Set(rows.map(r=>r.gi).filter(Boolean))].length,l:"Gardu Terdokumentasi"},
-    {ic:"grid",c:"#0284C7",bg:"#E3F6FE",v:[...new Set(rows.map(r=>r.ultg).filter(Boolean))].length,l:"ULTG"},
+  if(state.msds.status==="idle"){ setTimeout(()=>loadMsds(false, false), 15); }
+  const { isLive, years, availableYears, masterGi } = getMsdsLive();
+  const activeYear = years[state.msds.year] ? state.msds.year : (years["2026"] ? "2026" : availableYears[0]);
+  const yData = years[activeYear];
+  const y2027 = years["2027"];
+
+  const ultgOrder = ["ULTG Keramasan","ULTG Boom Baru","ULTG Borang","ULTG Betung"];
+  const selUltg = state.msds.ultg || "Semua";
+  const selStatus = state.msds.statusFilter || "Semua";
+  const subTab = state.msds.subTab || "gardu";
+
+  const giAll = yData.giStatus || [];
+  const giByUltg = selUltg==="Semua" ? giAll : giAll.filter(x=>x.ultg===selUltg);
+  const giFiltered = selStatus==="Semua" ? giByUltg : giByUltg.filter(x=>x.status===selStatus);
+  const recFiltered = selUltg==="Semua" ? (yData.records||[]) : (yData.records||[]).filter(r=>r.ultg===selUltg);
+
+  const uploadedCnt = giByUltg.filter(x=>x.status==="Sudah Upload").length;
+  const missingCnt = giByUltg.filter(x=>x.status!=="Sudah Upload").length;
+  const pct = giByUltg.length ? Math.round(uploadedCnt / giByUltg.length * 100) : 0;
+  const totalFiles = giByUltg.reduce((s,x)=>s+(x.fileCount||0), 0);
+
+  // Daftar GI untuk form 2027 sesuai ULTG terpilih
+  const formGis = masterGi.filter(m=>m.ultg===state.msds.formUltg);
+  const uploaded2027Set = new Set((y2027 && y2027.giStatus ? y2027.giStatus : []).filter(x=>x.status==="Sudah Upload").map(x=>x.gi));
+
+  const srcBadge = state.msds.status==="loading"
+    ? `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("clock",12,2.2)} Menyinkronkan Google Drive…</span>`
+    : isLive
+      ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)} Live · Google Drive MSDS (${availableYears.join(", ")})</span>`
+      : `<span class="badge" style="background:#E8F2FC;color:#005BAA">${icon("file",12,2.2)} Data Google Drive MSDS</span>`;
+
+  const kpis = [
+    {ic:"check",c:"#059669",bg:"#E6F8F1",v:`${uploadedCnt}/${giByUltg.length}`,l:`GI Sudah Upload (${activeYear})`,sub:`${pct}% kelengkapan target GI`},
+    {ic:missingCnt>0?"alert":"shield",c:missingCnt>0?"#DC2626":"#047857",bg:missingCnt>0?"#FEE2E2":"#E6F8F1",v:missingCnt,l:`GI Belum Upload (${activeYear})`,sub:missingCnt>0?"Perlu tindak lanjut ULTG":"Seluruh GI sudah lengkap"},
+    {ic:"file",c:"#005BAA",bg:"#E8F2FC",v:totalFiles,l:"Total Foto / File MSDS",sub:`tersimpan di Google Drive ${activeYear}`},
+    {ic:"sparkles",c:"#0284C7",bg:"#E3F6FE",v:y2027 ? `${y2027.uploadedGi}/${y2027.totalMasterGi}` : "0/21",l:"Progres Upload 2027",sub:state.msds.hasFolder2027?"Folder 2027 aktif di Drive":"Siap dibuat otomatis via form"}
   ];
-  const bdg=st=> /terpasang/i.test(st||"")
-    ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)}${escapeHtml(st||"Terpasang")}</span>`
-    : `<span class="badge" style="background:#FEE2E2;color:#B91C1C">${icon("xcircle",12,2.4)}${escapeHtml(st||"Belum")}</span>`;
-  const html=`
+
+  // Agregasi chart 1: per ULTG pada tahun aktif
+  const ultgStats = ultgOrder.map(u=>{
+    const items = giAll.filter(x=>x.ultg===u);
+    const ok = items.filter(x=>x.status==="Sudah Upload").length;
+    return { label:u.replace(/^ULTG\s+/,""), ok, miss: items.length - ok, total: items.length };
+  });
+
+  // Agregasi chart 2: tren tahunan 2024..2027
+  const yearTrend = [...availableYears].sort((a,b)=>a.localeCompare(b)).map(yr=>({
+    year: yr,
+    uploaded: years[yr] ? years[yr].uploadedGi : 0,
+    files: years[yr] ? years[yr].totalFiles : 0
+  }));
+
+  const html = `
     <div class="section-head"><div class="icon-badge" style="background:#E8F2FC;color:#005BAA">${icon("file",20,2.1)}</div>
-      <div><h2>Dokumentasi MSDS & Simbol B3</h2><p>Status pemasangan MSDS dan simbol B3 di tiap Gardu Induk per ULTG.</p></div></div>
-    <div class="kpi-grid">
-      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-accent" style="background:${k.c}"></div><div class="kpi-icon" style="background:${k.bg};color:${k.c}">${icon(k.ic,17,2)}</div><div><div class="kpi-value">${k.v}</div><div class="kpi-label">${k.l}</div></div></div>`).join("")}
+      <div><h2>Dokumentasi MSDS & Simbol B3 — PLN UPT Palembang</h2><p>Terhubung langsung dengan folder Google Drive <b>Dokumentasi MSDS (2024–2027)</b> serta dilengkapi form pengisian & upload langsung ke <b>Folder 2027</b>.</p></div></div>
+
+    <div class="em-hero">
+      <div>
+        <div class="em-hero-eyebrow">${icon("file",14,2.2,"#FFD100")} Repositori Google Drive MSDS & Simbol B3 · Tahun ${activeYear}</div>
+        <h3>${uploadedCnt}/${giByUltg.length} GARDU INDUK TERDOKUMENTASI (${pct}%) — TAHUN ${activeYear}</h3>
+        <p>${activeYear==="2027"
+          ? `Gunakan <b>Form Upload Dokumentasi MSDS 2027</b> di bawah untuk mengunggah foto MSDS (dengan timestamp) atau PDF per Gardu Induk. File otomatis tersimpan ke <b>Folder 2027</b> di Google Drive dan status kelengkapan GI langsung terbarui.`
+          : `Data ditarik otomatis dari folder tahun <b>${activeYear}</b> pada Google Drive Dokumentasi MSDS UPT Palembang (${totalFiles} foto/file terverifikasi). Pilih tab tahun <b>2027</b> atau gunakan form di bawah untuk mulai upload dokumentasi tahun 2027.`
+        }</p>
+      </div>
+      <div class="em-zones">
+        <div class="em-zone">
+          <div class="z-num">${uploadedCnt}/${giByUltg.length}</div>
+          <div class="z-lbl">GI Sudah Upload</div>
+          <div class="z-sub">${pct}% target tahun ${activeYear}</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${missingCnt}</div>
+          <div class="z-lbl">Belum Upload</div>
+          <div class="z-sub">${missingCnt===0?"Lengkap 100%":"Perlu upload foto"}</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${totalFiles}</div>
+          <div class="z-lbl">Foto / File</div>
+          <div class="z-sub">Tersimpan di Drive</div>
+        </div>
+      </div>
     </div>
-    <div class="table-wrap">${tableToolbar("Cari ULTG, Gardu Induk, atau status…", rows.length)}<div class="table-scroll"><table>
-      <thead><tr><th>ULTG</th><th>Gardu Induk</th><th>Item Dokumentasi</th><th>Tanggal</th><th>Foto Bukti</th><th>Status</th></tr></thead>
-      <tbody>${rows.map(r=>`<tr>
-        <td>${escapeHtml(r.ultg)}</td>
-        <td><b>${escapeHtml(r.gi)}</b></td>
-        <td>${escapeHtml(r.item)}</td>
-        <td>${r.tanggal?fmtTgl(r.tanggal):"–"}</td>
-        <td>${firstUrl(r.foto)?`<a class="link-cell" href="${escapeHtml(firstUrl(r.foto))}" target="_blank" rel="noopener">${icon("external",12,2)} Lihat</a>`:"–"}</td>
-        <td>${bdg(r.status)}</td></tr>`).join("")}</tbody>
-    </table></div></div>
-    ${sourceNote("dokmsds","Dokumentasi_MSDS")}`;
-  return {html, draw:()=>{}};
+
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        ${srcBadge}
+        <div class="em-tabs" style="margin:0">
+          ${availableYears.map(yr=>`<button class="em-tab ${activeYear===yr?'active':''}" onclick="setMsdsFilter('year','${yr}')">${yr} <span class="cnt">${years[yr]?years[yr].uploadedGi:0}/${years[yr]?years[yr].totalMasterGi:21}</span></button>`).join("")}
+        </div>
+        <select class="em-select" onchange="setMsdsFilter('ultg',this.value)" title="Filter ULTG">
+          <option value="Semua" ${selUltg==="Semua"?"selected":""}>Semua ULTG (21 GI)</option>
+          ${ultgOrder.map(u=>`<option value="${u}" ${selUltg===u?"selected":""}>${u}</option>`).join("")}
+        </select>
+        ${subTab==="gardu" ? `
+          <select class="em-select" onchange="setMsdsFilter('statusFilter',this.value)" title="Filter Status Upload">
+            <option value="Semua" ${selStatus==="Semua"?"selected":""}>Semua Status</option>
+            <option value="Sudah Upload" ${selStatus==="Sudah Upload"?"selected":""}>Sudah Upload</option>
+            <option value="Belum Upload" ${selStatus==="Belum Upload"?"selected":""}>Belum Upload</option>
+          </select>` : ""}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn primary" onclick="setMsdsFilter('showForm', !state.msds.showForm)">${icon("sparkles",13,2.2)} ${state.msds.showForm?"Tutup Form 2027":"+ Upload MSDS 2027"}</button>
+        <button class="src-btn" onclick="exportMsdsCsv()">${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
+        <button class="src-btn" onclick="loadMsds(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
+        <a class="src-btn" href="${escapeHtml(yData.folderUrl || state.msds.rootFolderUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Folder Drive ${activeYear}</a>
+        <a class="src-btn" href="${escapeHtml(state.msds.rootFolderUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Folder Induk</a>
+      </div>
+    </div>
+
+    ${state.msds.showForm ? `
+      <div class="panel" id="msds-upload-2027-box" style="margin-bottom:18px;border:1.5px solid #BFDBFE;background:linear-gradient(180deg,#F8FBFF 0%,#FFFFFF 100%)">
+        <div class="panel-head" style="margin-bottom:12px">
+          <div>
+            <h3>${icon("sparkles",16,2.2,"#005BAA")} Form Pengisian & Upload Dokumentasi MSDS 2027</h3>
+            <div class="panel-sub">Hasil upload otomatis masuk ke <b>Folder 2027 → DOKUMENTASI MSDS 2027 (File responses)</b> & tercatat di sheet <b>DOKUMENTASI MSDS 2027 (Responses)</b> pada Google Drive.</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            ${state.msds.hasFolder2027
+              ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)} Folder 2027 Aktif</span>
+                 ${y2027 && y2027.folderUrl ? `<a class="src-btn" href="${escapeHtml(y2027.folderUrl)}" target="_blank" rel="noopener">${icon("external",12,2.2)} Buka Folder 2027</a>` : ""}
+                 ${y2027 && y2027.sheetUrl ? `<a class="src-btn" href="${escapeHtml(y2027.sheetUrl)}" target="_blank" rel="noopener">${icon("external",12,2.2)} Sheet Rekap 2027</a>` : ""}`
+              : (state.msds.canWrite
+                  ? `<button type="button" class="src-btn primary" onclick="initMsdsFolder2027()" ${state.msds.initBusy?"disabled":""}>${icon("sparkles",12,2.2)} ${state.msds.initBusy?"Membuat Folder 2027…":"Buat Folder 2027 Sekarang"}</button>`
+                  : `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("clock",12,2.2)} Menunggu Aktivasi Apps Script</span>`
+                )
+            }
+          </div>
+        </div>
+
+        ${state.msds.toast ? `
+          <div style="margin-bottom:14px;padding:11px 14px;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;font-weight:600;background:${state.msds.toast.ok?'#E6F8F1':'#FEE2E2'};color:${state.msds.toast.ok?'#047857':'#B91C1C'};border:1px solid ${state.msds.toast.ok?'#A7F3D0':'#FECACA'}">
+            <span>${icon(state.msds.toast.ok?"check":"alert",15,2.2)} ${escapeHtml(state.msds.toast.msg)}</span>
+            ${state.msds.toast.link ? `<a class="src-btn" href="${escapeHtml(state.msds.toast.link)}" target="_blank" rel="noopener">${icon("external",12,2.2)} Buka di Drive</a>` : ""}
+          </div>` : ""}
+
+        ${!state.msds.canWrite ? `
+          <div class="note" style="margin-bottom:14px">
+            ${icon("alert",16,2)}
+            <div>
+              <b>Aktivasi 1x agar tombol Upload & Buat Folder 2027 terhubung otomatis ke Google Drive:</b>
+              <ol style="margin:6px 0 0 18px;padding:0;line-height:1.6">
+                <li>Buka <a href="https://script.google.com/" target="_blank" rel="noopener" style="color:#005BAA;font-weight:700">script.google.com</a> (login akun Google pemilik/editor folder Drive MSDS) → klik <b>New project</b>.</li>
+                <li>Tempel kode dari file <code>scripts/msds_2027_apps_script.gs</code>, simpan, lalu klik <b>Deploy → New deployment → Web app</b> (Execute as: <b>Me</b>, Who has access: <b>Anyone</b>).</li>
+                <li>Salin URL <code>/exec</code> lalu tambahkan ke <b>Vercel → Settings → Environment Variables</b> dengan nama <code>MSDS_APPS_SCRIPT_URL</code> dan klik <b>Redeploy</b>.</li>
+              </ol>
+            </div>
+          </div>` : ""}
+
+        <form onsubmit="submitMsds2027Form(event)">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:12px">
+            <div>
+              <label style="display:block;font-size:12px;font-weight:700;color:var(--ink);margin-bottom:5px">1. Pilih ULTG *</label>
+              <select class="em-select" style="width:100%" onchange="onMsdsUltgChange(this.value)" required>
+                ${ultgOrder.map(u=>`<option value="${u}" ${state.msds.formUltg===u?"selected":""}>${u}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-size:12px;font-weight:700;color:var(--ink);margin-bottom:5px">2. Pilih Gardu Induk *</label>
+              <select class="em-select" style="width:100%" onchange="state.msds.formGi=this.value" required>
+                ${formGis.map(m=>`<option value="${escapeHtml(m.gi)}" ${state.msds.formGi===m.gi?"selected":""}>${escapeHtml(m.gi)}${uploaded2027Set.has(m.gi)?" ✓ (Sudah Upload 2027)":" (Belum Upload 2027)"}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-size:12px;font-weight:700;color:var(--ink);margin-bottom:5px">3. Keterangan / Lokasi Titik (Opsional)</label>
+              <input id="msds-form-ket" type="text" value="${escapeHtml(state.msds.formKet||"")}" oninput="state.msds.formKet=this.value" placeholder="Contoh: Ruang Baterai & Gudang Oli Trafo terpasang lengkap" style="width:100%;padding:8px 11px;border:1px solid var(--border);border-radius:9px;font-family:inherit;font-size:13px;background:#fff;color:var(--ink)">
+            </div>
+          </div>
+
+          <div style="margin-bottom:12px;padding:14px;border:1.5px dashed #93C5FD;border-radius:12px;background:#F8FAFC">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+              <div>
+                <div style="font-size:13px;font-weight:700;color:var(--ink)">4. Upload Foto Dokumentasi MSDS & Simbol B3 (menggunakan timestamp) atau PDF *</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:2px">Bisa pilih hingga <b>5 file</b> (JPG/PNG/PDF). Foto kamera otomatis dioptimalkan agar tajam & cepat terunggah ke Folder 2027 Google Drive.</div>
+              </div>
+              <label class="src-btn primary" style="cursor:pointer;margin:0">
+                ${icon("file",13,2.2)} Pilih Foto / PDF
+                <input type="file" accept="image/*,.pdf" multiple onchange="onMsdsFilesSelected(this)" style="display:none">
+              </label>
+            </div>
+
+            ${(state.msds.formFiles && state.msds.formFiles.length) ? `
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+                ${state.msds.formFiles.map((f,idx)=>`
+                  <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:#E8F2FC;color:#00264D;font-size:12px;font-weight:600">
+                    ${icon("file",12,2,"#005BAA")} ${escapeHtml(f.name)} <span style="color:#64748B;font-weight:500">(${f.sizeKb} KB)</span>
+                    <button type="button" onclick="removeMsdsFile(${idx})" style="border:none;background:none;color:#DC2626;cursor:pointer;font-weight:700;padding:0 2px" title="Hapus file">×</button>
+                  </span>`).join("")}
+              </div>` : `<div style="margin-top:8px;font-size:12px;color:#94A3B8">Belum ada file dipilih.</div>`}
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+            <div style="font-size:12px;color:var(--muted)">Tujuan penyimpanan: <b>Google Drive / Dokumentasi MSDS / 2027 / DOKUMENTASI MSDS 2027 (File responses)</b></div>
+            <button type="submit" class="src-btn primary" style="padding:9px 18px;font-size:13px" ${state.msds.formBusy?"disabled":""}>
+              ${icon(state.msds.formBusy?"clock":"check",14,2.3)} ${state.msds.formBusy ? "Mengunggah ke Folder 2027…" : "Simpan & Upload ke Folder 2027"}
+            </button>
+          </div>
+        </form>
+      </div>` : ""}
+
+    <div class="kpi-grid">
+      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-accent" style="background:${k.c}"></div><div class="kpi-icon" style="background:${k.bg};color:${k.c}">${icon(k.ic,17,2)}</div><div><div class="kpi-value">${k.v}</div><div class="kpi-label">${k.l}</div><div class="kpi-sub">${k.sub}</div></div></div>`).join("")}
+    </div>
+
+    <div class="charts-row">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("grid",15,2.2,"#005BAA")} Kepatuhan Upload MSDS per ULTG (${activeYear})</h3>
+            <div class="panel-sub">Perbandingan jumlah Gardu Induk yang sudah vs belum mengunggah dokumentasi MSDS di tiap ULTG</div>
+          </div>
+          <span class="panel-tag">4 ULTG · 21 GI</span>
+        </div>
+        <div class="chart-box" style="height:260px"><canvas id="c_msdsUltg"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("trend",15,2.2,"#059669")} Tren Kelengkapan Dokumentasi MSDS (2024–2027)</h3>
+            <div class="panel-sub">Jumlah Gardu Induk terdokumentasi di Google Drive pada masing-masing folder tahun</div>
+          </div>
+          <span class="panel-tag">Target 21 GI</span>
+        </div>
+        <div class="chart-box" style="height:260px"><canvas id="c_msdsYear"></canvas></div>
+      </div>
+    </div>
+
+    <div class="em-view-bar">
+      <div class="em-tabs">
+        <button class="em-tab ${subTab==='gardu'?'active':''}" onclick="setMsdsFilter('subTab','gardu')">Status per Gardu Induk (${activeYear}) <span class="cnt">${giByUltg.length}</span></button>
+        <button class="em-tab ${subTab==='riwayat'?'active':''}" onclick="setMsdsFilter('subTab','riwayat')">Riwayat Semua Upload (${activeYear}) <span class="cnt">${recFiltered.length}</span></button>
+      </div>
+      <span style="font-size:12px;color:var(--muted)">Sumber: Folder Google Drive <b>Dokumentasi MSDS</b></span>
+    </div>
+
+    ${subTab==="gardu" ? `
+      <div class="table-wrap">${tableToolbar("Cari ULTG, Gardu Induk, atau status…", giFiltered.length)}<div class="table-scroll"><table style="min-width:920px">
+        <thead><tr><th>ULTG</th><th>Gardu Induk</th><th class="num">Jml Foto</th><th>Waktu Upload Terakhir</th><th>Dokumentasi Foto (Google Drive)</th><th>Status</th><th>Aksi 2027</th></tr></thead>
+        <tbody>${giFiltered.length ? giFiltered.map(r=>`<tr>
+          <td><span class="badge" style="background:#E8F2FC;color:#005BAA">${escapeHtml(r.ultg.replace(/^ULTG\s+/,""))}</span></td>
+          <td><b>${escapeHtml(r.gi)}</b></td>
+          <td class="num" style="font-weight:700">${r.fileCount || 0}</td>
+          <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted)">${escapeHtml(r.lastTimestamp || "–")}</td>
+          <td>
+            ${(r.urls && r.urls.length)
+              ? `<div style="display:flex;flex-wrap:wrap;gap:6px">${r.urls.map((u,idx)=>`<a class="link-cell" href="${escapeHtml(u)}" target="_blank" rel="noopener">${icon("external",11,2)} Foto ${idx+1}</a>`).join("")}</div>`
+              : `<span style="color:#94A3B8">Belum ada file</span>`}
+          </td>
+          <td>${r.status==="Sudah Upload"
+            ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)}Sudah Upload</span>`
+            : `<span class="badge" style="background:#FEE2E2;color:#B91C1C">${icon("xcircle",12,2.4)}Belum Upload</span>`}</td>
+          <td><button class="link-cell" style="border:none;cursor:pointer;font-family:inherit" data-u="${escapeHtml(r.ultg)}" data-g="${escapeHtml(r.gi)}" onclick="openMsdsUploadForGi(this.dataset.u, this.dataset.g)">Upload 2027 →</button></td>
+        </tr>`).join("") : `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">Tidak ada Gardu Induk sesuai filter.</td></tr>`}</tbody>
+      </table></div></div>
+    ` : `
+      <div class="table-wrap">${tableToolbar("Cari ULTG, Gardu Induk, atau keterangan…", recFiltered.length)}<div class="table-scroll"><table style="min-width:860px">
+        <thead><tr><th>Timestamp</th><th>ULTG</th><th>Gardu Induk</th><th class="num">Jml File</th><th>Link Foto / Dokumen</th><th>Keterangan</th></tr></thead>
+        <tbody>${recFiltered.length ? recFiltered.map(r=>`<tr>
+          <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;white-space:nowrap">${escapeHtml(r.tanggalIso || r.timestamp || "–")}</td>
+          <td><span class="badge" style="background:#E8F2FC;color:#005BAA">${escapeHtml(r.ultg.replace(/^ULTG\s+/,""))}</span></td>
+          <td><b>${escapeHtml(r.gi)}</b></td>
+          <td class="num">${r.fileCount || (r.urls?r.urls.length:0)}</td>
+          <td>${(r.urls && r.urls.length)
+            ? `<div style="display:flex;flex-wrap:wrap;gap:6px">${r.urls.map((u,idx)=>`<a class="link-cell" href="${escapeHtml(u)}" target="_blank" rel="noopener">${icon("external",11,2)} File ${idx+1}</a>`).join("")}</div>`
+            : "–"}</td>
+          <td style="font-size:12.5px;color:var(--muted)">${escapeHtml(r.keterangan || "–")}</td>
+        </tr>`).join("") : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px">Belum ada riwayat upload dokumentasi MSDS untuk tahun ${activeYear}.</td></tr>`}</tbody>
+      </table></div></div>
+    `}
+    <div class="src-note ${isLive?'ok':''}">${icon(isLive?"check":"alert",12,2.4)} ${isLive ? `Sumber aktif: Google Drive Folder Dokumentasi MSDS (ID: 1uuq1nrO53UdSIElmG9iV6FWcIQ8-tdcs · Tahun: ${availableYears.join(", ")})` : "Mode pratinjau lokal — otomatis tersinkron ke Google Drive Dokumentasi MSDS saat online di Vercel"}</div>`;
+
+  return {
+    html,
+    draw:()=>{
+      const el1 = document.getElementById("c_msdsUltg");
+      if(el1){
+        const opts1 = barOpts(v=>`${v} GI`, true, false);
+        opts1.scales.x.stacked = true;
+        opts1.scales.y.stacked = true;
+        opts1.scales.y.beginAtZero = true;
+        opts1.scales.y.ticks = { ...opts1.scales.y.ticks, stepSize:1, precision:0 };
+        charts.msdsUltg = new Chart(el1, {
+          type:"bar",
+          data:{
+            labels: ultgStats.map(x=>x.label),
+            datasets:[
+              { label:"Sudah Upload", data:ultgStats.map(x=>x.ok), backgroundColor:"#059669", borderRadius:5, maxBarThickness:42 },
+              { label:"Belum Upload", data:ultgStats.map(x=>x.miss), backgroundColor:"#FCA5A5", borderRadius:5, maxBarThickness:42 }
+            ]
+          },
+          options: opts1
+        });
+      }
+
+      const el2 = document.getElementById("c_msdsYear");
+      if(el2 && yearTrend.length){
+        const opts2 = barOpts(v=>`${v} dari 21 GI`, false, false);
+        opts2.scales.y.beginAtZero = true;
+        opts2.scales.y.max = 22;
+        opts2.scales.y.ticks = { ...opts2.scales.y.ticks, stepSize:3, precision:0 };
+        charts.msdsYear = new Chart(el2, {
+          type:"bar",
+          data:{
+            labels: yearTrend.map(x=>`Tahun ${x.year}`),
+            datasets:[{
+              label:"GI Terdokumentasi",
+              data: yearTrend.map(x=>x.uploaded),
+              backgroundColor: yearTrend.map(x=>x.year===activeYear ? "#005BAA" : "#93C5FD"),
+              borderRadius:6,
+              maxBarThickness:46
+            }]
+          },
+          options: opts2
+        });
+      }
+    }
+  };
 }
 
 /* ---------- PENGUJIAN AIR LIMBAH & AIR BERSIH ---------- */
@@ -5488,7 +6120,8 @@ loadAirUji(false);
 loadAirBersih(false);
 loadBbm(false, false);
 loadSertifikasi(false, false);
-if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, false); loadSertifikasi(true, false); }, CONFIG.REFRESH_MINUTES*60000);
+loadMsds(false, false);
+if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, false); loadSertifikasi(true, false); loadMsds(true, false); }, CONFIG.REFRESH_MINUTES*60000);
 </script>
 </body>
 </html>
