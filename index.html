@@ -987,14 +987,14 @@
   }
   .bbm-form-head h3{ margin:0; font-family:'Space Grotesk',sans-serif; font-size:16px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:8px; }
   .bbm-form-grid{
-    display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; align-items:end;
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:14px; align-items:start;
   }
   .bbm-field label{
     display:block; font-size:11.5px; font-weight:700; color:var(--muted); text-transform:uppercase;
-    letter-spacing:.04em; margin-bottom:5px;
+    letter-spacing:.04em; margin-bottom:6px; line-height:1.3;
   }
   .bbm-field input, .bbm-field select{
-    width:100%; padding:9px 11px; border-radius:9px; border:1px solid var(--line-strong);
+    width:100%; height:40px; box-sizing:border-box; padding:8px 11px; border-radius:9px; border:1px solid var(--line-strong);
     background:#F8FBFE; color:var(--ink); font-size:13px; font-weight:600; font-family:inherit; outline:none;
   }
   .bbm-field input:focus, .bbm-field select:focus{ border-color:var(--pln-blue); background:#fff; box-shadow:0 0 0 3px rgba(0,91,170,.12); }
