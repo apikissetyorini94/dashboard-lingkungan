@@ -1185,7 +1185,11 @@ const NAV = [
   ]},
   { id:"medan", label:"Medan Magnet & Listrik", icon:"wave" },
   { id:"sampah", label:"Pengelolaan Sampah", icon:"recycle" },
-  { id:"limbahb3", label:"Pengelolaan Limbah B3", icon:"trash" },
+  { id:"limbahb3", label:"Pengelolaan Limbah B3", icon:"trash", children:[
+    { id:"lb3_rincian", label:"Rincian Teknis TPS LB3", icon:"file" },
+    { id:"lb3_timbulan", label:"Timbulan Limbah B3", icon:"trend" },
+    { id:"lb3_ketentuan", label:"Ketentuan Teknis TPS LB3", icon:"shield" },
+  ]},
   { id:"b3", label:"Pengelolaan B3", icon:"flask", children:[
     { id:"b3_daftar", label:"Daftar B3 UPT Palembang", icon:"clipboard" },
     { id:"b3_msds", label:"Dokumentasi MSDS & Simbol", icon:"file" },
@@ -1211,7 +1215,10 @@ const TAB_INFO = {
   sertifikasi:{label:"SK Tim & Sertifikasi", crumb:"Tata Kelola · Kompetensi Pegawai", icon:"award"},
   dokumen:{label:"Dokumen Lingkungan", crumb:"Tata Kelola · DPLH, UKL-UPL & Persetujuan", icon:"file"},
   medan:{label:"Medan Magnet & Listrik", crumb:"Pemantauan · Integrasi Monaling · Baku Mutu SNI/WHO", icon:"wave"},
-  limbahb3:{label:"Pengelolaan Limbah B3", crumb:"Kepatuhan · Status TPS & Masa Simpan", icon:"trash"},
+  limbahb3:{label:"Pengelolaan Limbah B3", crumb:"Kepatuhan · TPS LB3, Timbulan & Perizinan", icon:"trash"},
+  lb3_rincian:{label:"Rincian Teknis TPS LB3", crumb:"Pengelolaan Limbah B3 · Dokumen Rintek, Perling & SK TPS LB3", icon:"file"},
+  lb3_timbulan:{label:"Timbulan Limbah B3", crumb:"Pengelolaan Limbah B3 · Logsheet Bulanan & Grafik Timbulan LB3", icon:"trend"},
+  lb3_ketentuan:{label:"Ketentuan Teknis TPS LB3", crumb:"Pengelolaan Limbah B3 · Pemenuhan Izin Pihak Ketiga & Checklist TPS", icon:"shield"},
   b3_daftar:{label:"Daftar B3 UPT Palembang", crumb:"Pengelolaan B3 · Inventaris & MSDS", icon:"clipboard"},
   b3_msds:{label:"Dokumentasi MSDS & Simbol", crumb:"Pengelolaan B3 · Kepatuhan Gardu Induk", icon:"file"},
   lap_energi:{label:"Laporan Pemakaian Sendiri", crumb:"Laporan Rutin · Input Bulanan Pemakaian Sendiri (kWh) ke Google Sheets", icon:"zap"},
@@ -1274,7 +1281,7 @@ function icon(name,size,sw,color){
 const NOW_INIT = new Date();
 let state = {
   active:"beranda",
-  openGroups:{energi:false, air:false, laporan:false, b3:false},
+  openGroups:{energi:false, air:false, laporan:false, limbahb3:false, b3:false},
   calMonth: NOW_INIT.getMonth(),
   calYear: 2026,
   calFilter: "Semua",
@@ -1287,7 +1294,8 @@ let state = {
   bbm:{status:"idle", source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1jcqZuqs-My9Icg8XxxJnRe7xujN-19KfXBwpjqvcKS4/edit#gid=1047201986", summary:null, monthly:[], genset:[], kendaraan:[], updatedAt:null, err:null, showForm:false, formType:"genset", formTarget:"", formMonth:Math.min(11, NOW_INIT.getMonth()), formMode:"add", formBusy:false, toast:null, subTab:"genset", rankMode:"genset", filterBbm:"Semua"},
   sertif:{status:"idle", source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1h5VNqfGO-kuRIc7UPWqRmqqWr4twb4wMvt23tvq51-c/edit#gid=614937486", updatedAt:null, err:null, summary:null, sertifikasi:[], nonSertifikasi:[], subUnit:"Semua", statusFilter:"Semua", subTab:"sertifikasi"},
   msds:{status:"idle", source:"demo", canWrite:false, hasFolder2027:false, rootFolderUrl:"https://drive.google.com/drive/folders/1uuq1nrO53UdSIElmG9iV6FWcIQ8-tdcs", availableYears:["2027","2026","2025","2024"], years:{}, masterGi:[], year:"2026", ultg:"Semua", statusFilter:"Semua", subTab:"gardu", showForm:true, formUltg:"ULTG Keramasan", formGi:"GI Keramasan", formKet:"", formFiles:[], formBusy:false, initBusy:false, toast:null, updatedAt:null, err:null},
-  energiLive:{status:"idle", source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/13n5coPIwF4mOJBC3VBSKCYeh9pr33Bk-Ie2c3CdlPJg/edit#gid=1336675569", updatedAt:null, err:null, pemakaianSendiri:null, programs:null, psYear:"2026", psUltg:"Semua", psLokasi:"Semua", progYear:"2026", progTab:"ringkasan", formYear:2026, formMonth:Math.min(11, NOW_INIT.getMonth()), formUltg:"ULTG Keramasan", formLokasi:"GI Keramasan", formBusy:false, toast:null}
+  energiLive:{status:"idle", source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/13n5coPIwF4mOJBC3VBSKCYeh9pr33Bk-Ie2c3CdlPJg/edit#gid=1336675569", updatedAt:null, err:null, pemakaianSendiri:null, programs:null, psYear:"2026", psUltg:"Semua", psLokasi:"Semua", progYear:"2026", progTab:"ringkasan", formYear:2026, formMonth:Math.min(11, NOW_INIT.getMonth()), formUltg:"ULTG Keramasan", formLokasi:"GI Keramasan", formBusy:false, toast:null},
+  lb3Live:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, rintekScope:"core", timbulanTps:"Semua", timbulanTab:"matriks", ketentuanScope:"core", ketentuanTab:"izin", previewPdfUrl:"", previewPdfTitle:""}
 };
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -1543,7 +1551,7 @@ async function loadSheets(){
   render();
 }
 
-function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, true); loadSertifikasi(true, true); loadMsds(true, true); loadEnergi(true, true); }
+function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, true); loadSertifikasi(true, true); loadMsds(true, true); loadEnergi(true, true); loadLb3(true, true); }
 
 function updateSyncPill(){
   const el=document.getElementById("sync-status");
@@ -2815,6 +2823,145 @@ function exportProgramEnergiCsv(){
   setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
 }
 
+/* ---------- LIVE PENGELOLAAN LIMBAH B3 (3 SUB-MENU GOOGLE DRIVE) ---------- */
+async function loadLb3(force, nocache){
+  if(state.lb3Live.status==="loading") return;
+  if(!force && state.lb3Live.status==="ready" && state.lb3Live.source==="google_drive") return;
+  state.lb3Live = {...state.lb3Live, status:"loading", err:null};
+  if(["lb3_rincian","lb3_timbulan","lb3_ketentuan","limbahb3"].includes(state.active)) render();
+  try{
+    const qs = nocache ? "?nocache=1" : "";
+    const r = await fetch(`/api/limbahb3${qs}`);
+    if(!r.ok){
+      let msg = "HTTP "+r.status;
+      try{ const j = await r.json(); if(j.error) msg = j.error + (j.detail ? " — "+j.detail : ""); }catch(_){}
+      throw new Error(msg);
+    }
+    const data = await r.json();
+    if(!data || !data.rincianTeknis || !data.timbulan || !data.ketentuanTeknis){
+      throw new Error("Format respons Pengelolaan Limbah B3 tidak dikenali.");
+    }
+    state.lb3Live = {
+      ...state.lb3Live,
+      status:"ready",
+      source:"google_drive",
+      data,
+      updatedAt: data.updatedAt || new Date().toISOString(),
+      err: null
+    };
+  }catch(e){
+    state.lb3Live = {
+      ...state.lb3Live,
+      status:"ready",
+      source:"demo",
+      err: e.message
+    };
+  }
+  render();
+}
+
+function buildFallbackLb3(){
+  const tpsChecklist = [
+    { no:1, nama:"TPS UPT Palembang / GI Talang Kelapa", tersedia:27, tidakTersedia:0, belumDiisi:0, total:27, pct:100, izinRaw:"Lampiran 3 Rintek LB3 PLN UIP3BS.pdf", hasIzin:true, isCore:true, poinPerbaikan:[] },
+    { no:2, nama:"TPS GIS Kota Timur", tersedia:22, tidakTersedia:5, belumDiisi:0, total:27, pct:81, izinRaw:"UIP SBS_SK GIS KOTIM - KOBAR.pdf", hasIzin:true, isCore:true, poinPerbaikan:[11,12,15,16,17] },
+    { no:3, nama:"TPS GIS Kota Barat", tersedia:3, tidakTersedia:0, belumDiisi:24, total:27, pct:11, izinRaw:"UIP SBS_SK GIS KOTIM - KOBAR.pdf", hasIzin:true, isCore:true, poinPerbaikan:[] },
+    { no:4, nama:"TPS GITET Sungai Lilin", tersedia:0, tidakTersedia:0, belumDiisi:27, total:27, pct:0, izinRaw:"UIP SBS_Perling Integrasi SUNGAI LILIN.pdf", hasIzin:true, isCore:true, poinPerbaikan:[] }
+  ];
+  const rintekDocs = [
+    { id:"1ejRsdgMKOh0K9jAPYzCXZbFLw2TLv6kZ", title:"Lampiran 3 Rintek LB3 PLN UIP3BS.pdf", url:"https://drive.google.com/file/d/1ejRsdgMKOh0K9jAPYzCXZbFLw2TLv6kZ/view", kategori:"Rincian Teknis TPS LB3", lokasi:"TPS UPT Palembang / GI Talang Kelapa", status:"Berlaku" },
+    { id:"1kppx--mj-DhSJUpV4qCoD0ezoZuveyp5", title:"UIP SBS_Perling Integrasi SUNGAI LILIN.pdf", url:"https://drive.google.com/file/d/1kppx--mj-DhSJUpV4qCoD0ezoZuveyp5/view", kategori:"Persetujuan Lingkungan (Perling Integrasi)", lokasi:"TPS GITET Sungai Lilin", status:"Berlaku" },
+    { id:"1vaOaVOD5gi5xoN92wPTJ_BbkWvXShBQX", title:"UIP SBS_SK GIS KOTIM - KOBAR.pdf", url:"https://drive.google.com/file/d/1vaOaVOD5gi5xoN92wPTJ_BbkWvXShBQX/view", kategori:"SK Izin / Persetujuan TPS LB3", lokasi:"TPS GIS Kota Timur & GIS Kota Barat", status:"Berlaku" }
+  ];
+  const monthlyTrend = MONTHS.map((m, idx)=>({
+    idx, bulan:m, full:MONTH_FULL[idx],
+    logsheetCount: idx<9 ? 4 : 0,
+    recordedKg: (idx>=3 && idx<=5) ? 202.3 : 0,
+    newEntryKg: idx===3 ? 202.3 : 0
+  }));
+  const uniqueBatches = [
+    { tps:"TPS Talang Kelapa", year:"2026", bulanPertama:"Apr", monthIdx:3, jenis:"Air Baterai", tglMasuk:"27-Apr-26", sumber:"Ruang Baterai", jumlahTon:0.2, jumlahKg:200, maksSimpan:"26-Apr-27", logUrl:"https://drive.google.com/file/d/1YNUkw6sVsJtnug9owe4KjkQ_8pPXcfBH/view" },
+    { tps:"TPS Talang Kelapa", year:"2026", bulanPertama:"Apr", monthIdx:3, jenis:"Majun Bekas", tglMasuk:"27-Apr-26", sumber:"Pemeliharaan", jumlahTon:0.0023, jumlahKg:2.3, maksSimpan:"26-Apr-27", logUrl:"https://drive.google.com/file/d/1YNUkw6sVsJtnug9owe4KjkQ_8pPXcfBH/view" }
+  ];
+  const permitSummary = [
+    { kode:"izin_tps", nama:"Izin / Rincian Teknis TPS LB3 (4 TPS Inti)", kategori:"Internal PLN UPT Palembang", terpenuhi:true, pct:100, detail:"4/4 TPS inti memiliki Rintek / SK / Perling", docCount:4, docs:[] },
+    { kode:"izin_pengangkutan", nama:"Izin & Rekomendasi Pengangkutan LB3", kategori:"Pengangkut (PT RAMOS)", terpenuhi:true, pct:100, detail:"2 dokumen (Rekom Pengangkutan & Sertifikat Standar Angkutan)", docCount:2, docs:[] },
+    { kode:"izin_kendaraan", nama:"Izin Kendaraan Angkut LB3 (Armada)", kategori:"Armada Pengangkut (PT RAMOS)", terpenuhi:true, pct:100, detail:"3 unit kendaraan terdaftar (BG 8851 JE, BG 8852 JE, BG 8867 JE New)", docCount:3, docs:[] },
+    { kode:"izin_pengolah", nama:"Izin Pengolah / Pemanfaat Akhir LB3 (SLO & Pertek)", kategori:"Pengolah Akhir (PT DAS & PT PLIB)", terpenuhi:true, pct:100, detail:"4 dokumen izin & SLO/Pertek (PT DAS & PT PLIB)", docCount:4, docs:[] },
+    { kode:"mou_kerjasama", nama:"MOU / Kontrak Kerja Sama Pengelolaan LB3 2026", kategori:"PLN · RAMOS · DAS · PLIB", terpenuhi:true, pct:100, detail:"2 dokumen MOU aktif 2026", docCount:2, docs:[] },
+    { kode:"pernyataan_lingkungan", nama:"Surat Pernyataan Tidak Bermasalah Lingkungan 2026", kategori:"PT RAMOS · PT DAS · PT PLIB", terpenuhi:true, pct:100, detail:"3/3 mitra pihak ketiga melampirkan pernyataan 2026", docCount:3, docs:[] }
+  ];
+  return {
+    isLive:false,
+    rincianTeknis:{ folderUrl:"https://drive.google.com/drive/folders/1xAMF6VABr0ZZQrgEAyhWvGRUO9w4vPTi", docs:rintekDocs, tpsPermits:tpsChecklist },
+    timbulan:{
+      folderUrl:"https://drive.google.com/drive/folders/1cG9ESOU13HhDZboFiXF2GtvMrECMAZiQ",
+      tpsList:["TPS Talang Kelapa","TPS GIS Kota Timur","TPS GIS Kota Barat","TPS GITET Sungai Lilin"],
+      totalLogsheets:36, totalTimbulanKg:202.3, totalTimbulanTon:0.2023, monthsReported:9,
+      uniqueBatches, byJenis:[{jenis:"Air Baterai",kg:200,ton:0.2,tps:"TPS Talang Kelapa",sumber:"Ruang Baterai",maksSimpan:"26-Apr-27"},{jenis:"Majun Bekas",kg:2.3,ton:0.0023,tps:"TPS Talang Kelapa",sumber:"Pemeliharaan",maksSimpan:"26-Apr-27"}],
+      monthlyTrend, tpsMatrix:[], logsheets:[]
+    },
+    ketentuanTeknis:{
+      folderUrl:"https://drive.google.com/drive/folders/1YK-RzYwbAvynbqdkoq8MJjgakSLunMMO",
+      checklistUrl:"https://docs.google.com/spreadsheets/d/1Hv4pKAWST5lrS58Z1BVwCN-v5HszmGKut532Z-Kgs1o/edit",
+      bangunanUrl:"https://drive.google.com/drive/folders/15OKqgTUeMG1t9eP2kcJRK_G-o7jEI6M4",
+      pihakKetigaUrl:"https://drive.google.com/drive/folders/1FCJbAXpBxh0D_gL6atnzydzgQj-10gwh",
+      bangunanFiles:[{ id:"1sVrWYPdmk7a0-pm-REm9vqZobFwyRumS", title:"UPT PLM - SS Ketentuan teknis LB3.png", url:"https://drive.google.com/file/d/1sVrWYPdmk7a0-pm-REm9vqZobFwyRumS/view" }],
+      permitSummary,
+      vendors:[
+        { name:"PT RAMOS", peran:"Pengangkut LB3 Berizin", folderUrl:"https://drive.google.com/drive/folders/1zUKYbAxO-kz35cc-0XOza89tHIVP-vQZ", files:[] },
+        { name:"PT DAS", peran:"Pemanfaat / Pengolah Akhir LB3", folderUrl:"https://drive.google.com/drive/folders/1DIY0SMpMYoOxk_PyAjbjlXXdFO3blwEd", files:[] },
+        { name:"PT PLIB", peran:"Pemanfaat / Pengolah Akhir LB3", folderUrl:"https://drive.google.com/drive/folders/1UmJEni6HP9eHKZCLLvGv4T0YTPH0A-c8", files:[] }
+      ],
+      tpsChecklist,
+      perbaikan:[
+        { tps:"TPS GIS Kota Timur", no:11, ketentuan:"Memiliki tanggul atau tembok pemisah antar jenis LB3.", status:"Tidak Tersedia", rencana:"", target:"" },
+        { tps:"TPS GIS Kota Timur", no:12, ketentuan:"Tata letak fasilitas penyimpanan LB3 sesuai dengan lay out lokasi penyimpanan LB3 pada izin/rincian teknis penyimpanan LB3.", status:"Tidak Tersedia", rencana:"", target:"" },
+        { tps:"TPS GIS Kota Timur", no:15, ketentuan:"Kemasan yang digunakan sesuai dengan jenis, karakteristik, dan/atau kompatibilitas LB3 yang disimpan.", status:"Tidak Tersedia", rencana:"", target:"" },
+        { tps:"TPS GIS Kota Timur", no:16, ketentuan:"Kemasan LB3 tidak berkarat, tidak bocor, tidak rusak, dan memiliki penutup yang kuat.", status:"Tidak Tersedia", rencana:"", target:"" },
+        { tps:"TPS GIS Kota Timur", no:17, ketentuan:"Pengemasan LB3 dilengkapi simbol dan label LB3 sesuai jenis dan karakteristik LB3.", status:"Tidak Tersedia", rencana:"", target:"" }
+      ]
+    }
+  };
+}
+
+function getLb3Live(){
+  const isLive = state.lb3Live.source==="google_drive" && !!state.lb3Live.data;
+  if(!isLive) return buildFallbackLb3();
+  return { isLive:true, ...state.lb3Live.data };
+}
+
+function setLb3Filter(field, val){
+  state.lb3Live[field] = val;
+  render();
+}
+
+function openLb3Preview(id, title){
+  state.lb3Live.previewPdfUrl = `https://drive.google.com/file/d/${encodeURIComponent(id)}/preview`;
+  state.lb3Live.previewPdfTitle = title || "Pratinjau Dokumen";
+  render();
+}
+
+function closeLb3Preview(){
+  state.lb3Live.previewPdfUrl = "";
+  state.lb3Live.previewPdfTitle = "";
+  render();
+}
+
+function exportLb3TimbulanCsv(){
+  const { timbulan } = getLb3Live();
+  const esc = v => `"${String(v==null?"":v).replace(/"/g,'""')}"`;
+  const h = ["TPS","Bulan","Tahun","Jenis Limbah B3","Tanggal Masuk","Sumber","Jumlah (Ton)","Jumlah (kg)","Maksimal Penyimpanan","Link Logsheet PDF"];
+  const lines = [h.map(esc).join(",")].concat((timbulan.uniqueBatches||[]).map(b=>[
+    b.tps, b.bulanPertama, b.year, b.jenis, b.tglMasuk, b.sumber, b.jumlahTon, b.jumlahKg, b.maksSimpan, b.logUrl
+  ].map(esc).join(",")));
+  const blob = new Blob(["\uFEFF"+lines.join("\r\n")], { type:"text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "Timbulan_Limbah_B3_2026_PLN_UPT_Palembang.csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+}
+
 let charts={};
 function destroyCharts(){ Object.values(charts).forEach(c=>c&&c.destroy()); charts={}; }
 
@@ -3193,8 +3340,10 @@ function beranda(){
   const msdsYearLbl = msdsRefYear ? msdsRefYear.year : "2026";
   const msdsPct = msdsTotal ? Math.round(msdsOk / msdsTotal * 100) : 0;
 
-  const lb3Rows = getData("limbahb3", LIMBAH_B3);
-  const lb3Perlu = lb3Rows.filter(r=>r.status==="Perlu Tindak Lanjut").length;
+  const lb3Live = getLb3Live();
+  const lb3Permits = (lb3Live.ketentuanTeknis && lb3Live.ketentuanTeknis.permitSummary) || [];
+  const lb3PermitsOk = lb3Permits.filter(p=>p.terpenuhi).length;
+  const lb3Perlu = (lb3Live.ketentuanTeknis && lb3Live.ketentuanTeknis.perbaikan) ? lb3Live.ketentuanTeknis.perbaikan.length : 0;
 
   const sampahRows = getFilteredSampahRows();
   const sampahTotalKg = sampahRows.reduce((s,r)=>s + (Number(r.vol_daun)||0)+(Number(r.vol_makan)||0)+(Number(r.vol_kertas)||0)+(Number(r.vol_plastik)||0)+(Number(r.vol_lain)||0), 0);
@@ -3298,7 +3447,7 @@ function beranda(){
         <div class="pillar-list">
           ${pillarRow("medan","wave","Medan Magnet & Listrik","Hasil ukur portal Monaling (baku mutu SNI/WHO)", `${medanOk}/${medanRows.length} Aman`, medanPct===100?"#059669":"#D97706")}
           ${pillarRow("b3_msds","file",`Dokumentasi MSDS (${msdsYearLbl})`,"Foto MSDS & simbol B3 di Google Drive", `${msdsOk}/${msdsTotal} GI`, msdsPct===100?"#059669":"#0284C7")}
-          ${pillarRow("limbahb3","trash","Pengelolaan Limbah B3", lb3Perlu?`${lb3Perlu} TPS perlu jadwal angkut`:"Seluruh TPS dalam masa simpan aman", lb3Perlu?`${lb3Perlu} Pantau`:"Aman", lb3Perlu?"#DC2626":"#059669")}
+          ${pillarRow("lb3_ketentuan","trash","Pengelolaan Limbah B3", `${lb3PermitsOk}/${lb3Permits.length} izin terpenuhi · timbulan ${fmt1(lb3Live.timbulan.totalTimbulanKg)} kg`, lb3Perlu?`${lb3Perlu} Perbaikan`:"Aman", lb3Perlu?"#D97706":"#059669")}
           ${pillarRow("sampah","recycle","Pengelolaan Sampah","Timbulan & pilah sampah (Sampah Pintar)", `${fmt1(sampahTotalKg)} kg`, "#059669")}
           ${pillarRow("lap_genset","engine","BBM Genset & Kendaraan",`Kendaraan ${fmt(bbmKendL)} L · Genset ${fmt(bbmGensetL)} L`, `${fmt(bbmTotalL)} L`, "#005BAA")}
         </div>
@@ -5888,39 +6037,567 @@ function medan(){
   };
 }
 
-/* ---------- LIMBAH B3 ---------- */
-function limbahb3(){
-  const rows=getData("limbahb3",LIMBAH_B3);
-  const STY={ "Terkelola":["#E6F8F1","#047857","check"], "Tersimpan":["#FEF3C7","#B45309","box"], "Perlu Tindak Lanjut":["#FEE2E2","#B91C1C","alert"] };
-  const bdg=st=>{ const [bg,fg,ic]=STY[st]||["#EEE","#666","clock"]; return `<span class="badge" style="background:${bg};color:${fg}">${icon(ic,12,2.4)}${escapeHtml(st)}</span>`; };
-  const perlu=rows.filter(r=>r.status==="Perlu Tindak Lanjut").length;
-  const tps=[...new Set(rows.map(r=>r.lokasi))].length;
-  const kpis=[
-    {ic:"trash",c:"#005BAA",bg:"#E8F2FC",v:rows.length,l:"Jenis Limbah B3 Tercatat"},
-    {ic:"box",c:"#0284C7",bg:"#E3F6FE",v:tps,l:"Lokasi TPS LB3"},
-    {ic:"alert",c:perlu?"#DC2626":"#059669",bg:perlu?"#FEE2E2":"#E6F8F1",v:perlu,l:"Perlu Tindak Lanjut"},
-  ];
-  const html=`
-    <div class="section-head"><div class="icon-badge" style="background:#FEE2E2;color:#DC2626">${icon("trash",20,2.1)}</div>
-      <div><h2>Pengelolaan Limbah B3</h2><p>Rekap limbah bahan berbahaya & beracun beserta status penyimpanan dan tindak lanjutnya.</p></div></div>
-    <div class="kpi-grid">
-      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-accent" style="background:${k.c}"></div><div class="kpi-icon" style="background:${k.bg};color:${k.c}">${icon(k.ic,17,2)}</div><div><div class="kpi-value">${k.v}</div><div class="kpi-label">${k.l}</div></div></div>`).join("")}
-    </div>
-    ${perlu?`<div class="note">${icon("alert",16,2)}<div>${perlu} jenis limbah perlu tindak lanjut (mendekati/melewati masa simpan). Segera koordinasikan pengangkutan ke pihak ke-3 berizin.</div></div>`:""}
-    <div class="table-wrap"><div class="table-scroll"><table>
-      <thead><tr><th>Jenis Limbah B3</th><th>Sumber</th><th>Lokasi TPS</th><th class="num">Jumlah</th><th>Masa Simpan</th><th>Tindak Lanjut</th><th>Status</th></tr></thead>
-      <tbody>${rows.map(r=>`<tr>
-        <td><b>${escapeHtml(r.jenis)}</b></td>
-        <td>${escapeHtml(r.sumber)}</td>
-        <td>${escapeHtml(r.lokasi)}</td>
-        <td class="num">${escapeHtml(r.jumlah)}</td>
-        <td>${escapeHtml(r.masa)}</td>
-        <td>${escapeHtml(r.tindak)}</td>
-        <td>${bdg(r.status)}</td></tr>`).join("")}</tbody>
-    </table></div></div>
-    ${sourceNote("limbahb3","Limbah_B3")}`;
-  return {html, draw:()=>{}};
+/* ---------- PENGELOLAAN LIMBAH B3 (3 SUB-MENU) ---------- */
+function lb3SourceBadge(isLive, label){
+  if(state.lb3Live.status==="loading"){
+    return `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("clock",12,2.2)} Memindai Google Drive LB3…</span>`;
+  }
+  return isLive
+    ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)} Live · ${escapeHtml(label)}</span>`
+    : `<span class="badge" style="background:#E8F2FC;color:#005BAA">${icon("file",12,2.2)} ${escapeHtml(label)}</span>`;
 }
+
+function lb3PreviewModal(){
+  if(!state.lb3Live.previewPdfUrl) return "";
+  return `
+    <div class="panel" style="margin-bottom:18px;border:1.5px solid #93C5FD;background:#F8FBFF">
+      <div class="panel-head" style="margin-bottom:10px">
+        <div>
+          <h3>${icon("file",15,2.2,"#005BAA")} Pratinjau Dokumen: ${escapeHtml(state.lb3Live.previewPdfTitle)}</h3>
+          <div class="panel-sub">Tampilan langsung dokumen dari Google Drive</div>
+        </div>
+        <button class="src-btn" onclick="closeLb3Preview()">${icon("close",13,2.2)} Tutup Pratinjau</button>
+      </div>
+      <iframe src="${escapeHtml(state.lb3Live.previewPdfUrl)}" style="width:100%;height:520px;border:1px solid var(--border);border-radius:10px;background:#fff" allow="autoplay"></iframe>
+    </div>`;
+}
+
+/* SUB 1: RINCIAN TEKNIS TPS LB3 */
+function lb3_rincian(){
+  if(state.lb3Live.status==="idle"){ setTimeout(()=>loadLb3(false, false), 15); }
+  const { isLive, rincianTeknis: rt } = getLb3Live();
+  const docs = rt.docs || [];
+  const allPermits = rt.tpsPermits || [];
+  const scope = state.lb3Live.rintekScope || "core";
+  const shownPermits = scope==="core" ? allPermits.filter(t=>t.isCore) : allPermits;
+  const izinOk = shownPermits.filter(t=>t.hasIzin).length;
+  const izinPct = shownPermits.length ? Math.round(izinOk / shownPermits.length * 100) : 0;
+
+  const html = `
+    <div class="section-head"><div class="icon-badge" style="background:#E8F2FC;color:#005BAA">${icon("file",20,2.1)}</div>
+      <div><h2>Rincian Teknis TPS Limbah B3</h2><p>Repositori resmi dokumen <b>Rincian Teknis (Rintek), Persetujuan Lingkungan (Perling), dan SK TPS LB3</b> langsung dari Google Drive PLN UPT Palembang.</p></div></div>
+
+    <div class="em-hero">
+      <div>
+        <div class="em-hero-eyebrow">${icon("file",14,2.2,"#FFD100")} Sub 1 · Rincian Teknis TPS LB3</div>
+        <h3>${docs.length} DOKUMEN RINTEK & SK TPS LB3 · ${izinOk}/${shownPermits.length} TPS BERIZIN (${izinPct}%)</h3>
+        <p>Seluruh dokumen legal Rincian Teknis TPS LB3 terhubung langsung ke folder Google Drive. Klik <b>Pratinjau</b> untuk membaca PDF langsung di halaman ini atau <b>Buka di Drive</b> untuk mengunduh dokumen asli.</p>
+      </div>
+      <div class="em-zones">
+        <div class="em-zone">
+          <div class="z-num">${docs.length}</div>
+          <div class="z-lbl">Dokumen PDF</div>
+          <div class="z-sub">Tersedia di Drive</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${izinOk}/${shownPermits.length}</div>
+          <div class="z-lbl">TPS Berizin</div>
+          <div class="z-sub">${scope==="core"?"4 TPS Inti":"Semua Checklist"}</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${izinPct}%</div>
+          <div class="z-lbl">Kepatuhan Izin</div>
+          <div class="z-sub">Rintek / SK / Perling</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        ${lb3SourceBadge(isLive, "Google Drive · Rincian Teknis TPS LB3")}
+        <div class="em-tabs" style="margin:0">
+          <button class="em-tab ${scope==='core'?'active':''}" onclick="setLb3Filter('rintekScope','core')">4 TPS Inti Palembang</button>
+          <button class="em-tab ${scope==='all'?'active':''}" onclick="setLb3Filter('rintekScope','all')">Semua TPS Checklist (${allPermits.length})</button>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn" onclick="loadLb3(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
+        <a class="src-btn primary" href="${escapeHtml(rt.folderUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Buka Folder Drive</a>
+      </div>
+    </div>
+
+    ${lb3PreviewModal()}
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-bottom:20px">
+      ${docs.map(d=>`
+        <div class="panel" style="margin:0;display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+              <span class="badge" style="background:#E8F2FC;color:#005BAA">${escapeHtml(d.kategori)}</span>
+              <span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",11,2.4)} ${escapeHtml(d.status)}</span>
+            </div>
+            <div style="font-size:14px;font-weight:800;color:var(--navy);line-height:1.35;margin-bottom:6px">${escapeHtml(d.title)}</div>
+            <div style="font-size:12px;color:var(--muted)">Cakupan Lokasi: <b>${escapeHtml(d.lokasi)}</b></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;padding-top:10px;border-top:1px solid #EEF3F9">
+            ${d.id ? `<button class="src-btn primary" style="flex:1;justify-content:center" data-id="${escapeHtml(d.id)}" data-t="${escapeHtml(d.title)}" onclick="openLb3Preview(this.dataset.id, this.dataset.t)">${icon("file",12,2.2)} Pratinjau PDF</button>` : ""}
+            <a class="src-btn" style="flex:1;justify-content:center" href="${escapeHtml(d.url)}" target="_blank" rel="noopener">${icon("external",12,2.2)} Buka Drive</a>
+          </div>
+        </div>`).join("")}
+    </div>
+
+    <div class="table-wrap">
+      ${tableToolbar("Cari nama lokasi TPS atau dokumen izin…", shownPermits.length)}
+      <div class="table-scroll"><table>
+        <thead><tr><th>No</th><th>Nama / Lokasi TPS LB3</th><th>Dokumen Rintek / Izin TPS</th><th>Status Izin</th></tr></thead>
+        <tbody>${shownPermits.map((t, idx)=>`<tr>
+          <td>${idx+1}</td>
+          <td><b>${escapeHtml(t.nama)}</b></td>
+          <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:${t.hasIzin?'var(--ink)':'#94A3B8'}">${escapeHtml(t.izinRaw)}</td>
+          <td>${t.hasIzin
+            ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)}Terpenuhi</span>`
+            : `<span class="badge" style="background:#FEE2E2;color:#B91C1C">${icon("xcircle",12,2.4)}Belum Terpenuhi</span>`}</td>
+        </tr>`).join("")}</tbody>
+      </table></div>
+    </div>
+    <div class="src-note ${isLive?'ok':''}">${icon(isLive?"check":"alert",12,2.4)} Sumber: Folder Google Drive Rincian Teknis TPS LB3 (ID: 1xAMF6VABr0ZZQrgEAyhWvGRUO9w4vPTi)</div>`;
+
+  return { html, draw:()=>{} };
+}
+
+/* SUB 2: TIMBULAN LIMBAH B3 */
+function lb3_timbulan(){
+  if(state.lb3Live.status==="idle"){ setTimeout(()=>loadLb3(false, false), 15); }
+  const { isLive, timbulan: tb } = getLb3Live();
+  const selTps = state.lb3Live.timbulanTps || "Semua";
+  const subTab = state.lb3Live.timbulanTab || "matriks";
+
+  const batches = selTps==="Semua" ? (tb.uniqueBatches||[]) : (tb.uniqueBatches||[]).filter(b=>b.tps===selTps);
+  const logs = selTps==="Semua" ? (tb.logsheets||[]) : (tb.logsheets||[]).filter(l=>l.tps===selTps);
+  const matrix = selTps==="Semua" ? (tb.tpsMatrix||[]) : (tb.tpsMatrix||[]).filter(m=>m.tps===selTps);
+
+  // Hitung seri bulanan sesuai filter TPS
+  const monthly = MONTHS.map((m, idx)=>{
+    if(selTps==="Semua" && tb.monthlyTrend && tb.monthlyTrend[idx]){
+      return tb.monthlyTrend[idx];
+    }
+    const mLogs = logs.filter(l=>l.monthIdx===idx);
+    return {
+      idx, bulan:m, full:MONTH_FULL[idx],
+      logsheetCount: mLogs.length,
+      recordedKg: Math.round(mLogs.reduce((s,l)=>s+(l.totalKg||0),0)*100)/100,
+      newEntryKg: Math.round(batches.filter(b=>b.monthIdx===idx).reduce((s,b)=>s+(b.jumlahKg||0),0)*100)/100
+    };
+  });
+
+  const jenisMap = new Map();
+  batches.forEach(b=>{
+    if(!jenisMap.has(b.jenis)) jenisMap.set(b.jenis, { jenis:b.jenis, kg:0, ton:0 });
+    jenisMap.get(b.jenis).kg = Math.round((jenisMap.get(b.jenis).kg + b.jumlahKg)*100)/100;
+    jenisMap.get(b.jenis).ton = Math.round((jenisMap.get(b.jenis).ton + b.jumlahTon)*10000)/10000;
+  });
+  const byJenis = Array.from(jenisMap.values()).sort((a,b)=>b.kg-a.kg);
+  const totalKg = Math.round(batches.reduce((s,b)=>s+(b.jumlahKg||0),0)*100)/100;
+  const totalTon = Math.round(totalKg / 1000 * 10000) / 10000;
+  const filledMonths = monthly.filter(m=>m.logsheetCount>0);
+  const lastMonthObj = filledMonths.length ? filledMonths[filledMonths.length-1] : null;
+  const latestKg = lastMonthObj ? lastMonthObj.recordedKg : 0;
+
+  const kpis = [
+    { ic:"trash", c:"#005BAA", bg:"#E8F2FC", v:fmt1(totalKg), unit:"kg", l:"Total Timbulan LB3 (2026)", sub:`Setara ${totalTon.toLocaleString("id-ID",{maximumFractionDigits:4})} Ton` },
+    { ic:"flask", c:"#D97706", bg:"#FEF3C7", v:byJenis.length, unit:"jenis", l:"Jenis Limbah B3 Masuk", sub:byJenis.length ? byJenis.map(j=>j.jenis).join(", ") : "Nihil timbulan" },
+    { ic:"clipboard", c:"#059669", bg:"#E6F8F1", v:logs.length || tb.totalLogsheets, unit:"PDF", l:"Logsheet Bulanan Terupload", sub:`Periode Jan–${lastMonthObj?lastMonthObj.bulan:"Sep"} 2026 (4 TPS)` },
+    { ic:latestKg>0?"alert":"shield", c:latestKg>0?"#D97706":"#047857", bg:latestKg>0?"#FEF3C7":"#E6F8F1", v:latestKg>0?fmt1(latestKg)+" kg":"NIHIL", unit:"", l:`Saldo Logsheet Terakhir (${lastMonthObj?lastMonthObj.bulan:"Sep"})`, sub:latestKg>0?"Tersimpan di TPS LB3":"Tidak ada timbulan tersisa" }
+  ];
+
+  const html = `
+    <div class="section-head"><div class="icon-badge" style="background:#FEF3C7;color:#D97706">${icon("trend",20,2.1)}</div>
+      <div><h2>Timbulan Limbah B3 — Logsheet Bulanan TPS</h2><p>Pembacaan otomatis seluruh <b>Logsheet Penyimpanan LB3 (FR-K3L-PLH-10)</b> bulanan dari Google Drive untuk 4 TPS LB3 PLN UPT Palembang.</p></div></div>
+
+    <div class="em-hero">
+      <div>
+        <div class="em-hero-eyebrow">${icon("trend",14,2.2,"#FFD100")} Sub 2 · Timbulan & Logsheet Limbah B3 2026</div>
+        <h3>TOTAL TIMBULAN 2026: ${fmt1(totalKg)} KG (${totalTon.toLocaleString("id-ID",{maximumFractionDigits:4})} TON)</h3>
+        <p>Seluruh <b>${tb.totalLogsheets} file logsheet PDF</b> (Januari–${lastMonthObj?lastMonthObj.full:"September"} 2026) dipindai otomatis. Tercatat timbulan masuk di <b>TPS Talang Kelapa</b> (${byJenis.map(j=>`${j.jenis} ${fmt1(j.kg)} kg`).join(" & ") || "Nihil"}), sedangkan pada bulan <b>${lastMonthObj?lastMonthObj.full:"September"} 2026</b> seluruh 4 TPS tercatat <b>${latestKg>0?fmt1(latestKg)+" kg":"NIHIL"}</b>.</p>
+      </div>
+      <div class="em-zones">
+        <div class="em-zone">
+          <div class="z-num">${fmt1(totalKg)}</div>
+          <div class="z-lbl">Timbulan (kg)</div>
+          <div class="z-sub">${totalTon.toLocaleString("id-ID",{maximumFractionDigits:4})} Ton</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${tb.totalLogsheets}</div>
+          <div class="z-lbl">Logsheet PDF</div>
+          <div class="z-sub">Jan–${lastMonthObj?lastMonthObj.bulan:"Sep"} 2026</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${latestKg>0?fmt1(latestKg):"NIHIL"}</div>
+          <div class="z-lbl">Status ${lastMonthObj?lastMonthObj.bulan:"Sep"}</div>
+          <div class="z-sub">Logsheet terakhir</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        ${lb3SourceBadge(isLive, "Google Drive · Logsheet Timbulan LB3")}
+        <select class="em-select" onchange="setLb3Filter('timbulanTps',this.value)" title="Filter Lokasi TPS">
+          <option value="Semua" ${selTps==="Semua"?"selected":""}>Semua 4 TPS LB3</option>
+          ${(tb.tpsList||[]).map(t=>`<option value="${escapeHtml(t)}" ${selTps===t?"selected":""}>${escapeHtml(t)}</option>`).join("")}
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn" onclick="exportLb3TimbulanCsv()">${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
+        <button class="src-btn" onclick="loadLb3(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
+        <a class="src-btn primary" href="${escapeHtml(tb.folderUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Buka Folder Drive</a>
+      </div>
+    </div>
+
+    ${lb3PreviewModal()}
+
+    <div class="kpi-grid">
+      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-accent" style="background:${k.c}"></div><div class="kpi-icon" style="background:${k.bg};color:${k.c}">${icon(k.ic,17,2)}</div><div><div class="kpi-value">${k.v}${k.unit?` <span class="unit">${k.unit}</span>`:""}</div><div class="kpi-label">${k.l}</div><div class="kpi-sub">${k.sub}</div></div></div>`).join("")}
+    </div>
+
+    <div class="charts-row">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("trend",15,2.2,"#005BAA")} Grafik Timbulan & Tercatat di Logsheet per Bulan 2026 (kg)</h3>
+            <div class="panel-sub">Menampilkan berat LB3 yang tercatat di logsheet tiap bulan (0 = Nihil timbulan)</div>
+          </div>
+          <span class="panel-tag">kg / bulan</span>
+        </div>
+        <div class="chart-box" style="height:250px"><canvas id="c_lb3Monthly"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("flask",15,2.2,"#D97706")} Komposisi Timbulan per Jenis Limbah B3 (kg)</h3>
+            <div class="panel-sub">Total timbulan masuk unik sepanjang 2026 berdasarkan jenis limbah</div>
+          </div>
+          <span class="panel-tag">${byJenis.length} jenis</span>
+        </div>
+        <div class="chart-box" style="height:250px"><canvas id="c_lb3Jenis"></canvas></div>
+      </div>
+    </div>
+
+    <div class="em-view-bar">
+      <div class="em-tabs">
+        <button class="em-tab ${subTab==='matriks'?'active':''}" onclick="setLb3Filter('timbulanTab','matriks')">Matriks Logsheet Bulanan (4 TPS)</button>
+        <button class="em-tab ${subTab==='rincian'?'active':''}" onclick="setLb3Filter('timbulanTab','rincian')">Rincian Timbulan Masuk <span class="cnt">${batches.length}</span></button>
+      </div>
+      <span style="font-size:12px;color:var(--muted)">Klik bulan pada matriks untuk langsung membuka file PDF logsheet aslinya.</span>
+    </div>
+
+    ${subTab==="matriks" ? `
+      <div class="table-wrap"><div class="table-scroll"><table style="min-width:960px">
+        <thead><tr><th>Lokasi TPS LB3</th>${MONTHS.map(m=>`<th style="text-align:center">${m}</th>`).join("")}<th class="num">Total File</th></tr></thead>
+        <tbody>${matrix.length ? matrix.map(row=>`<tr>
+          <td><b>${escapeHtml(row.tps)}</b></td>
+          ${row.months.map(cell=>{
+            if(!cell) return `<td style="text-align:center;color:#CBD5E1">–</td>`;
+            const hasData = cell.kg > 0;
+            return `<td style="text-align:center">
+              <button onclick="openLb3Preview('${escapeHtml(cell.id)}','${escapeHtml(cell.title)}')" title="${escapeHtml(cell.title)}" style="border:none;cursor:pointer;padding:4px 7px;border-radius:7px;font-size:11px;font-weight:700;font-family:inherit;background:${hasData?'#FEF3C7':'#E6F8F1'};color:${hasData?'#B45309':'#047857'}">
+                ${hasData ? fmt1(cell.kg)+" kg" : "Nihil"}
+              </button>
+            </td>`;
+          }).join("")}
+          <td class="num" style="font-weight:700;color:#005BAA">${row.filled}/12</td>
+        </tr>`).join("") : `<tr><td colspan="14" style="text-align:center;color:var(--muted);padding:22px">Memuat matriks logsheet bulanan…</td></tr>`}</tbody>
+      </table></div></div>
+    ` : `
+      <div class="table-wrap">${tableToolbar("Cari jenis limbah, sumber, atau TPS…", batches.length)}<div class="table-scroll"><table>
+        <thead><tr><th>Lokasi TPS</th><th>Jenis Limbah B3</th><th>Sumber</th><th>Tanggal Masuk</th><th class="num">Jumlah (kg)</th><th class="num">Jumlah (Ton)</th><th>Maks. Simpan</th><th>Logsheet</th></tr></thead>
+        <tbody>${batches.length ? batches.map(b=>`<tr>
+          <td><span class="badge" style="background:#E8F2FC;color:#005BAA">${escapeHtml(b.tps)}</span></td>
+          <td><b>${escapeHtml(b.jenis)}</b></td>
+          <td>${escapeHtml(b.sumber||"–")}</td>
+          <td style="font-family:'IBM Plex Mono',monospace;font-size:12px">${escapeHtml(b.tglMasuk||"–")}</td>
+          <td class="num" style="font-weight:700;color:#005BAA">${fmt1(b.jumlahKg)}</td>
+          <td class="num">${b.jumlahTon.toLocaleString("id-ID",{maximumFractionDigits:4})}</td>
+          <td style="font-family:'IBM Plex Mono',monospace;font-size:12px">${escapeHtml(b.maksSimpan||"–")}</td>
+          <td><a class="link-cell" href="${escapeHtml(b.logUrl)}" target="_blank" rel="noopener">${icon("external",11,2)} PDF</a></td>
+        </tr>`).join("") : `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px">Nihil timbulan Limbah B3 tercatat pada TPS ini.</td></tr>`}</tbody>
+      </table></div></div>
+    `}
+    <div class="src-note ${isLive?'ok':''}">${icon(isLive?"check":"alert",12,2.4)} Sumber: Folder Google Drive Timbulan Limbah B3 (ID: 1cG9ESOU13HhDZboFiXF2GtvMrECMAZiQ · 36 logsheet PDF)</div>`;
+
+  return {
+    html,
+    draw:()=>{
+      const el1 = document.getElementById("c_lb3Monthly");
+      if(el1){
+        const opts1 = barOpts(v=>`${fmt1(v)} kg`, true, false);
+        opts1.scales.y.beginAtZero = true;
+        charts.lb3Mon = new Chart(el1, {
+          type:"bar",
+          data:{
+            labels: monthly.map(m=>m.bulan),
+            datasets:[
+              { label:"Timbulan Baru Masuk (kg)", data:monthly.map(m=>m.newEntryKg), backgroundColor:"#D97706", borderRadius:5, maxBarThickness:24 },
+              { label:"Tercatat di Logsheet Bulanan (kg)", data:monthly.map(m=>m.recordedKg), backgroundColor:"#005BAA", borderRadius:5, maxBarThickness:24 }
+            ]
+          },
+          options: opts1
+        });
+      }
+
+      const el2 = document.getElementById("c_lb3Jenis");
+      if(el2 && byJenis.length){
+        const opts2 = barOpts(v=>`${fmt1(v)} kg`, false, true);
+        opts2.scales.x.beginAtZero = true;
+        charts.lb3Jen = new Chart(el2, {
+          type:"bar",
+          data:{
+            labels: byJenis.map(j=>j.jenis),
+            datasets:[{
+              label:"Berat (kg)",
+              data: byJenis.map(j=>j.kg),
+              backgroundColor:["#005BAA","#D97706","#059669","#7C3AED"],
+              borderRadius:6,
+              maxBarThickness:32
+            }]
+          },
+          options: opts2
+        });
+      }
+    }
+  };
+}
+
+/* SUB 3: KETENTUAN TEKNIS TPS LB3 (PERIZINAN & PERSENTASE CHECKLIST TPS) */
+function lb3_ketentuan(){
+  if(state.lb3Live.status==="idle"){ setTimeout(()=>loadLb3(false, false), 15); }
+  const { isLive, ketentuanTeknis: kt } = getLb3Live();
+  const scope = state.lb3Live.ketentuanScope || "core";
+  const subTab = state.lb3Live.ketentuanTab || "izin";
+
+  const permits = kt.permitSummary || [];
+  const permitsOk = permits.filter(p=>p.terpenuhi).length;
+  const permitPct = permits.length ? Math.round(permitsOk / permits.length * 100) : 0;
+
+  const allTps = kt.tpsChecklist || [];
+  const shownTps = scope==="core" ? allTps.filter(t=>t.isCore) : allTps;
+  const avgTeknisPct = shownTps.length ? Math.round(shownTps.reduce((s,t)=>s+t.pct,0) / shownTps.length) : 0;
+  const tpsGood = shownTps.filter(t=>t.pct>=80).length;
+  const perbaikan = kt.perbaikan || [];
+  const vendors = kt.vendors || [];
+  const bangunanFiles = kt.bangunanFiles || [];
+
+  const kpis = [
+    { ic:"shield", c:permitPct===100?"#059669":"#D97706", bg:permitPct===100?"#E6F8F1":"#FEF3C7", v:`${permitsOk}/${permits.length}`, unit:`(${permitPct}%)`, l:"Kelengkapan Perizinan LB3", sub:"Izin TPS, Pengangkutan, Kendaraan, Pengolah" },
+    { ic:"gauge", c:"#005BAA", bg:"#E8F2FC", v:`${avgTeknisPct}%`, unit:"", l:`Rata-rata Ketentuan Teknis TPS`, sub:scope==="core"?"Rata-rata 4 TPS inti Palembang":`Rata-rata seluruh ${shownTps.length} TPS checklist` },
+    { ic:"check", c:"#047857", bg:"#E6F8F1", v:`${tpsGood}/${shownTps.length}`, unit:"TPS", l:"TPS Memenuhi ≥ 80% Ketentuan", sub:"TPS Talang Kelapa (100%) & GIS Kotim (81%)" },
+    { ic:"alert", c:perbaikan.length?"#DC2626":"#059669", bg:perbaikan.length?"#FEE2E2":"#E6F8F1", v:perbaikan.length, unit:"poin", l:"Poin Perlu Perbaikan Teknis", sub:perbaikan.length?"Status 'Tidak Tersedia' di checklist":"Semua ketentuan terpenuhi" }
+  ];
+
+  const html = `
+    <div class="section-head"><div class="icon-badge" style="background:#E6F8F1;color:#059669">${icon("shield",20,2.1)}</div>
+      <div><h2>Ketentuan Teknis TPS LB3 & Pemenuhan Perizinan</h2><p>Evaluasi kelengkapan perizinan pengelolaan Limbah B3 (<b>Izin TPS, Izin Pengangkutan, Izin Kendaraan, Izin Pengolah Akhir, MOU</b>) serta persentase pemenuhan 27 ketentuan teknis bangunan TPS LB3.</p></div></div>
+
+    <div class="em-hero">
+      <div>
+        <div class="em-hero-eyebrow">${icon("shield",14,2.2,"#FFD100")} Sub 3 · Perizinan Pihak Ketiga & Ketentuan Teknis TPS LB3</div>
+        <h3>PERIZINAN LB3: ${permitsOk}/${permits.length} TERPENUHI (${permitPct}%) · TEKNIS TPS: ${avgTeknisPct}%</h3>
+        <p>Seluruh aspek perizinan rantai pengelolaan LB3 bersama mitra resmi (<b>PT RAMOS</b> pengangkut berizin dengan 3 armada, serta <b>PT DAS & PT PLIB</b> pengolah/pemanfaat akhir) telah <b>${permitPct}% terpenuhi</b>. Pada evaluasi fisik 27 ketentuan teknis TPS, <b>TPS Talang Kelapa mencapai 100%</b> dan <b>TPS GIS Kota Timur 81%</b> (5 poin perbaikan).</p>
+      </div>
+      <div class="em-zones">
+        <div class="em-zone">
+          <div class="z-num">${permitsOk}/${permits.length}</div>
+          <div class="z-lbl">Izin Terpenuhi</div>
+          <div class="z-sub">${permitPct}% kelengkapan</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${avgTeknisPct}%</div>
+          <div class="z-lbl">Ketentuan Teknis</div>
+          <div class="z-sub">${scope==="core"?"4 TPS Inti":shownTps.length+" TPS Total"}</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${perbaikan.length}</div>
+          <div class="z-lbl">Poin Perbaikan</div>
+          <div class="z-sub">Perlu tindak lanjut</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        ${lb3SourceBadge(isLive, "Google Drive · Ketentuan Teknis & Pihak Ketiga")}
+        <div class="em-tabs" style="margin:0">
+          <button class="em-tab ${scope==='core'?'active':''}" onclick="setLb3Filter('ketentuanScope','core')">4 TPS Inti Palembang</button>
+          <button class="em-tab ${scope==='all'?'active':''}" onclick="setLb3Filter('ketentuanScope','all')">Semua Checklist (${allTps.length} TPS)</button>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn" onclick="loadLb3(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
+        ${kt.checklistUrl ? `<a class="src-btn" href="${escapeHtml(kt.checklistUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Sheet Checklist</a>` : ""}
+        ${kt.bangunanUrl ? `<a class="src-btn" href="${escapeHtml(kt.bangunanUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Bangunan TPS</a>` : ""}
+        <a class="src-btn primary" href="${escapeHtml(kt.folderUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Folder Drive</a>
+      </div>
+    </div>
+
+    ${lb3PreviewModal()}
+
+    <div class="kpi-grid">
+      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-accent" style="background:${k.c}"></div><div class="kpi-icon" style="background:${k.bg};color:${k.c}">${icon(k.ic,17,2)}</div><div><div class="kpi-value">${k.v}${k.unit?` <span class="unit">${k.unit}</span>`:""}</div><div class="kpi-label">${k.l}</div><div class="kpi-sub">${k.sub}</div></div></div>`).join("")}
+    </div>
+
+    <div class="charts-row">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("shield",15,2.2,"#059669")} Grafik Pemenuhan Perizinan Pengelolaan LB3 (%)</h3>
+            <div class="panel-sub">Status kelengkapan izin TPS, Pengangkutan, Kendaraan Armada, Pengolah Akhir & MOU</div>
+          </div>
+          <span class="panel-tag">${permitsOk}/${permits.length} terpenuhi</span>
+        </div>
+        <div class="chart-box" style="height:280px"><canvas id="c_lb3Permits"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("gauge",15,2.2,"#005BAA")} Persentase Pemenuhan Ketentuan Teknis per TPS (%)</h3>
+            <div class="panel-sub">Berdasarkan 27 poin evaluasi pada Checklist Ketentuan Teknis TPS LB3</div>
+          </div>
+          <span class="panel-tag">${shownTps.length} TPS</span>
+        </div>
+        <div class="chart-box" style="height:${Math.max(280, shownTps.length*32)}px"><canvas id="c_lb3Teknis"></canvas></div>
+      </div>
+    </div>
+
+    <div class="em-view-bar">
+      <div class="em-tabs">
+        <button class="em-tab ${subTab==='izin'?'active':''}" onclick="setLb3Filter('ketentuanTab','izin')">Status Perizinan & Pihak Ketiga <span class="cnt">${permits.length}</span></button>
+        <button class="em-tab ${subTab==='tps'?'active':''}" onclick="setLb3Filter('ketentuanTab','tps')">Persentase per TPS <span class="cnt">${shownTps.length}</span></button>
+        <button class="em-tab ${subTab==='perbaikan'?'active':''}" onclick="setLb3Filter('ketentuanTab','perbaikan')">Poin Perbaikan <span class="cnt">${perbaikan.length}</span></button>
+      </div>
+    </div>
+
+    ${subTab==="izin" ? `
+      <div class="table-wrap" style="margin-bottom:18px"><div class="table-scroll"><table>
+        <thead><tr><th>Aspek Perizinan / Legalitas LB3</th><th>Penanggung Jawab / Mitra</th><th>Keterangan & Dokumen Bukti</th><th class="num">Capaian</th><th>Status</th></tr></thead>
+        <tbody>${permits.map(p=>`<tr>
+          <td><b>${escapeHtml(p.nama)}</b></td>
+          <td style="font-size:12.5px;color:var(--muted)">${escapeHtml(p.kategori)}</td>
+          <td style="font-size:12.5px">
+            <div>${escapeHtml(p.detail)}</div>
+            ${(p.docs && p.docs.length) ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px">${p.docs.map(d=>`<a class="link-cell" style="font-size:11px" href="${escapeHtml(d.url)}" target="_blank" rel="noopener">${icon("external",10,2)} ${escapeHtml(d.title.replace(/^\[[^\]]+\]\s*|\.pdf$/gi,""))}</a>`).join("")}</div>` : ""}
+          </td>
+          <td class="num" style="font-weight:800;color:${p.pct===100?'#047857':'#B45309'}">${p.pct}%</td>
+          <td>${p.terpenuhi
+            ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)}Terpenuhi</span>`
+            : `<span class="badge" style="background:#FEE2E2;color:#B91C1C">${icon("xcircle",12,2.4)}Belum Lengkap</span>`}</td>
+        </tr>`).join("")}</tbody>
+      </table></div></div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px">
+        ${vendors.map(v=>`
+          <div class="panel" style="margin:0">
+            <div class="panel-head" style="margin-bottom:10px">
+              <div>
+                <h3>${icon("shield",15,2.2,"#005BAA")} ${escapeHtml(v.name)}</h3>
+                <div class="panel-sub">${escapeHtml(v.peran)}</div>
+              </div>
+              <a class="src-btn" href="${escapeHtml(v.folderUrl)}" target="_blank" rel="noopener">${icon("external",11,2.2)} Folder</a>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              ${(v.files && v.files.length) ? v.files.map(f=>`
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:8px;background:#F8FAFC;font-size:12px">
+                  <span style="font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(f.title)}">${escapeHtml(f.title)}</span>
+                  <a class="link-cell" style="flex-shrink:0" href="${escapeHtml(f.url)}" target="_blank" rel="noopener">${icon("external",11,2)} Buka</a>
+                </div>`).join("") : `<div style="font-size:12px;color:var(--muted)">Klik tombol Folder untuk melihat dokumen izin ${escapeHtml(v.name)}.</div>`}
+            </div>
+          </div>`).join("")}
+      </div>
+    ` : subTab==="tps" ? `
+      <div class="table-wrap">${tableToolbar("Cari nama lokasi TPS…", shownTps.length)}<div class="table-scroll"><table>
+        <thead><tr><th>No</th><th>Nama / Lokasi TPS LB3</th><th class="num">Tersedia</th><th class="num">Tidak Tersedia</th><th class="num">Belum Diisi</th><th>% Ketentuan Teknis</th><th>Izin TPS</th></tr></thead>
+        <tbody>${shownTps.map((t,idx)=>{
+          const col = t.pct>=80 ? "#059669" : t.pct>=40 ? "#D97706" : "#DC2626";
+          return `<tr>
+            <td>${idx+1}</td>
+            <td><b>${escapeHtml(t.nama)}</b>${t.poinPerbaikan && t.poinPerbaikan.length ? `<div style="font-size:11px;color:#B91C1C">Poin perbaikan: No. ${t.poinPerbaikan.join(", ")}</div>`:""}</td>
+            <td class="num" style="font-weight:700;color:#047857">${t.tersedia}</td>
+            <td class="num" style="font-weight:700;color:${t.tidakTersedia?'#DC2626':'#94A3B8'}">${t.tidakTersedia}</td>
+            <td class="num" style="color:${t.belumDiisi?'#B45309':'#94A3B8'}">${t.belumDiisi}</td>
+            <td style="min-width:150px">
+              <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:800;color:${col}"><span>${t.pct}%</span><span style="font-weight:500;color:var(--muted)">${t.tersedia}/${t.total}</span></div>
+              <div class="barbg" style="margin-top:4px"><div style="width:${t.pct}%;background:${col}"></div></div>
+            </td>
+            <td>${t.hasIzin
+              ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",11,2.4)}Ada Izin</span>`
+              : `<span class="badge" style="background:#FEE2E2;color:#B91C1C">${icon("xcircle",11,2.4)}${escapeHtml(t.izinRaw)}</span>`}</td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table></div></div>
+    ` : `
+      <div class="table-wrap" style="margin-bottom:16px"><div class="table-scroll"><table>
+        <thead><tr><th>Lokasi TPS</th><th class="num">No.</th><th>Ketentuan Teknis yang Belum Tersedia</th><th>Rencana Pemenuhan</th><th>Target</th></tr></thead>
+        <tbody>${perbaikan.length ? perbaikan.map(p=>`<tr>
+          <td><span class="badge" style="background:#FEE2E2;color:#B91C1C">${escapeHtml(p.tps)}</span></td>
+          <td class="num" style="font-weight:700">${p.no}</td>
+          <td style="font-size:12.5px;line-height:1.45">${escapeHtml(p.ketentuan)}</td>
+          <td style="font-size:12px;color:var(--muted)">${escapeHtml(p.rencana || "Belum diisi di sheet")}</td>
+          <td style="font-size:12px;color:var(--muted)">${escapeHtml(p.target || "–")}</td>
+        </tr>`).join("") : `<tr><td colspan="5" style="text-align:center;color:#047857;padding:24px">Tidak ada poin perbaikan berstatus 'Tidak Tersedia'.</td></tr>`}</tbody>
+      </table></div></div>
+
+      ${bangunanFiles.length ? `
+        <div class="panel">
+          <div class="panel-head">
+            <div><h3>${icon("file",15,2.2,"#005BAA")} Dokumentasi Bangunan TPS LB3</h3><div class="panel-sub">Lampiran visual ketentuan teknis bangunan TPS LB3 di Google Drive</div></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px">
+            ${bangunanFiles.map(f=>`<a class="src-btn primary" href="${escapeHtml(f.url)}" target="_blank" rel="noopener">${icon("external",13,2.2)} ${escapeHtml(f.title)}</a>`).join("")}
+          </div>
+        </div>` : ""}
+    `}
+    <div class="src-note ${isLive?'ok':''}">${icon(isLive?"check":"alert",12,2.4)} Sumber: Folder Google Drive Ketentuan Teknis TPS LB3 (ID: 1YK-RzYwbAvynbqdkoq8MJjgakSLunMMO)</div>`;
+
+  return {
+    html,
+    draw:()=>{
+      const el1 = document.getElementById("c_lb3Permits");
+      if(el1 && permits.length){
+        const opts1 = barOpts(v=>`${v}% terpenuhi`, false, true);
+        opts1.scales.x.beginAtZero = true;
+        opts1.scales.x.max = 100;
+        charts.lb3Per = new Chart(el1, {
+          type:"bar",
+          data:{
+            labels: permits.map(p=>p.nama.replace(/\s*\([^)]*\)/g,"")),
+            datasets:[{
+              label:"Pemenuhan (%)",
+              data: permits.map(p=>p.pct),
+              backgroundColor: permits.map(p=>p.pct===100?"#059669":p.pct>=50?"#D97706":"#DC2626"),
+              borderRadius:6,
+              maxBarThickness:24
+            }]
+          },
+          options: opts1
+        });
+      }
+
+      const el2 = document.getElementById("c_lb3Teknis");
+      if(el2 && shownTps.length){
+        const opts2 = barOpts(v=>`${v}% ketentuan terpenuhi`, false, true);
+        opts2.scales.x.beginAtZero = true;
+        opts2.scales.x.max = 100;
+        charts.lb3Tek = new Chart(el2, {
+          type:"bar",
+          data:{
+            labels: shownTps.map(t=>t.nama.replace(/^TPS\s+/i,"")),
+            datasets:[{
+              label:"% Ketentuan Teknis",
+              data: shownTps.map(t=>t.pct),
+              backgroundColor: shownTps.map(t=>t.pct>=80?"#059669":t.pct>=40?"#D97706":"#DC2626"),
+              borderRadius:6,
+              maxBarThickness:24
+            }]
+          },
+          options: opts2
+        });
+      }
+    }
+  };
+}
+
+function limbahb3(){ return lb3_ketentuan(); }
 
 /* ---------- DAFTAR B3 ---------- */
 function b3_daftar(){
@@ -6738,7 +7415,7 @@ function air_uji(){
 }
 
 /* ---------- MASTER RENDER ---------- */
-const VIEWS={beranda,energi,program,air,air_uji,sampah,sertifikasi,dokumen,medan,limbahb3,b3_daftar,b3_msds,lap_energi,lap_genset,lap_air,lap_sampah,lap_sf6,lap_b3};
+const VIEWS={beranda,energi,program,air,air_uji,sampah,sertifikasi,dokumen,medan,limbahb3,lb3_rincian,lb3_timbulan,lb3_ketentuan,b3_daftar,b3_msds,lap_energi,lap_genset,lap_air,lap_sampah,lap_sf6,lap_b3};
 function render(){
   renderNav();
   updateSyncPill();
@@ -6760,7 +7437,8 @@ loadBbm(false, false);
 loadSertifikasi(false, false);
 loadMsds(false, false);
 loadEnergi(false, false);
-if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, false); loadSertifikasi(true, false); loadMsds(true, false); loadEnergi(true, false); }, CONFIG.REFRESH_MINUTES*60000);
+loadLb3(false, false);
+if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, false); loadSertifikasi(true, false); loadMsds(true, false); loadEnergi(true, false); loadLb3(true, false); }, CONFIG.REFRESH_MINUTES*60000);
 </script>
 </body>
 </html>
