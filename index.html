@@ -1243,6 +1243,8 @@ const ICONS = {
   shield:'<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z"/><path d="M9 12l2 2 4-4"/>',
   arrowR:'<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>',
   list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   printer:'<path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/>',
 };
 function icon(name,size,sw,color){
@@ -1263,7 +1265,8 @@ let state = {
   monaling:{status:"idle", rows:[], source:"demo", tahun:"2026", availableYears:["2026"], pendingIds:[], loadingDetails:false, updatedAt:null, err:null, segmen:"Semua", zona:"Semua", chartScope:"top10", subTab:"rapor"},
   airUji:{status:"idle", rows:[], source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1mkEyj_WaX37HWQ0V2Aj6U-lYiHS-pmkUmQ7uUFutxYE/edit#gid=1919135371", updatedAt:null, err:null, mode:"limbah", ultg:"Semua", lokasi:"Semua", bulan:"Semua", param:"pH", subTab:"lokasi"},
   airBersih:{status:"idle", items:[], monthly:[], summary:null, source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1no6SP6Ng2XBwi1es0BxIaldsb3laAeXLtD2VfJCMC4g/edit#gid=1859266602", updatedAt:null, err:null, ultg:"Semua", selectedGI:"Semua", sumber:"Semua", chartMode:"total", tableMode:"usage", formSarana:"", formMonth:Math.min(11, NOW_INIT.getMonth()), formMode:"meter", formBusy:false, toast:null},
-  bbm:{status:"idle", source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1jcqZuqs-My9Icg8XxxJnRe7xujN-19KfXBwpjqvcKS4/edit#gid=1047201986", summary:null, monthly:[], genset:[], kendaraan:[], updatedAt:null, err:null, showForm:false, formType:"genset", formTarget:"", formMonth:Math.min(11, NOW_INIT.getMonth()), formMode:"add", formBusy:false, toast:null, subTab:"genset", rankMode:"genset", filterBbm:"Semua"}
+  bbm:{status:"idle", source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1jcqZuqs-My9Icg8XxxJnRe7xujN-19KfXBwpjqvcKS4/edit#gid=1047201986", summary:null, monthly:[], genset:[], kendaraan:[], updatedAt:null, err:null, showForm:false, formType:"genset", formTarget:"", formMonth:Math.min(11, NOW_INIT.getMonth()), formMode:"add", formBusy:false, toast:null, subTab:"genset", rankMode:"genset", filterBbm:"Semua"},
+  sertif:{status:"idle", source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1h5VNqfGO-kuRIc7UPWqRmqqWr4twb4wMvt23tvq51-c/edit#gid=614937486", updatedAt:null, err:null, summary:null, sertifikasi:[], nonSertifikasi:[], subUnit:"Semua", statusFilter:"Semua", subTab:"sertifikasi"}
 };
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -1283,11 +1286,34 @@ const SAMPAH_DEMO = [
 ];
 
 const SERTIFIKASI = [
-  { nama:"Budi Santoso", nip:"9012345B", jenis:"Ahli K3 Lingkungan", nomor:"AK3L/2023/0456", berlaku:"2026-02-15" },
-  { nama:"Siti Rahma", nip:"9112233S", jenis:"POPAL (Penanggung Jawab IPAL)", nomor:"POPAL/2024/0231", berlaku:"2027-07-22" },
-  { nama:"Ahmad Fauzi", nip:"8923456A", jenis:"Pengelolaan Limbah B3", nomor:"PLB3/2022/0098", berlaku:"2025-09-10" },
-  { nama:"Dewi Lestari", nip:"9234567D", jenis:"Auditor Lingkungan Internal", nomor:"ALI/2024/0177", berlaku:"2027-12-05" },
-  { nama:"Rizky Pratama", nip:"9345678R", jenis:"PPPU (Pengendalian Pencemaran Udara)", nomor:"PPPU/2023/0312", berlaku:"2026-11-30" },
+  { nama:"Apik Issetyorini", nip:"9417430ZY", jabatan:"TEAM LEADER LINGKUNGAN", unitKerja:"UPT Palembang", subUnit:"UPT Palembang", judul:"Sertifikasi Penanggung Jawab Pengendalian Pencemaran Air (PPPA)", kategori:"PPPA (Pencemaran Air)", tglMulai:"2025-10-13", tglSelesai:"2025-10-16", penyelenggara:"BNSP", nomor:"E37021 2143 7 0005804 2025", tglSertifikat:"2025-10-31", berlaku:"2028-10-31", masaTahun:3, tahun:"2025", status:"Aktif" },
+  { nama:"Ahmad Firli", nip:"9817109BBY", jabatan:"JUNIOR OFFICER LINGKUNGAN", unitKerja:"UPT Palembang", subUnit:"UPT Palembang", judul:"Sertifikasi Penanggung Jawab Operasional Pengolahan Air Limbah (POPAL)", kategori:"POPAL (Pengolahan Air Limbah)", tglMulai:"2025-10-13", tglSelesai:"2025-10-16", penyelenggara:"BNSP", nomor:"E37021 3132 4 0005809 2025", tglSertifikat:"2025-10-31", berlaku:"2028-10-31", masaTahun:3, tahun:"2025", status:"Aktif" },
+  { nama:"Apik Issetyorini", nip:"9417430ZY", jabatan:"TEAM LEADER LINGKUNGAN", unitKerja:"UPT Palembang", subUnit:"UPT Palembang", judul:"Sertifikasi Penanggung Jawab Pengendalian Pencemaran Udara (PPPU)", kategori:"PPPU (Pencemaran Udara)", tglMulai:"2026-06-22", tglSelesai:"2026-06-24", penyelenggara:"BNSP", nomor:"39000 213370015101 2026", tglSertifikat:"2026-07-04", berlaku:"2029-07-04", masaTahun:3, tahun:"2026", status:"Aktif" },
+  { nama:"Apik Issetyorini", nip:"9417430ZY", jabatan:"TEAM LEADER LINGKUNGAN", unitKerja:"UPT Palembang", subUnit:"UPT Palembang", judul:"SERTIFIKASI AUDITOR ENERGI BANGUNAN", kategori:"Auditor Energi Bangunan", tglMulai:"2026-08-19", tglSelesai:"2026-08-21", penyelenggara:"BNSP", nomor:"SERTIFIKAT DALAM PROSES PENERBITAN", tglSertifikat:"", berlaku:"", masaTahun:3, tahun:"2026", status:"Dalam Proses" },
+  { nama:"Veny Afra Van Houssen", nip:"9010019PBS", jabatan:"TEAM LEADER KESELAMATAN, KESEHATAN KERJA, LINGKUNGAN, DAN KEAMANAN", unitKerja:"UPT Palembang", subUnit:"ULTG Boom Baru", judul:"Sertifikasi Operator Penyimpanan Limbah B3", kategori:"Operator Penyimpanan LB3", tglMulai:"2025-10-08", tglSelesai:"2025-10-15", penyelenggara:"BNSP", nomor:"E38220 3132 3 0005786 2025", tglSertifikat:"2025-10-16", berlaku:"2028-10-16", masaTahun:3, tahun:"2025", status:"Aktif" },
+  { nama:"Masayu Tsuroyya", nip:"94161048ZY", jabatan:"OFFICER LINGKUNGAN", unitKerja:"UPT Palembang", subUnit:"UPT Palembang", judul:"Sertifikasi Manager Penyimpanan Limbah B3", kategori:"Manager Penyimpanan LB3", tglMulai:"2025-10-08", tglSelesai:"2025-10-15", penyelenggara:"BNSP", nomor:"E8220 2143 6 0005782 2025", tglSertifikat:"2025-10-16", berlaku:"2028-10-16", masaTahun:3, tahun:"2025", status:"Aktif" },
+  { nama:"Apik Issetyorini", nip:"9417430ZY", jabatan:"TEAM LEADER LINGKUNGAN", unitKerja:"UPT Palembang", subUnit:"UPT Palembang", judul:"Sertifikasi Manager Penyimpanan Limbah B3", kategori:"Manager Penyimpanan LB3", tglMulai:"2026-06-17", tglSelesai:"2026-06-19", penyelenggara:"BNSP", nomor:"E38220 2143 6 0007202 2026", tglSertifikat:"2026-07-05", berlaku:"2029-07-05", masaTahun:3, tahun:"2026", status:"Aktif" },
+  { nama:"Ahmad Firli", nip:"9817109BBY", jabatan:"JUNIOR OFFICER LINGKUNGAN", unitKerja:"UPT Palembang", subUnit:"UPT Palembang", judul:"Sertifikasi Operator Penyimpanan Limbah B3", kategori:"Operator Penyimpanan LB3", tglMulai:"2026-06-17", tglSelesai:"2026-06-19", penyelenggara:"BNSP", nomor:"38220 31323 0015065 2026", tglSertifikat:"2026-06-29", berlaku:"2029-06-29", masaTahun:3, tahun:"2026", status:"Aktif" },
+  { nama:"Rolis Ferdian", nip:"8102039B2", jabatan:"TEAM LEADER KESELAMATAN, KESEHATAN KERJA, LINGKUNGAN, DAN KEAMANAN", unitKerja:"UPT Palembang", subUnit:"ULTG Borang", judul:"Sertifikasi Operator Penyimpanan Limbah B3", kategori:"Operator Penyimpanan LB3", tglMulai:"2026-06-17", tglSelesai:"2026-06-19", penyelenggara:"BNSP", nomor:"38220 3132 30015069 2026", tglSertifikat:"2026-06-29", berlaku:"2029-06-29", masaTahun:3, tahun:"2026", status:"Aktif" }
+];
+
+const NON_SERTIFIKASI_FALLBACK = [
+  { nama:"Apik Issetyorini", nip:"9417430ZY", jabatan:"TEAM LEADER LINGKUNGAN", unitKerja:"UPT Palembang", subUnit:"UPT Palembang", judul:"ANALISIS DAMPAK LINGKUNGAN", tglMulai:"2026-10-06", tglSelesai:"2026-10-07", nomor:"09.1242/LPMI/X/2026", tglSertifikat:"2026-10-10", tahun:"2026", status:"Terbit" },
+  { nama:"Apik Issetyorini", nip:"9417430ZY", jabatan:"TEAM LEADER LINGKUNGAN", unitKerja:"UPT Palembang", subUnit:"UPT Palembang", judul:"AWARENESS ISO 14001:2015 & AUDITOR SISTEM MANAJEMEN LINGKUNGAN", tglMulai:"2025-10-21", tglSelesai:"2025-10-22", nomor:"SERTIFIKAT DALAM PROSES PENERBITAN", tglSertifikat:"2025-10-22", tahun:"2025", status:"Dalam Proses" },
+  { nama:"Ahmad Firli", nip:"9817109BBY", jabatan:"JUNIOR OFFICER LINGKUNGAN", unitKerja:"UPT Palembang", subUnit:"UPT Palembang", judul:"AWARENESS ISO 14001:2015 & AUDITOR SISTEM MANAJEMEN LINGKUNGAN", tglMulai:"2025-10-21", tglSelesai:"2025-10-22", nomor:"SERTIFIKAT DALAM PROSES PENERBITAN", tglSertifikat:"2025-10-22", tahun:"2025", status:"Dalam Proses" },
+  { nama:"Masayu Tsuroyya", nip:"94161048ZY", jabatan:"OFFICER LINGKUNGAN", unitKerja:"UPT Palembang", subUnit:"UPT Palembang", judul:"Pelatihan Life Cycle Assesment (LCA)", tglMulai:"2025-10-21", tglSelesai:"2025-10-22", nomor:"SERTIFIKAT DALAM PROSES PENERBITAN", tglSertifikat:"2025-10-22", tahun:"2025", status:"Dalam Proses" },
+  { nama:"Apik Issetyorini", nip:"9417430ZY", jabatan:"TEAM LEADER LINGKUNGAN", unitKerja:"UPT Palembang", subUnit:"UPT Palembang", judul:"PENGELOLAAN LIMBAH NON B3 DAN 3R SAMPAH DOMESTIK", tglMulai:"2025-06-18", tglSelesai:"2025-06-19", nomor:"SERTIFIKAT DALAM PROSES PENERBITAN", tglSertifikat:"2025-06-19", tahun:"2025", status:"Dalam Proses" },
+  { nama:"Masayu Tsuroyya", nip:"94161048ZY", jabatan:"OFFICER LINGKUNGAN", unitKerja:"UPT Palembang", subUnit:"UPT Palembang", judul:"PENGELOLAAN LIMBAH NON B3 DAN 3R SAMPAH DOMESTIK", tglMulai:"2025-06-18", tglSelesai:"2025-06-19", nomor:"SERTIFIKAT DALAM PROSES PENERBITAN", tglSertifikat:"2025-06-19", tahun:"2025", status:"Dalam Proses" },
+  { nama:"Veny Afra Van Houssen", nip:"9010019PBS", jabatan:"TEAM LEADER KESELAMATAN, KESEHATAN KERJA, LINGKUNGAN, DAN KEAMANAN", unitKerja:"UPT Palembang", subUnit:"ULTG Boom Baru", judul:"PENGELOLAAN LIMBAH NON B3 DAN 3R SAMPAH DOMESTIK", tglMulai:"2025-06-18", tglSelesai:"2025-06-19", nomor:"SERTIFIKAT DALAM PROSES PENERBITAN", tglSertifikat:"2025-06-19", tahun:"2025", status:"Dalam Proses" },
+  { nama:"Rolis Ferdian", nip:"8102039B2", jabatan:"TEAM LEADER KESELAMATAN, KESEHATAN KERJA, LINGKUNGAN, DAN KEAMANAN", unitKerja:"UPT Palembang", subUnit:"ULTG Borang", judul:"PENGELOLAAN LIMBAH NON B3 DAN 3R SAMPAH DOMESTIK", tglMulai:"2025-06-18", tglSelesai:"2025-06-19", nomor:"SERTIFIKAT DALAM PROSES PENERBITAN", tglSertifikat:"2025-06-19", tahun:"2025", status:"Dalam Proses" },
+  { nama:"Tessa Kurnia Putri", nip:"94162070ZY", jabatan:"TEAM LEADER LINGKUNGAN", unitKerja:"UPT Palembang", subUnit:"UPT Palembang", judul:"PROPER BIRU", tglMulai:"2024-12-05", tglSelesai:"2024-12-06", nomor:"SERTIFIKAT DALAM PROSES PENERBITAN", tglSertifikat:"", tahun:"2024", status:"Dalam Proses" },
+  { nama:"Tessa Kurnia Putri", nip:"94162070ZY", jabatan:"TEAM LEADER LINGKUNGAN", unitKerja:"UPT Palembang", subUnit:"UPT Palembang", judul:"PEMANTAUAN & ANALISIS PENGELOLAAN LB3", tglMulai:"2024-08-12", tglSelesai:"2024-08-15", nomor:"09.0264/LPMI/VIII/2024", tglSertifikat:"2024-08-15", tahun:"2024", status:"Terbit" },
+  { nama:"Tessa Kurnia Putri", nip:"94162070ZY", jabatan:"TEAM LEADER LINGKUNGAN", unitKerja:"UPT Palembang", subUnit:"UPT Palembang", judul:"Pelatihan SF6 Gas Management & Handling", tglMulai:"2023-10-02", tglSelesai:"2023-10-03", nomor:"09.1515/LPMI/X/2023", tglSertifikat:"2023-10-03", tahun:"2023", status:"Terbit" },
+  { nama:"Tessa Kurnia Putri", nip:"94162070ZY", jabatan:"TEAM LEADER LINGKUNGAN", unitKerja:"UPT Palembang", subUnit:"UPT Palembang", judul:"IHT AUDITOR ISO 14001", tglMulai:"2022-11-01", tglSelesai:"2022-11-02", nomor:"32904/SERT/SKM2022", tglSertifikat:"2022-11-02", tahun:"2022", status:"Terbit" },
+  { nama:"Senja Al Amin", nip:"8508014PBS", jabatan:"OFFICER KINERJA KONSTRUKSI DAN PENYALURAN", unitKerja:"UPT Palembang", subUnit:"UPT Palembang", judul:"PENGELOLAAN LIMBAH NON B3", tglMulai:"2022-09-15", tglSelesai:"2022-09-16", nomor:"31679/SERT/SKM/2022", tglSertifikat:"2022-09-16", tahun:"2022", status:"Terbit" },
+  { nama:"Tessa Kurnia Putri", nip:"94162070ZY", jabatan:"TEAM LEADER LINGKUNGAN", unitKerja:"UPT Palembang", subUnit:"UPT Palembang", judul:"PENGELOLAAN LIMBAH NON B3", tglMulai:"2022-09-15", tglSelesai:"2022-09-16", nomor:"31677/SERT/SKM/2022", tglSertifikat:"2022-09-16", tahun:"2022", status:"Terbit" },
+  { nama:"Herwin Agustian", nip:"8102027B2", jabatan:"TEAM LEADER KESELAMATAN, KESEHATAN KERJA, LINGKUNGAN, DAN KEAMANAN", unitKerja:"UPT Palembang", subUnit:"ULTG Keramasan", judul:"PENGELOLAAN LIMBAH NON B3", tglMulai:"2022-09-08", tglSelesai:"2022-09-09", nomor:"31567/SERT/SKM/2022", tglSertifikat:"2022-09-09", tahun:"2022", status:"Terbit" },
+  { nama:"Rolis Ferdian", nip:"8102039B2", jabatan:"TEAM LEADER KESELAMATAN, KESEHATAN KERJA, LINGKUNGAN, DAN KEAMANAN", unitKerja:"UPT Palembang", subUnit:"ULTG Borang", judul:"PENGELOLAAN LIMBAH NON B3", tglMulai:"2022-09-08", tglSelesai:"2022-09-09", nomor:"31572/SERT/SKM/2022", tglSertifikat:"2022-09-09", tahun:"2022", status:"Terbit" }
 ];
 
 const DOKUMEN_LINGKUNGAN = [
@@ -1455,7 +1481,7 @@ async function loadSheets(){
   render();
 }
 
-function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, true); }
+function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, true); loadSertifikasi(true, true); }
 
 function updateSyncPill(){
   const el=document.getElementById("sync-status");
@@ -2151,6 +2177,88 @@ function exportBbmCsv(){
   setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
 }
 
+/* ---------- LIVE SERTIFIKASI & NON-SERTIFIKASI (UPT PALEMBANG & ULTG) ---------- */
+async function loadSertifikasi(force, nocache){
+  if(state.sertif.status==="loading") return;
+  if(!force && state.sertif.status==="ready" && state.sertif.source==="google_sheets") return;
+  state.sertif = {...state.sertif, status:"loading", err:null};
+  if(state.active==="sertifikasi") render();
+  try{
+    const qs = nocache ? "?nocache=1" : "";
+    const r = await fetch(`/api/sertifikasi${qs}`);
+    if(!r.ok){
+      let msg = "HTTP "+r.status;
+      try{ const j = await r.json(); if(j.error) msg = j.error + (j.detail ? " — "+j.detail : ""); }catch(_){}
+      throw new Error(msg);
+    }
+    const data = await r.json();
+    if(!Array.isArray(data.sertifikasi) && !Array.isArray(data.nonSertifikasi)) throw new Error("Format respons Sertifikasi tidak dikenali.");
+    state.sertif = {
+      ...state.sertif,
+      status:"ready",
+      source:"google_sheets",
+      spreadsheetUrl: data.spreadsheetUrl || state.sertif.spreadsheetUrl,
+      summary: data.summary || null,
+      sertifikasi: data.sertifikasi || [],
+      nonSertifikasi: data.nonSertifikasi || [],
+      updatedAt: data.updatedAt || new Date().toISOString(),
+      err: null
+    };
+  }catch(e){
+    state.sertif = {
+      ...state.sertif,
+      status:"ready",
+      source:"demo",
+      err: e.message
+    };
+  }
+  render();
+}
+
+function getSertifikasiLive(){
+  const isLive = state.sertif.source==="google_sheets" && (state.sertif.sertifikasi.length>0 || state.sertif.nonSertifikasi.length>0);
+  const sertRows = (isLive ? state.sertif.sertifikasi : SERTIFIKASI).map(r=>({
+    ...r,
+    subUnit: r.subUnit || "UPT Palembang",
+    judul: r.judul || r.jenis || "–",
+    kategori: r.kategori || r.judul || r.jenis || "–",
+    _st: certStatus(r.berlaku, r.nomor)
+  }));
+  const nonRows = (isLive ? state.sertif.nonSertifikasi : NON_SERTIFIKASI_FALLBACK).map(r=>({
+    ...r,
+    subUnit: r.subUnit || "UPT Palembang",
+    judul: r.judul || "–",
+    _st: (r.status === "Dalam Proses" || !r.nomor || /belum\s*terbit|dalam\s*proses/i.test(r.nomor)) ? "Dalam Proses" : "Terbit"
+  }));
+  return { sertRows, nonRows, isLive };
+}
+
+function setSertifFilter(field, val){
+  state.sertif[field] = val;
+  if(field==="subTab") state.sertif.statusFilter = "Semua";
+  render();
+}
+
+function exportSertifikasiCsv(){
+  const { sertRows, nonRows } = getSertifikasiLive();
+  const sub = state.sertif.subTab || "sertifikasi";
+  const esc = v => `"${String(v==null?"":v).replace(/"/g,'""')}"`;
+  let lines = [];
+  if(sub==="nonsertifikasi"){
+    const h = ["Nama","NIP","Jabatan","Unit Kerja","Sub Unit / ULTG","Judul Diklat / Pelatihan","Tanggal Mulai","Tanggal Selesai","No Sertifikat","Tanggal Sertifikat","Status"];
+    lines = [h.map(esc).join(",")].concat(nonRows.map(r=>[r.nama,r.nip,r.jabatan,r.unitKerja||"UPT Palembang",r.subUnit,r.judul,r.tglMulai,r.tglSelesai,r.nomor,r.tglSertifikat,r._st].map(esc).join(",")));
+  } else {
+    const h = ["Nama","NIP","Jabatan","Unit Kerja","Sub Unit / ULTG","Judul Sertifikasi","Kategori","Penyelenggara","No Sertifikat","Tgl Sertifikat","Habis Berlaku","Status"];
+    lines = [h.map(esc).join(",")].concat(sertRows.map(r=>[r.nama,r.nip,r.jabatan,r.unitKerja||"UPT Palembang",r.subUnit,r.judul,r.kategori,r.penyelenggara||"BNSP",r.nomor,r.tglSertifikat,r.berlaku,r._st].map(esc).join(",")));
+  }
+  const blob = new Blob(["\uFEFF"+lines.join("\r\n")], { type:"text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${sub==="nonsertifikasi"?"Rekap_Non_Sertifikasi":"Rekap_Sertifikasi_BNSP"}_UPT_Palembang.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+}
+
 let charts={};
 function destroyCharts(){ Object.values(charts).forEach(c=>c&&c.destroy()); charts={}; }
 
@@ -2252,8 +2360,8 @@ const CHEVRON='<svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill
 
 function renderNav(){
   const lb3Perlu = getData("limbahb3",LIMBAH_B3).filter(r=>r.status==="Perlu Tindak Lanjut").length;
-  const certRows = getData("sertifikasi",SERTIFIKASI).map(r=>certStatus(r.berlaku));
-  const certAlert = certRows.filter(s=>s!=="Aktif").length;
+  const certRows = getSertifikasiLive().sertRows.map(r=>r._st);
+  const certAlert = certRows.filter(s=>s==="Akan Berakhir" || s==="Kadaluarsa").length;
 
   const html = NAV.map(item=>{
     if(item.section) return `<div class="nav-section-lbl">${item.section}</div>`;
@@ -2522,8 +2630,11 @@ function beranda(){
   const lb3Perlu = lb3Rows.filter(r=>r.status==="Perlu Tindak Lanjut").length;
   const msdsRows = getData("dokmsds",DOK_B3);
   const msdsOk = msdsRows.filter(r=>/terpasang/i.test(r.status||"")).length;
-  const certRows = getData("sertifikasi",SERTIFIKASI).map(r=>certStatus(r.berlaku));
+  const certLive = getSertifikasiLive();
+  const certRows = certLive.sertRows.map(r=>r._st);
   const certAktif = certRows.filter(s=>s==="Aktif").length;
+  const certAlertBeranda = certRows.filter(s=>s==="Akan Berakhir" || s==="Kadaluarsa").length;
+  const certProses = certRows.filter(s=>s==="Dalam Proses").length;
   const hasKebijakan = LINKS.kebijakan && LINKS.kebijakan!=="#";
 
   const kpis=[
@@ -2634,10 +2745,10 @@ function beranda(){
       </button>
 
       <button class="pulse-chip" onclick="setActive('sertifikasi')">
-        <div class="pulse-ic" style="background:${certAktif===certRows.length?'#E6F8F1':'#FEF3C7'};color:${certAktif===certRows.length?'#047857':'#B45309'}">${icon("award",17,2.1)}</div>
+        <div class="pulse-ic" style="background:${certAlertBeranda===0?'#E6F8F1':'#FEF3C7'};color:${certAlertBeranda===0?'#047857':'#B45309'}">${icon("award",17,2.1)}</div>
         <div class="pulse-body">
           <div class="pulse-title">Sertifikasi Pegawai · ${certAktif}/${certRows.length} Aktif</div>
-          <div class="pulse-sub">${certRows.length-certAktif>0?(certRows.length-certAktif)+' sertifikat perlu perhatian/perpanjangan':'Semua kompetensi pegawai berlaku'}</div>
+          <div class="pulse-sub">${certAlertBeranda>0 ? certAlertBeranda+' sertifikat perlu perpanjangan' : (certProses>0 ? certProses+' dalam proses penerbitan · '+certLive.nonRows.length+' pelatihan' : 'Semua kompetensi BNSP berlaku · '+certLive.nonRows.length+' pelatihan')}</div>
         </div>
         <span class="pulse-go">${icon("arrowR",15,2)}</span>
       </button>
@@ -3577,60 +3688,293 @@ function barOpts(tip,legend,horizontal){
 }
 
 /* ---------- SERTIFIKASI ---------- */
-function certStatus(berlaku){
-  const d=new Date(berlaku); if(isNaN(d)) return "Aktif";
+function certStatus(berlaku, nomor){
+  const no = String(nomor||"").trim();
+  if(!berlaku || /belum\s*terbit|dalam\s*proses|proses\s*penerbitan/i.test(no)) return "Dalam Proses";
+  const d=new Date(berlaku);
+  if(isNaN(d) || d.getFullYear()<2000 || d.getFullYear()>2100) return "Dalam Proses";
   const now=new Date(); const in90=new Date(); in90.setDate(now.getDate()+90);
   if(d<now) return "Kadaluarsa";
   if(d<in90) return "Akan Berakhir";
   return "Aktif";
 }
-const CERT_STYLE={ "Aktif":["#E6F8F1","#047857","check"], "Akan Berakhir":["#FEF3C7","#B45309","clock"], "Kadaluarsa":["#FEE2E2","#B91C1C","xcircle"] };
+const CERT_STYLE={
+  "Aktif":["#E6F8F1","#047857","check"],
+  "Terbit":["#E6F8F1","#047857","check"],
+  "Dalam Proses":["#E0F2FE","#0369A1","clock"],
+  "Akan Berakhir":["#FEF3C7","#B45309","clock"],
+  "Kadaluarsa":["#FEE2E2","#B91C1C","xcircle"]
+};
 function certBadge(st){ const [bg,fg,ic]=CERT_STYLE[st]||["#EEE","#666","clock"]; return `<span class="badge" style="background:${bg};color:${fg}">${icon(ic,12,2.4)}${st}</span>`; }
-function fmtTgl(v){ const d=new Date(v); if(isNaN(d)) return escapeHtml(v||"–"); return d.toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"numeric"}); }
+function fmtTgl(v){ if(!v) return "–"; const d=new Date(v); if(isNaN(d) || d.getFullYear()<2000 || d.getFullYear()>2100) return escapeHtml(v||"–"); return d.toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"numeric"}); }
+function fmtRentangTgl(a, b){
+  if(!a && !b) return "–";
+  if(!b || a===b) return fmtTgl(a||b);
+  const da = new Date(a), db = new Date(b);
+  if(!isNaN(da) && !isNaN(db) && da.getFullYear()===db.getFullYear() && da.getMonth()===db.getMonth()){
+    const mo = db.toLocaleDateString("id-ID",{month:"short",year:"numeric"});
+    return `${String(da.getDate()).padStart(2,"0")}–${String(db.getDate()).padStart(2,"0")} ${mo}`;
+  }
+  return `${fmtTgl(a)} – ${fmtTgl(b)}`;
+}
 function initials(n){ return (n||"").split(" ").filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"?"; }
 
 function sertifikasi(){
-  const rows=[...getData("sertifikasi",SERTIFIKASI)].map(r=>({...r,_st:certStatus(r.berlaku)}));
-  const skRows=getData("sktim",SK_TIM);
-  const aktif=rows.filter(r=>r._st==="Aktif").length;
-  const soon=rows.filter(r=>r._st==="Akan Berakhir").length;
-  const exp=rows.filter(r=>r._st==="Kadaluarsa").length;
+  if(state.sertif.status==="idle"){ setTimeout(()=>loadSertifikasi(false, false), 15); }
+  const { sertRows: allSert, nonRows: allNon, isLive } = getSertifikasiLive();
+  const skRows = getData("sktim", SK_TIM);
+
+  const subUnitList = [...new Set([...allSert.map(r=>r.subUnit), ...allNon.map(r=>r.subUnit)])]
+    .sort((a,b)=>a==="UPT Palembang"?-1:b==="UPT Palembang"?1:a.localeCompare(b,"id"));
+  const selSub = state.sertif.subUnit || "Semua";
+  const selStatus = state.sertif.statusFilter || "Semua";
+  const subTab = state.sertif.subTab || "sertifikasi";
+
+  const sertByUnit = selSub==="Semua" ? allSert : allSert.filter(r=>r.subUnit===selSub);
+  const nonByUnit = selSub==="Semua" ? allNon : allNon.filter(r=>r.subUnit===selSub);
+
+  const sertFiltered = selStatus==="Semua" ? sertByUnit : sertByUnit.filter(r=>r._st===selStatus);
+  const nonFiltered = selStatus==="Semua" ? nonByUnit : nonByUnit.filter(r=>r._st===selStatus);
+
+  const aktif = sertByUnit.filter(r=>r._st==="Aktif").length;
+  const proses = sertByUnit.filter(r=>r._st==="Dalam Proses").length;
+  const soon = sertByUnit.filter(r=>r._st==="Akan Berakhir").length;
+  const exp = sertByUnit.filter(r=>r._st==="Kadaluarsa").length;
+  const nonTerbit = nonByUnit.filter(r=>r._st==="Terbit").length;
+  const nonProses = nonByUnit.filter(r=>r._st==="Dalam Proses").length;
+
+  const pegawaiSertSet = new Set(sertByUnit.map(r=>r.nip || r.nama.toUpperCase()));
+  const pegawaiAllSet = new Set([...sertByUnit.map(r=>r.nip || r.nama.toUpperCase()), ...nonByUnit.map(r=>r.nip || r.nama.toUpperCase())]);
+
+  // Agregasi chart 1: Komposisi jenis sertifikasi BNSP
+  const katMap = new Map();
+  sertByUnit.forEach(r=>{
+    const k = r.kategori || r.judul;
+    katMap.set(k, (katMap.get(k)||0)+1);
+  });
+  const katArr = Array.from(katMap.entries()).map(([label, count])=>({label, count})).sort((a,b)=>b.count-a.count);
+
+  // Agregasi chart 2: Sebaran sertifikasi BNSP vs pelatihan non-sertifikasi per pegawai
+  const empMap = new Map();
+  const touchEmp = (r)=>{
+    const key = r.nip || r.nama.toUpperCase();
+    if(!empMap.has(key)) empMap.set(key, { nama:r.nama, subUnit:r.subUnit, sert:0, non:0 });
+    return empMap.get(key);
+  };
+  sertByUnit.forEach(r=>{ touchEmp(r).sert += 1; });
+  nonByUnit.forEach(r=>{ touchEmp(r).non += 1; });
+  const empArr = Array.from(empMap.values()).sort((a,b)=>(b.sert+b.non)-(a.sert+a.non) || b.sert-a.sert || a.nama.localeCompare(b.nama,"id"));
+
+  const srcBadge = state.sertif.status==="loading"
+    ? `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("clock",12,2.2)} Menyinkronkan Sheets…</span>`
+    : isLive
+      ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)} Live · Rekap Sertifikasi & Non Sertifikasi</span>`
+      : `<span class="badge" style="background:#E8F2FC;color:#005BAA">${icon("award",12,2.2)} Data UPT Palembang & ULTG</span>`;
+
   const kpis=[
-    {ic:"award",c:"#005BAA",bg:"#E8F2FC",v:rows.length,l:"Total Sertifikat"},
-    {ic:"check",c:"#059669",bg:"#E6F8F1",v:aktif,l:"Aktif"},
-    {ic:"clock",c:"#D97706",bg:"#FEF3C7",v:soon,l:"Akan Berakhir (<90 hari)"},
-    {ic:"xcircle",c:"#DC2626",bg:"#FEE2E2",v:exp,l:"Kadaluarsa"},
+    {ic:"award",c:"#005BAA",bg:"#E8F2FC",v:sertByUnit.length,l:"Sertifikasi Kompetensi (BNSP)",sub:`${aktif} aktif · ${proses} dlm proses`},
+    {ic:"book",c:"#059669",bg:"#E6F8F1",v:nonByUnit.length,l:"Pelatihan Non-Sertifikasi",sub:`${nonTerbit} terbit · ${nonProses} dlm proses`},
+    {ic:"users",c:"#0096D6",bg:"#E3F6FE",v:pegawaiSertSet.size,l:"Pegawai Tersertifikasi BNSP",sub:`dari ${pegawaiAllSet.size} pegawai terlatih`},
+    {ic:soon+exp>0?"alert":"shield",c:soon+exp>0?"#DC2626":"#047857",bg:soon+exp>0?"#FEE2E2":"#E6F8F1",v:soon+exp,l:"Perlu Perpanjangan (<90 Hr)",sub:soon+exp>0?`${soon} akan berakhir · ${exp} kadaluarsa`:"Seluruh sertifikat terbit aman"}
   ];
+
+  const statusOpts = subTab==="nonsertifikasi"
+    ? ["Semua","Terbit","Dalam Proses"]
+    : ["Semua","Aktif","Dalam Proses","Akan Berakhir","Kadaluarsa"];
+
   const html=`
     <div class="section-head"><div class="icon-badge" style="background:#E8F2FC;color:#005BAA">${icon("award",20,2.1)}</div>
-      <div><h2>SK Tim & Sertifikasi Pegawai</h2><p>Surat Keputusan tim lingkungan serta sertifikat kompetensi pegawai PLN UPT Palembang · UIP3B Sumatera.</p></div></div>
-    <div class="table-wrap" style="margin-bottom:14px"><div class="table-scroll"><table>
-      <thead><tr><th>Nama Tim / SK</th><th>Nomor SK</th><th>Tentang</th><th>Tanggal Terbit</th><th>Status</th></tr></thead>
-      <tbody>${skRows.map(r=>`<tr>
-        <td><b>${escapeHtml(r.nama)}</b></td>
-        <td style="font-family:'IBM Plex Mono',monospace;font-size:12px">${escapeHtml(r.nomor)}</td>
-        <td>${escapeHtml(r.tentang)}</td>
-        <td>${fmtTgl(r.terbit)}</td>
-        <td><span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)}${escapeHtml(r.status)}</span></td></tr>`).join("")}</tbody>
-    </table></div></div>
-    ${sourceNote("sktim","SK_Tim")}
-    <div class="cal-evlist-head" style="margin:22px 0 12px">${icon("award",14,2.1,"#005BAA")} Sertifikat Kompetensi Pegawai</div>
-    <div class="kpi-grid">
-      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-accent" style="background:${k.c}"></div><div class="kpi-icon" style="background:${k.bg};color:${k.c}">${icon(k.ic,17,2)}</div><div><div class="kpi-value">${k.v}</div><div class="kpi-label">${k.l}</div></div></div>`).join("")}
+      <div><h2>SK Tim & Sertifikasi Pegawai — PLN UPT Palembang</h2><p>Rekapitulasi kompetensi sertifikasi BNSP, pelatihan non-sertifikasi lingkungan khusus pegawai <b>UPT Palembang & ULTG di bawahnya</b>, serta SK Tim Lingkungan.</p></div></div>
+
+    <div class="em-hero">
+      <div>
+        <div class="em-hero-eyebrow">${icon("award",14,2.2,"#FFD100")} Tata Kelola Kompetensi Lingkungan · UPT Palembang & ULTG</div>
+        <h3>${aktif} SERTIFIKAT BNSP AKTIF · ${nonByUnit.length} PELATIHAN NON-SERTIFIKASI</h3>
+        <p>Sumber otomatis dari Google Sheets <b>Rekap Sertifikasi</b> & <b>Rekap Non Sertifikasi</b> (difilter khusus pegawai <b>UPT Palembang</b> beserta <b>${subUnitList.filter(u=>u!=="UPT Palembang").join(", ") || "ULTG di bawah UPT Palembang"}</b>). ${soon+exp>0 ? `Terdapat <b>${soon+exp} sertifikat</b> yang perlu perhatian perpanjangan.` : (proses>0 ? `Seluruh sertifikat yang telah terbit masih aktif berlaku (<b>${proses} sertifikat</b> sedang dalam proses penerbitan BNSP).` : `Seluruh sertifikat kompetensi dalam status aktif dan berlaku.`)}</p>
+      </div>
+      <div class="em-zones">
+        <div class="em-zone">
+          <div class="z-num">${sertByUnit.length}</div>
+          <div class="z-lbl">Sertifikasi BNSP</div>
+          <div class="z-sub">${aktif} aktif · ${proses} proses</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${nonByUnit.length}</div>
+          <div class="z-lbl">Non-Sertifikasi</div>
+          <div class="z-sub">${nonTerbit} terbit · ${nonProses} proses</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${pegawaiAllSet.size}</div>
+          <div class="z-lbl">Pegawai Terlatih</div>
+          <div class="z-sub">${pegawaiSertSet.size} pegang BNSP</div>
+        </div>
+      </div>
     </div>
-    ${soon+exp>0?`<div class="note">${icon("alert",16,2)}<div>${soon+exp} sertifikat perlu perhatian (akan berakhir atau sudah kadaluarsa). Segera jadwalkan perpanjangan/resertifikasi.</div></div>`:""}
-    <div class="table-wrap">${tableToolbar("Cari nama pegawai, NIP, atau sertifikat…", rows.length)}<div class="table-scroll"><table>
-      <thead><tr><th>Nama</th><th>NIP</th><th>Jenis Sertifikasi</th><th>Nomor Sertifikat</th><th>Masa Berlaku</th><th>Status</th></tr></thead>
-      <tbody>${rows.map(r=>`<tr>
-        <td><span class="avatar"><span class="circ">${escapeHtml(initials(r.nama))}</span>${escapeHtml(r.nama)}</span></td>
-        <td style="font-family:'IBM Plex Mono',monospace;font-size:12px">${escapeHtml(r.nip)}</td>
-        <td>${escapeHtml(r.jenis)}</td>
-        <td style="font-family:'IBM Plex Mono',monospace;font-size:12px">${escapeHtml(r.nomor)}</td>
-        <td>${fmtTgl(r.berlaku)}</td>
-        <td>${certBadge(r._st)}</td></tr>`).join("")}</tbody>
-    </table></div></div>
-    ${sourceNote("sertifikasi","Sertifikasi")}`;
-  return {html, draw:()=>{}};
+
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        ${srcBadge}
+        <select class="em-select" onchange="setSertifFilter('subUnit',this.value)" title="Filter Sub Unit / ULTG">
+          <option value="Semua" ${selSub==="Semua"?"selected":""}>Semua Sub Unit UPT Palembang (${subUnitList.length})</option>
+          ${subUnitList.map(u=>`<option value="${escapeHtml(u)}" ${selSub===u?"selected":""}>${escapeHtml(u)}</option>`).join("")}
+        </select>
+        ${subTab!=="sktim" ? `
+          <select class="em-select" onchange="setSertifFilter('statusFilter',this.value)" title="Filter Status Sertifikat">
+            ${statusOpts.map(st=>`<option value="${st}" ${selStatus===st?"selected":""}>${st==="Semua"?"Semua Status":st}</option>`).join("")}
+          </select>` : ""}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn" onclick="exportSertifikasiCsv()">${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
+        <button class="src-btn" onclick="loadSertifikasi(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
+        <a class="src-btn" href="${escapeHtml(state.sertif.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Buka Google Sheets</a>
+      </div>
+    </div>
+
+    ${state.sertif.err && !isLive ? `<div class="note">${icon("alert",16,2)}<div>Sinkronisasi langsung belum tersedia (${escapeHtml(state.sertif.err)}). Menampilkan salinan data terakhir UPT Palembang & ULTG.</div></div>` : ""}
+
+    <div class="kpi-grid">
+      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-accent" style="background:${k.c}"></div><div class="kpi-icon" style="background:${k.bg};color:${k.c}">${icon(k.ic,17,2)}</div><div><div class="kpi-value">${k.v}</div><div class="kpi-label">${k.l}</div><div class="kpi-sub">${k.sub}</div></div></div>`).join("")}
+    </div>
+
+    ${soon+exp>0?`<div class="note">${icon("alert",16,2)}<div><b>Perhatian Masa Berlaku:</b> ${soon+exp} sertifikat kompetensi akan berakhir dalam 90 hari atau sudah kadaluarsa. Segera jadwalkan resertifikasi BNSP.</div></div>`:""}
+
+    <div class="charts-row">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("award",15,2.2,"#005BAA")} Komposisi Sertifikasi Kompetensi (BNSP)</h3>
+            <div class="panel-sub">Jumlah sertifikat kompetensi lingkungan yang dimiliki pegawai UPT Palembang & ULTG per skema</div>
+          </div>
+          <span class="panel-tag">${katArr.length} skema</span>
+        </div>
+        <div class="chart-box" style="height:${Math.max(240, katArr.length*42)}px"><canvas id="c_sertKat"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("users",15,2.2,"#059669")} Sebaran Kompetensi per Pegawai</h3>
+            <div class="panel-sub">Perbandingan jumlah Sertifikasi BNSP vs Pelatihan Non-Sertifikasi tiap pegawai UPT Palembang & ULTG</div>
+          </div>
+          <span class="panel-tag">${empArr.length} pegawai</span>
+        </div>
+        <div class="chart-box" style="height:${Math.max(240, empArr.length*38)}px"><canvas id="c_sertEmp"></canvas></div>
+      </div>
+    </div>
+
+    <div class="em-view-bar">
+      <div class="em-tabs">
+        <button class="em-tab ${subTab==='sertifikasi'?'active':''}" onclick="setSertifFilter('subTab','sertifikasi')">Rekap Sertifikasi (BNSP) <span class="cnt">${sertByUnit.length}</span></button>
+        <button class="em-tab ${subTab==='nonsertifikasi'?'active':''}" onclick="setSertifFilter('subTab','nonsertifikasi')">Rekap Non-Sertifikasi (Pelatihan) <span class="cnt">${nonByUnit.length}</span></button>
+        <button class="em-tab ${subTab==='sktim'?'active':''}" onclick="setSertifFilter('subTab','sktim')">SK Tim Lingkungan <span class="cnt">${skRows.length}</span></button>
+      </div>
+      <span style="font-size:12px;color:var(--muted)">Scope: <b>UPT Palembang</b> & seluruh <b>ULTG</b> di bawah UPT Palembang</span>
+    </div>
+
+    ${subTab==="sertifikasi" ? `
+      <div class="table-wrap">${tableToolbar("Cari nama pegawai, NIP, ULTG, atau judul sertifikasi…", sertFiltered.length)}<div class="table-scroll"><table style="min-width:1040px">
+        <thead><tr><th>Nama Pegawai</th><th>NIP</th><th>Sub Unit / ULTG</th><th>Judul Sertifikasi</th><th>Penyelenggara</th><th>Nomor Sertifikat</th><th>Habis Berlaku</th><th>Status</th></tr></thead>
+        <tbody>${sertFiltered.length ? sertFiltered.map(r=>`<tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:9px">
+              <span class="avatar"><span class="circ">${escapeHtml(initials(r.nama))}</span></span>
+              <div>
+                <div style="font-weight:700;color:var(--ink)">${escapeHtml(r.nama)}</div>
+                <div style="font-size:11px;color:var(--muted);max-width:220px;line-height:1.3">${escapeHtml(r.jabatan||"")}</div>
+              </div>
+            </div>
+          </td>
+          <td style="font-family:'IBM Plex Mono',monospace;font-size:12px">${escapeHtml(r.nip||"–")}</td>
+          <td><span class="badge" style="background:${r.subUnit==='UPT Palembang'?'#E8F2FC':'#EEF2FF'};color:${r.subUnit==='UPT Palembang'?'#005BAA':'#4338CA'}">${escapeHtml(r.subUnit)}</span></td>
+          <td>
+            <div style="font-weight:600;color:var(--ink)">${escapeHtml(r.judul)}</div>
+            ${r.tglMulai ? `<div style="font-size:11px;color:var(--muted)">Pelaksanaan: ${fmtRentangTgl(r.tglMulai, r.tglSelesai)}</div>` : ""}
+          </td>
+          <td><span class="badge" style="background:#F1F5F9;color:#334155">${escapeHtml(r.penyelenggara||"BNSP")}</span></td>
+          <td style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:${r._st==='Dalam Proses'?'#64748B':'var(--ink)'}">${escapeHtml(r.nomor||"–")}</td>
+          <td style="white-space:nowrap">${r.berlaku ? fmtTgl(r.berlaku) : '<span style="color:#94A3B8">Menunggu terbit</span>'}</td>
+          <td>${certBadge(r._st)}</td></tr>`).join("") : `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:26px">Tidak ada data sertifikasi sesuai filter saat ini.</td></tr>`}</tbody>
+      </table></div></div>
+      <div class="src-note ${isLive?'ok':''}">${icon(isLive?"check":"alert",12,2.4)} ${isLive ? `Sumber aktif: Google Sheets — sheet "Rekap Sertifikasi" (difilter khusus UPT Palembang & ULTG · ${allSert.length} sertifikat unik)` : "Mode pratinjau lokal — otomatis sinkron ke Google Sheets sheet Rekap Sertifikasi saat online di Vercel"}</div>
+    ` : subTab==="nonsertifikasi" ? `
+      <div class="table-wrap">${tableToolbar("Cari nama pegawai, NIP, ULTG, atau judul diklat…", nonFiltered.length)}<div class="table-scroll"><table style="min-width:980px">
+        <thead><tr><th>Nama Pegawai</th><th>NIP</th><th>Sub Unit / ULTG</th><th>Judul Diklat / Pelatihan</th><th>Tanggal Pelaksanaan</th><th>Nomor Sertifikat</th><th>Status</th></tr></thead>
+        <tbody>${nonFiltered.length ? nonFiltered.map(r=>`<tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:9px">
+              <span class="avatar"><span class="circ" style="background:#E6F8F1;color:#047857">${escapeHtml(initials(r.nama))}</span></span>
+              <div>
+                <div style="font-weight:700;color:var(--ink)">${escapeHtml(r.nama)}</div>
+                <div style="font-size:11px;color:var(--muted);max-width:220px;line-height:1.3">${escapeHtml(r.jabatan||"")}</div>
+              </div>
+            </div>
+          </td>
+          <td style="font-family:'IBM Plex Mono',monospace;font-size:12px">${escapeHtml(r.nip||"–")}</td>
+          <td><span class="badge" style="background:${r.subUnit==='UPT Palembang'?'#E8F2FC':'#EEF2FF'};color:${r.subUnit==='UPT Palembang'?'#005BAA':'#4338CA'}">${escapeHtml(r.subUnit)}</span></td>
+          <td style="font-weight:600;color:var(--ink)">${escapeHtml(r.judul)}</td>
+          <td style="white-space:nowrap;font-size:12.5px">${fmtRentangTgl(r.tglMulai, r.tglSelesai)}</td>
+          <td style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:${r._st==='Dalam Proses'?'#64748B':'var(--ink)'}">${escapeHtml(r.nomor||"–")}</td>
+          <td>${certBadge(r._st)}</td></tr>`).join("") : `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:26px">Tidak ada data pelatihan non-sertifikasi sesuai filter saat ini.</td></tr>`}</tbody>
+      </table></div></div>
+      <div class="src-note ${isLive?'ok':''}">${icon(isLive?"check":"alert",12,2.4)} ${isLive ? `Sumber aktif: Google Sheets — sheet "Rekap Non sertifikasi" (difilter khusus UPT Palembang & ULTG · ${allNon.length} pelatihan)` : "Mode pratinjau lokal — otomatis sinkron ke Google Sheets sheet Rekap Non sertifikasi saat online di Vercel"}</div>
+    ` : `
+      <div class="table-wrap">${tableToolbar("Cari nama tim, nomor SK, atau tentang…", skRows.length)}<div class="table-scroll"><table>
+        <thead><tr><th>Nama Tim / SK</th><th>Nomor SK</th><th>Tentang</th><th>Tanggal Terbit</th><th>Status</th></tr></thead>
+        <tbody>${skRows.map(r=>`<tr>
+          <td><b>${escapeHtml(r.nama)}</b></td>
+          <td style="font-family:'IBM Plex Mono',monospace;font-size:12px">${escapeHtml(r.nomor)}</td>
+          <td>${escapeHtml(r.tentang)}</td>
+          <td>${fmtTgl(r.terbit)}</td>
+          <td><span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)}${escapeHtml(r.status)}</span></td></tr>`).join("")}</tbody>
+      </table></div></div>
+      ${sourceNote("sktim","SK_Tim")}
+    `}`;
+
+  return {
+    html,
+    draw:()=>{
+      const el1 = document.getElementById("c_sertKat");
+      if(el1 && katArr.length){
+        const palette = ["#005BAA","#0284C7","#059669","#D97706","#7C3AED","#0F766E","#2563EB"];
+        const opts1 = baseOpts("sertifikat", true);
+        opts1.plugins.legend = { display:false };
+        opts1.scales.x.ticks = { ...opts1.scales.x.ticks, stepSize:1, precision:0 };
+        charts.sertKat = new Chart(el1, {
+          type:"bar",
+          data:{
+            labels: katArr.map(x=>x.label),
+            datasets:[{
+              label:"Jumlah Sertifikat",
+              data: katArr.map(x=>x.count),
+              backgroundColor: katArr.map((_,i)=>palette[i%palette.length]),
+              borderRadius:6,
+              maxBarThickness:26
+            }]
+          },
+          options: opts1
+        });
+      }
+
+      const el2 = document.getElementById("c_sertEmp");
+      if(el2 && empArr.length){
+        const opts2 = baseOpts("sertifikat/diklat", true);
+        opts2.scales.x.stacked = true;
+        opts2.scales.y.stacked = true;
+        opts2.scales.x.ticks = { ...opts2.scales.x.ticks, stepSize:1, precision:0 };
+        charts.sertEmp = new Chart(el2, {
+          type:"bar",
+          data:{
+            labels: empArr.map(x=>x.subUnit==="UPT Palembang" ? x.nama : `${x.nama} (${x.subUnit.replace(/^ULTG\s+/,"")})`),
+            datasets:[
+              { label:"Sertifikasi BNSP", data:empArr.map(x=>x.sert), backgroundColor:"#005BAA", borderRadius:4, maxBarThickness:22 },
+              { label:"Non-Sertifikasi (Pelatihan)", data:empArr.map(x=>x.non), backgroundColor:"#10B981", borderRadius:4, maxBarThickness:22 }
+            ]
+          },
+          options: opts2
+        });
+      }
+    }
+  };
 }
 
 /* ---------- DOKUMEN LINGKUNGAN ---------- */
@@ -5142,7 +5486,8 @@ loadMonaling(false);
 loadAirUji(false);
 loadAirBersih(false);
 loadBbm(false, false);
-if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, false); }, CONFIG.REFRESH_MINUTES*60000);
+loadSertifikasi(false, false);
+if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, false); loadSertifikasi(true, false); }, CONFIG.REFRESH_MINUTES*60000);
 </script>
 </body>
 </html>
