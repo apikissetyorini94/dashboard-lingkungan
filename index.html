@@ -1156,7 +1156,7 @@ const NAV = [
   { id:"beranda", label:"Dashboard", icon:"home" },
   { section:"Efisiensi & Konservasi" },
   { id:"energi", label:"Efisiensi Energi", icon:"zap", children:[
-    { id:"energi", label:"Pemakaian Energi", icon:"trend" },
+    { id:"energi", label:"Pemakaian Sendiri", icon:"trend" },
     { id:"program", label:"Program Penghematan", icon:"bulb" },
   ]},
   { id:"air", label:"Pengurangan Pencemaran Air", icon:"drop", children:[
@@ -1165,6 +1165,7 @@ const NAV = [
   ]},
   { section:"Kepatuhan & Operasional" },
   { id:"laporan", label:"Laporan Rutin", icon:"clipboard", children:[
+    { id:"lap_energi", label:"Pemakaian Sendiri", icon:"zap" },
     { id:"lap_genset", label:"Genset & Kendaraan", icon:"engine" },
     { id:"lap_air", label:"Penggunaan Air Bersih", icon:"drop" },
     { id:"lap_sampah", label:"Laporan Sampah", icon:"recycle" },
@@ -1185,8 +1186,8 @@ const NAV = [
 
 const TAB_INFO = {
   beranda:{label:"Dashboard Eksekutif", crumb:"PLN UPT Palembang · UIP3B Sumatera", icon:"home"},
-  energi:{label:"Pemakaian Energi", crumb:"Efisiensi Energi · Konsumsi Sendiri (PS)", icon:"zap"},
-  program:{label:"Program Penghematan", crumb:"Efisiensi Energi · Optimalisasi Lampu & AC", icon:"bulb"},
+  energi:{label:"Pemakaian Sendiri", crumb:"Efisiensi Energi · Live Google Sheets Pemakaian Sendiri (PS)", icon:"zap"},
+  program:{label:"Program Penghematan", crumb:"Efisiensi Energi · Optimalisasi Lampu, AC, LED & PC ke Laptop", icon:"bulb"},
   air:{label:"Penggunaan Air Bersih", crumb:"Konservasi Air · Live Google Sheets Air 2026 per GI", icon:"drop"},
   air_uji:{label:"Pengujian Air Limbah & Air Bersih", crumb:"Pengurangan Pencemaran Air · Live Google Sheets UPT Palembang", icon:"flask"},
   sampah:{label:"Pengelolaan Sampah", crumb:"Analitik · Grafik Timbulan & Pengelolaan Sampah (Sampah Pintar)", icon:"recycle"},
@@ -1196,6 +1197,7 @@ const TAB_INFO = {
   limbahb3:{label:"Pengelolaan Limbah B3", crumb:"Kepatuhan · Status TPS & Masa Simpan", icon:"trash"},
   b3_daftar:{label:"Daftar B3 UPT Palembang", crumb:"Pengelolaan B3 · Inventaris & MSDS", icon:"clipboard"},
   b3_msds:{label:"Dokumentasi MSDS & Simbol", crumb:"Pengelolaan B3 · Kepatuhan Gardu Induk", icon:"file"},
+  lap_energi:{label:"Laporan Pemakaian Sendiri", crumb:"Laporan Rutin · Input Bulanan Pemakaian Sendiri (kWh) ke Google Sheets", icon:"zap"},
   lap_genset:{label:"Laporan Genset & Kendaraan", crumb:"Laporan Rutin · Live Google Sheets Genset & Kendaraan 2026 + Input BBM", icon:"engine"},
   lap_air:{label:"Laporan Penggunaan Air Bersih", crumb:"Laporan Rutin · Input Bacaan Meteran Air 2026 ke Google Sheets", icon:"drop"},
   lap_sampah:{label:"Laporan Sampah", crumb:"Laporan Rutin · Input Data via Aplikasi Sampah Pintar", icon:"recycle"},
@@ -1267,7 +1269,8 @@ let state = {
   airBersih:{status:"idle", items:[], monthly:[], summary:null, source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1no6SP6Ng2XBwi1es0BxIaldsb3laAeXLtD2VfJCMC4g/edit#gid=1859266602", updatedAt:null, err:null, ultg:"Semua", selectedGI:"Semua", sumber:"Semua", chartMode:"total", tableMode:"usage", formSarana:"", formMonth:Math.min(11, NOW_INIT.getMonth()), formMode:"meter", formBusy:false, toast:null},
   bbm:{status:"idle", source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1jcqZuqs-My9Icg8XxxJnRe7xujN-19KfXBwpjqvcKS4/edit#gid=1047201986", summary:null, monthly:[], genset:[], kendaraan:[], updatedAt:null, err:null, showForm:false, formType:"genset", formTarget:"", formMonth:Math.min(11, NOW_INIT.getMonth()), formMode:"add", formBusy:false, toast:null, subTab:"genset", rankMode:"genset", filterBbm:"Semua"},
   sertif:{status:"idle", source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1h5VNqfGO-kuRIc7UPWqRmqqWr4twb4wMvt23tvq51-c/edit#gid=614937486", updatedAt:null, err:null, summary:null, sertifikasi:[], nonSertifikasi:[], subUnit:"Semua", statusFilter:"Semua", subTab:"sertifikasi"},
-  msds:{status:"idle", source:"demo", canWrite:false, hasFolder2027:false, rootFolderUrl:"https://drive.google.com/drive/folders/1uuq1nrO53UdSIElmG9iV6FWcIQ8-tdcs", availableYears:["2027","2026","2025","2024"], years:{}, masterGi:[], year:"2026", ultg:"Semua", statusFilter:"Semua", subTab:"gardu", showForm:true, formUltg:"ULTG Keramasan", formGi:"GI Keramasan", formKet:"", formFiles:[], formBusy:false, initBusy:false, toast:null, updatedAt:null, err:null}
+  msds:{status:"idle", source:"demo", canWrite:false, hasFolder2027:false, rootFolderUrl:"https://drive.google.com/drive/folders/1uuq1nrO53UdSIElmG9iV6FWcIQ8-tdcs", availableYears:["2027","2026","2025","2024"], years:{}, masterGi:[], year:"2026", ultg:"Semua", statusFilter:"Semua", subTab:"gardu", showForm:true, formUltg:"ULTG Keramasan", formGi:"GI Keramasan", formKet:"", formFiles:[], formBusy:false, initBusy:false, toast:null, updatedAt:null, err:null},
+  energiLive:{status:"idle", source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/13n5coPIwF4mOJBC3VBSKCYeh9pr33Bk-Ie2c3CdlPJg/edit#gid=1336675569", updatedAt:null, err:null, pemakaianSendiri:null, programs:null, psYear:"2026", psUltg:"Semua", psLokasi:"Semua", progYear:"2026", progTab:"ringkasan", formYear:2026, formMonth:Math.min(11, NOW_INIT.getMonth()), formUltg:"ULTG Keramasan", formLokasi:"GI Keramasan", formBusy:false, toast:null}
 };
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -1523,7 +1526,7 @@ async function loadSheets(){
   render();
 }
 
-function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, true); loadSertifikasi(true, true); loadMsds(true, true); }
+function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, true); loadSertifikasi(true, true); loadMsds(true, true); loadEnergi(true, true); }
 
 function updateSyncPill(){
   const el=document.getElementById("sync-status");
@@ -2598,6 +2601,203 @@ function exportMsdsCsv(){
   setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
 }
 
+/* ---------- LIVE EFISIENSI ENERGI (PEMAKAIAN SENDIRI + PROGRAM PENGHEMATAN) ---------- */
+async function loadEnergi(force, nocache){
+  if(state.energiLive.status==="loading") return;
+  if(!force && state.energiLive.status==="ready" && state.energiLive.source==="google_sheets") return;
+  state.energiLive = {...state.energiLive, status:"loading", err:null};
+  if(state.active==="energi" || state.active==="program" || state.active==="lap_energi") render();
+  try{
+    const qs = nocache ? "?nocache=1" : "";
+    const r = await fetch(`/api/energi${qs}`);
+    if(!r.ok){
+      let msg = "HTTP "+r.status;
+      try{ const j = await r.json(); if(j.error) msg = j.error + (j.detail ? " — "+j.detail : ""); }catch(_){}
+      throw new Error(msg);
+    }
+    const data = await r.json();
+    if(!data || !data.pemakaianSendiri) throw new Error("Format respons Efisiensi Energi tidak dikenali.");
+    state.energiLive = {
+      ...state.energiLive,
+      status:"ready",
+      source:"google_sheets",
+      canWrite: !!data.canWrite,
+      spreadsheetUrl: data.spreadsheetUrl || state.energiLive.spreadsheetUrl,
+      pemakaianSendiri: data.pemakaianSendiri,
+      programs: data.programs || null,
+      updatedAt: data.updatedAt || new Date().toISOString(),
+      err: null
+    };
+  }catch(e){
+    state.energiLive = {
+      ...state.energiLive,
+      status:"ready",
+      source:"demo",
+      err: e.message
+    };
+  }
+  render();
+}
+
+function buildFallbackEnergi(){
+  const e = DATA.energy;
+  const makeMonthly = (key) => e.monthly.map((m, idx)=>({ idx, bulan:MONTHS[idx], full:MONTH_FULL[idx], kwh:m[key]>0?m[key]:null, filledCount:m[key]>0?21:0 }));
+  const byYear = {
+    "2026":{ year:"2026", totalKwh:e.summary.total2026, filledMonths:3, lastFilledMonth:"Mar", avgMonthly:Math.round(e.summary.avg2026), peakMonth:{bulan:"Mar",kwh:278912}, monthly:makeMonthly("y2026"), perLokasi:[] },
+    "2025":{ year:"2025", totalKwh:e.summary.total2025, filledMonths:12, lastFilledMonth:"Des", avgMonthly:Math.round(e.summary.avg2025), peakMonth:{bulan:"Jul",kwh:289011}, monthly:makeMonthly("y2025"), perLokasi:e.top5_2025.map(x=>({ultg:"UPT Palembang",lokasi:x.lokasi,months:Array(12).fill(null),total:x.total,filledCount:12,avg:Math.round(x.total/12)})) }
+  };
+  const locations = MSDS_MASTER_GI.map(m=>({ ultg:m.ultg, lokasi:m.gi }));
+  const lampuItems = e.lampu.map(x=>({ tahun:"2025", ultg:"UPT Palembang", lokasi:x.lokasi, unitCount:0, kwh:x.efi, gj:Math.round(x.efi*0.0036*100)/100, rp:Math.round(x.hemat) }));
+  const acItems = e.ac.map(x=>({ tahun:"2025", ultg:"", lokasi:x.unit, unitCount:x.jumlah, kwh:x.efi, gj:Math.round(x.efi*0.0036*100)/100, rp:Math.round(x.hemat) }));
+  const p2025 = {
+    year:"2025", totalKwh:e.summary.efiTotal2025, totalGj:Math.round(e.summary.efiTotal2025*0.0036*100)/100,
+    totalRp:Math.round(e.summary.hematTotal2025), co2Ton:Math.round(e.summary.efiTotal2025*0.8/1000*100)/100,
+    programCount:2,
+    programs:[
+      { year:"2025", program:"Optimalisasi Jam Lampu", shortName:"Jam Lampu", totalKwh:e.summary.efiLampu2025, totalGj:Math.round(e.summary.efiLampu2025*0.0036*100)/100, totalRp:Math.round(e.summary.hematLampu2025), totalUnit:0, locationCount:lampuItems.length, items:lampuItems },
+      { year:"2025", program:"Optimalisasi Jam AC", shortName:"Jam AC", totalKwh:e.summary.efiAC2025, totalGj:Math.round(e.summary.efiAC2025*0.0036*100)/100, totalRp:Math.round(e.summary.hematAC2025), totalUnit:acItems.reduce((s,x)=>s+x.unitCount,0), locationCount:acItems.length, items:acItems }
+    ],
+    topLocations: lampuItems.slice(0,12).map(x=>({ lokasi:x.lokasi, ultg:x.ultg, lampu:Math.round(x.kwh), ac:0, led:0, pc:0, totalKwh:Math.round(x.kwh), totalRp:x.rp }))
+  };
+  return {
+    isLive:false,
+    pemakaianSendiri:{ availableYears:["2026","2025"], locations, byYear },
+    programs:{ availableYears:["2026","2025","2024"], byYear:{ "2026":p2025, "2025":p2025, "2024":{ year:"2024", totalKwh:0, totalGj:0, totalRp:0, co2Ton:0, programCount:0, programs:[], topLocations:[] } }, absolut:null }
+  };
+}
+
+function getEnergiLive(){
+  const isLive = state.energiLive.source==="google_sheets" && !!state.energiLive.pemakaianSendiri;
+  if(!isLive) return buildFallbackEnergi();
+  return {
+    isLive:true,
+    pemakaianSendiri: state.energiLive.pemakaianSendiri,
+    programs: state.energiLive.programs
+  };
+}
+
+function setEnergiFilter(field, val){
+  state.energiLive[field] = val;
+  if(field==="psUltg") state.energiLive.psLokasi = "Semua";
+  render();
+}
+
+function selectPsLokasi(lok, scrollToChart){
+  state.energiLive.psLokasi = lok;
+  render();
+  if(scrollToChart){
+    setTimeout(()=>{
+      const el = document.getElementById("ps-charts-anchor");
+      if(el) el.scrollIntoView({ behavior:"smooth", block:"start" });
+    }, 60);
+  }
+}
+
+function openEnergiInput(ultg, lokasi, year, monthIdx){
+  if(ultg) state.energiLive.formUltg = ultg;
+  if(lokasi) state.energiLive.formLokasi = lokasi;
+  if(year) state.energiLive.formYear = parseInt(year, 10);
+  if(typeof monthIdx==="number") state.energiLive.formMonth = monthIdx;
+  state.energiLive.toast = null;
+  if(state.active!=="lap_energi"){
+    state.active = "lap_energi";
+    state.openGroups.laporan = true;
+  }
+  render();
+  setTimeout(()=>{
+    const el = document.getElementById("energi-input-card");
+    if(el) el.scrollIntoView({ behavior:"smooth", block:"start" });
+  }, 60);
+}
+
+function onEnergiFormUltgChange(ultg){
+  const { pemakaianSendiri } = getEnergiLive();
+  const locs = (pemakaianSendiri.locations||[]).filter(x=>x.ultg===ultg);
+  state.energiLive.formUltg = ultg;
+  state.energiLive.formLokasi = locs.length ? locs[0].lokasi : "";
+  render();
+}
+
+async function submitEnergiForm(ev){
+  ev.preventDefault();
+  if(state.energiLive.formBusy) return;
+  const fd = new FormData(ev.target);
+  const tahun = parseInt(fd.get("tahun"), 10);
+  const bulanIdx = parseInt(fd.get("bulanIdx"), 10);
+  const ultg = String(fd.get("ultg") || state.energiLive.formUltg || "").trim();
+  const lokasi = String(fd.get("lokasi") || state.energiLive.formLokasi || "").trim();
+  const kwh = parseFloat(String(fd.get("kwh") || "").replace(",", "."));
+
+  if(!lokasi || isNaN(kwh) || kwh < 0){
+    state.energiLive.toast = { ok:false, msg:"Pilih lokasi dan masukkan nilai Pemakaian Sendiri (kWh) yang valid (≥ 0)." };
+    render(); return;
+  }
+
+  state.energiLive.formYear = tahun;
+  state.energiLive.formMonth = bulanIdx;
+  state.energiLive.formUltg = ultg;
+  state.energiLive.formLokasi = lokasi;
+  state.energiLive.formBusy = true;
+  state.energiLive.toast = null;
+  render();
+
+  try{
+    const r = await fetch("/api/energi", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ tahun, bulanIdx, ultg, lokasi, kwh })
+    });
+    const j = await r.json();
+    if(!r.ok || !j.ok) throw new Error(j.error || "Gagal menyimpan Pemakaian Sendiri ke Google Sheets.");
+    state.energiLive.formBusy = false;
+    state.energiLive.toast = { ok:true, msg:(j.message || "Tersimpan ke Google Sheets Pemakaian Sendiri!") + " Grafik diperbarui otomatis." };
+    await loadEnergi(true, true);
+  }catch(err){
+    state.energiLive.formBusy = false;
+    state.energiLive.toast = { ok:false, msg: err.message || "Gagal mengirim ke Google Sheets." };
+    render();
+  }
+}
+
+function exportPemakaianSendiriCsv(){
+  const { pemakaianSendiri } = getEnergiLive();
+  const yr = state.energiLive.psYear || pemakaianSendiri.availableYears[0] || "2026";
+  const yObj = pemakaianSendiri.byYear[yr];
+  if(!yObj) return;
+  const esc = v => `"${String(v==null?"":v).replace(/"/g,'""')}"`;
+  const h = ["Tahun","ULTG","Lokasi",...MONTHS.map(m=>`${m} (kWh)`),"Total (kWh)","Rata-rata/Bln (kWh)"];
+  const lines = [h.map(esc).join(",")].concat((yObj.perLokasi||[]).map(x=>[
+    yr, x.ultg, x.lokasi, ...x.months.map(v=>v!==null?v:""), x.total, x.avg
+  ].map(esc).join(",")));
+  const blob = new Blob(["\uFEFF"+lines.join("\r\n")], { type:"text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `Pemakaian_Sendiri_${yr}_PLN_UPT_Palembang.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+}
+
+function exportProgramEnergiCsv(){
+  const { programs } = getEnergiLive();
+  const yr = state.energiLive.progYear || "2026";
+  const pObj = programs && programs.byYear ? programs.byYear[yr] : null;
+  if(!pObj) return;
+  const esc = v => `"${String(v==null?"":v).replace(/"/g,'""')}"`;
+  const h = ["Tahun","Program","ULTG","Lokasi","Jumlah Unit","Efisiensi (kWh/th)","Efisiensi (GJ/th)","Penghematan (Rp/th)"];
+  const rows = [];
+  (pObj.programs||[]).forEach(p=>{
+    (p.items||[]).forEach(it=>{
+      rows.push([yr, p.program, it.ultg||"", it.lokasi, it.unitCount||0, it.kwh, it.gj, it.rp].map(esc).join(","));
+    });
+  });
+  const blob = new Blob(["\uFEFF"+[h.map(esc).join(","), ...rows].join("\r\n")], { type:"text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `Program_Penghematan_Energi_${yr}_PLN_UPT_Palembang.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+}
+
 let charts={};
 function destroyCharts(){ Object.values(charts).forEach(c=>c&&c.destroy()); charts={}; }
 
@@ -3336,65 +3536,465 @@ function tableToolbar(placeholder, total){
   </div>`;
 }
 
-/* ---------- ENERGI ---------- */
+/* ---------- PEMAKAIAN SENDIRI (PS) ---------- */
 function energi(){
-  const e=DATA.energy;
-  return { html:`
+  if(state.energiLive.status==="idle"){ setTimeout(()=>loadEnergi(false, false), 15); }
+  const { isLive, pemakaianSendiri: ps } = getEnergiLive();
+  const years = ps.availableYears || ["2026","2025"];
+  const selYear = ps.byYear[state.energiLive.psYear] ? state.energiLive.psYear : years[0];
+  const yCur = ps.byYear[selYear];
+  const y25 = ps.byYear["2025"];
+  const y26 = ps.byYear["2026"];
+
+  const ultgList = [...new Set((yCur.perLokasi||[]).map(x=>x.ultg))];
+  const selUltg = state.energiLive.psUltg || "Semua";
+  const baseLocs = selUltg==="Semua" ? (yCur.perLokasi||[]) : (yCur.perLokasi||[]).filter(x=>x.ultg===selUltg);
+
+  if(state.energiLive.psLokasi!=="Semua" && !baseLocs.some(x=>x.lokasi===state.energiLive.psLokasi)){
+    state.energiLive.psLokasi = "Semua";
+  }
+  const selLok = state.energiLive.psLokasi || "Semua";
+  const isAll = selLok==="Semua";
+  const focusLoc = isAll ? null : baseLocs.find(x=>x.lokasi===selLok);
+
+  // Hitung seri bulanan 2025 vs 2026 sesuai filter ULTG / Lokasi
+  const calcSeries = (yObj) => {
+    if(!yObj) return Array(12).fill(null);
+    if(!yObj.perLokasi || !yObj.perLokasi.length) return yObj.monthly.map(m=>m.kwh);
+    const subset = yObj.perLokasi.filter(x=>{
+      if(selUltg!=="Semua" && x.ultg!==selUltg) return false;
+      if(!isAll && x.lokasi!==selLok) return false;
+      return true;
+    });
+    return MONTHS.map((_, mi)=>{
+      let sum = 0, has = false;
+      subset.forEach(it=>{ if(it.months[mi]!==null && it.months[mi]>0){ sum += it.months[mi]; has = true; } });
+      return has ? Math.round(sum) : null;
+    });
+  };
+
+  const s25 = calcSeries(y25);
+  const s26 = calcSeries(y26);
+  const sCur = selYear==="2025" ? s25 : (selYear==="2026" ? s26 : calcSeries(yCur));
+  const filledCur = sCur.map((v,i)=>({ bulan:MONTHS[i], full:MONTH_FULL[i], val:v })).filter(x=>x.val!==null && x.val>0);
+  const totalCur = filledCur.reduce((s,x)=>s+x.val, 0);
+  const avgCur = filledCur.length ? Math.round(totalCur / filledCur.length) : 0;
+  const peakCur = filledCur.length ? filledCur.reduce((a,b)=>b.val>a.val?b:a) : { bulan:"–", full:"–", val:0 };
+  const total25 = s25.reduce((s,v)=>s+(v||0), 0);
+  const total26 = s26.reduce((s,v)=>s+(v||0), 0);
+  const filled26Cnt = s26.filter(v=>v!==null && v>0).length;
+  const activeLocs = baseLocs.filter(x=>x.total>0).sort((a,b)=>b.total-a.total);
+  const topLoc = activeLocs[0] || null;
+
+  // Perbandingan YoY pada bulan yang sama-sama terisi antara 2025 & 2026
+  let yoy25 = 0, yoy26 = 0, yoyMonths = 0;
+  for(let i=0;i<12;i++){
+    if(s25[i]>0 && s26[i]>0){ yoy25 += s25[i]; yoy26 += s26[i]; yoyMonths++; }
+  }
+  const yoyDiffPct = yoy25>0 ? ((yoy26 - yoy25) / yoy25 * 100) : 0;
+
+  const srcBadge = state.energiLive.status==="loading"
+    ? `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("clock",12,2.2)} Menyinkronkan Sheets…</span>`
+    : isLive
+      ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)} Live Sheets · Pemakaian Sendiri (${(ps.locations||[]).length} lokasi)</span>`
+      : `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("alert",12,2.2)} Mode Pratinjau · Pemakaian Sendiri</span>`;
+
+  const kpis = [
+    { ic:"zap", c:"#005BAA", bg:"#E8F2FC", v:fmt(totalCur), unit:"kWh", l:`Total Pemakaian Sendiri ${selYear}`, sub:filledCur.length ? `Terisi ${filledCur.length} bulan (Jan–${filledCur[filledCur.length-1].bulan})` : "Belum ada data" },
+    { ic:"gauge", c:"#0284C7", bg:"#E3F6FE", v:fmt(avgCur), unit:"kWh/bln", l:`Rata-rata per Bulan (${selYear})`, sub:`Puncak: ${peakCur.full} (${fmt(peakCur.val)} kWh)` },
+    { ic:"trend", c:yoyDiffPct>0?"#D97706":"#059669", bg:yoyDiffPct>0?"#FEF3C7":"#E6F8F1", v:(yoyDiffPct>=0?"+":"")+fmt1(yoyDiffPct)+"%", unit:"", l:`Tren 2026 vs 2025 (${yoyMonths} bln)`, sub:`${fmt(yoy26)} vs ${fmt(yoy25)} kWh` },
+    { ic:"grid", c:"#059669", bg:"#E6F8F1", v:topLoc ? fmt(topLoc.total) : "–", unit:topLoc?"kWh":"", l:`Lokasi Tertinggi (${selYear})`, sub:topLoc ? `${topLoc.lokasi} (${topLoc.ultg.replace(/^ULTG\s+/,"")})` : "–" }
+  ];
+
+  const rankHeight = Math.max(270, Math.min(540, activeLocs.slice(0,15).length * 29 + 50));
+
+  const html = `
     <div class="section-head"><div class="icon-badge" style="background:#E8F2FC;color:#005BAA">${icon("zap",20,2.1)}</div>
-      <div><h2>Efisiensi Energi</h2><p>Pemakaian energi sendiri (PS) operasional PLN UPT Palembang · UIP3B Sumatera.</p></div></div>
-    <div class="kpi-grid">
-      <div class="kpi-card"><div class="kpi-accent" style="background:#005BAA"></div><div class="kpi-icon" style="background:#E8F2FC;color:#005BAA">${icon("zap",17,2)}</div><div><div class="kpi-value">${fmt(e.summary.total2025)}</div><div class="kpi-label">Total 2025 (kWh)</div></div></div>
-      <div class="kpi-card"><div class="kpi-accent" style="background:#059669"></div><div class="kpi-icon" style="background:#E6F8F1;color:#059669">${icon("zap",17,2)}</div><div><div class="kpi-value">${fmt(e.summary.total2026)}</div><div class="kpi-label">Total 2026 s.d. Mar (kWh)</div></div></div>
-      <div class="kpi-card"><div class="kpi-accent" style="background:#0096D6"></div><div class="kpi-icon" style="background:#E3F6FE;color:#0284C7">${icon("gauge",17,2)}</div><div><div class="kpi-value">${fmt(e.summary.avg2025)}</div><div class="kpi-label">Rata-rata/Bulan 2025 (kWh)</div></div></div>
-      <div class="kpi-card"><div class="kpi-accent" style="background:#D97706"></div><div class="kpi-icon" style="background:#FEF3C7;color:#D97706">${icon("gauge",17,2)}</div><div><div class="kpi-value">${fmt(e.summary.avg2026)}</div><div class="kpi-label">Rata-rata/Bulan 2026 (kWh)</div></div></div>
+      <div><h2>Pemakaian Sendiri (PS) — PLN UPT Palembang</h2><p>Pemantauan konsumsi listrik Pemakaian Sendiri bulanan per Gardu Induk & Kantor dari Google Sheets <b>Pemakaian Sendiri</b>.</p></div></div>
+
+    <div class="em-hero">
+      <div>
+        <div class="em-hero-eyebrow">${icon("zap",14,2.2,"#FFD100")} Monitoring Pemakaian Sendiri · Sheet "Pemakaian Sendiri"</div>
+        <h3>${isAll ? `PEMAKAIAN SENDIRI ${selYear}: ${fmt(totalCur)} kWh (${activeLocs.length} LOKASI AKTIF)` : `${escapeHtml(focusLoc.lokasi)} (${selYear}) — ${fmt(totalCur)} kWh`}</h3>
+        <p>${isAll
+          ? `Perbandingan periode yang sama (${yoyMonths} bulan pertama): 2026 sebesar <b>${fmt(yoy26)} kWh</b> dibanding 2025 sebesar <b>${fmt(yoy25)} kWh</b> (${yoyDiffPct>=0?"naik +":"turun "}${fmt1(Math.abs(yoyDiffPct))}%). Untuk mengisi data bulanan terbaru, gunakan menu <b>Laporan Rutin → Pemakaian Sendiri</b>.`
+          : `Induk unit <b>${escapeHtml(focusLoc.ultg)}</b> · Rata-rata pemakaian rutin <b>${fmt(avgCur)} kWh/bulan</b> dengan puncak pada bulan <b>${peakCur.full} (${fmt(peakCur.val)} kWh)</b>.`
+        }</p>
+      </div>
+      <div class="em-zones">
+        <div class="em-zone">
+          <div class="z-num">${fmt(total25)}</div>
+          <div class="z-lbl">Total 2025 (kWh)</div>
+          <div class="z-sub">12 bulan penuh</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${fmt(total26)}</div>
+          <div class="z-lbl">Total 2026 (kWh)</div>
+          <div class="z-sub">${filled26Cnt} bulan terisi</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${activeLocs.length}</div>
+          <div class="z-lbl">Lokasi Terukur</div>
+          <div class="z-sub">dari ${baseLocs.length} sarana</div>
+        </div>
+      </div>
     </div>
-    <div class="note">${icon("alert",16,2)}<div>Data 2026 baru terisi Januari–Maret, sehingga total tahunannya belum sebanding dengan 2025. Perbandingan paling adil dilakukan per bulan pada grafik di bawah.</div></div>
-    <div class="panel"><div class="panel-head"><h3>${icon("trend",16,2,"#005BAA")} Tren Pemakaian Energi Sendiri per Bulan (kWh)</h3></div><div class="chart-box"><canvas id="c_em2"></canvas></div></div>
-    <div class="split">
-      <div class="table-wrap"><div class="table-scroll"><table><thead><tr><th>Bulan</th><th class="num">2025 (kWh)</th><th class="num">2026 (kWh)</th><th class="num">Selisih</th></tr></thead><tbody>
-        ${e.monthly.map(m=>{const diff=m.y2026-m.y2025; const has=m.y2026>0; return `<tr><td><b>${m.bulan}</b></td><td class="num">${fmt(m.y2025)}</td><td class="num">${has?fmt(m.y2026):"–"}</td><td class="num" style="font-weight:600;color:${!has?'#94A3B8':diff>0?'#DC2626':'#047857'}">${has?(diff>0?'+':'')+fmt(diff):"–"}</td></tr>`;}).join("")}
-      </tbody></table></div></div>
-      <div class="panel"><div class="panel-head"><h3>${icon("trend",16,2,"#059669")} Perbandingan Bulan Terisi (2025 vs 2026)</h3></div><div class="chart-box sm"><canvas id="c_emCompare"></canvas></div></div>
-    </div>`,
+
+    <div class="em-filter-bar" id="ps-charts-anchor">
+      <div class="em-filter-group">
+        ${srcBadge}
+        <div class="em-tabs" style="margin:0">
+          ${years.map(yr=>`<button class="em-tab ${selYear===yr?'active':''}" onclick="setEnergiFilter('psYear','${yr}')">${yr}</button>`).join("")}
+        </div>
+        <select class="em-select" onchange="setEnergiFilter('psUltg',this.value)" title="Filter ULTG">
+          <option value="Semua" ${selUltg==="Semua"?"selected":""}>Semua ULTG (${(yCur.perLokasi||[]).length} lokasi)</option>
+          ${ultgList.map(u=>`<option value="${escapeHtml(u)}" ${selUltg===u?"selected":""}>${escapeHtml(u)}</option>`).join("")}
+        </select>
+        <select class="em-select" onchange="setEnergiFilter('psLokasi',this.value)" title="Pilih Lokasi / Gardu Induk">
+          <option value="Semua" ${isAll?"selected":""}>Semua Lokasi (${baseLocs.length})</option>
+          ${[...baseLocs].sort((a,b)=>b.total-a.total).map(x=>`<option value="${escapeHtml(x.lokasi)}" ${selLok===x.lokasi?"selected":""}>${escapeHtml(x.lokasi)} (${fmt(x.total)} kWh)</option>`).join("")}
+        </select>
+        ${!isAll ? `<button class="src-btn" onclick="setEnergiFilter('psLokasi','Semua')">← Semua Lokasi</button>` : ""}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn primary" onclick="openEnergiInput(state.energiLive.psUltg==='Semua'?'':state.energiLive.psUltg, state.energiLive.psLokasi==='Semua'?'':state.energiLive.psLokasi, '${selYear}')">${icon("sparkles",13,2.2)} + Input Bulanan</button>
+        <button class="src-btn" onclick="exportPemakaianSendiriCsv()">${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
+        <button class="src-btn" onclick="loadEnergi(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
+        <a class="src-btn" href="${escapeHtml(state.energiLive.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Buka Sheets</a>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-accent" style="background:${k.c}"></div><div class="kpi-icon" style="background:${k.bg};color:${k.c}">${icon(k.ic,17,2)}</div><div><div class="kpi-value">${k.v}${k.unit?` <span class="unit">${k.unit}</span>`:""}</div><div class="kpi-label">${k.l}</div><div class="kpi-sub">${k.sub}</div></div></div>`).join("")}
+    </div>
+
+    <div class="charts-row">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("trend",15,2.2,"#005BAA")} Tren Pemakaian Sendiri per Bulan — 2025 vs 2026 (kWh)</h3>
+            <div class="panel-sub">${isAll ? `Perbandingan total konsumsi bulanan ${selUltg==="Semua"?"seluruh UPT Palembang":selUltg}` : `Kurva bulanan khusus ${escapeHtml(focusLoc.lokasi)}`}</div>
+          </div>
+          <span class="panel-tag">kWh / bulan</span>
+        </div>
+        <div class="chart-box" style="height:300px"><canvas id="c_psTrend"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("grid",15,2.2,"#059669")} Peringkat Pemakaian Sendiri ${selYear} per Lokasi (kWh)</h3>
+            <div class="panel-sub">Top ${Math.min(15, activeLocs.length)} lokasi dengan konsumsi terbesar · klik tombol <b>Grafik →</b> di tabel bawah untuk fokus lokasi</div>
+          </div>
+          <span class="panel-tag">${activeLocs.length} lokasi</span>
+        </div>
+        <div class="chart-box" style="height:${rankHeight}px"><canvas id="c_psRank"></canvas></div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      ${tableToolbar(`Cari lokasi atau ULTG (${selYear})…`, baseLocs.length)}
+      <div class="table-scroll"><table style="min-width:1280px">
+        <thead><tr>
+          <th>ULTG</th><th>Lokasi / Gardu Induk</th>
+          ${MONTHS.map(m=>`<th class="num">${m}</th>`).join("")}
+          <th class="num">Total ${selYear}</th><th class="num">Avg/Bln</th><th>Aksi</th>
+        </tr></thead>
+        <tbody>${[...baseLocs].sort((a,b)=>b.total-a.total).map(x=>`<tr style="${selLok===x.lokasi?'background:#EBF4FF;':''}">
+          <td><span class="badge" style="background:#E8F2FC;color:#005BAA">${escapeHtml(x.ultg.replace(/^ULTG\s+/,""))}</span></td>
+          <td><b>${escapeHtml(x.lokasi)}</b></td>
+          ${x.months.map(v=>`<td class="num" style="${v===null?'color:#CBD5E1':''}">${v!==null ? fmt(v) : "–"}</td>`).join("")}
+          <td class="num" style="font-weight:700;color:#005BAA">${x.total ? fmt(x.total) : "–"}</td>
+          <td class="num">${x.avg ? fmt(x.avg) : "–"}</td>
+          <td style="white-space:nowrap">
+            <button class="link-cell" style="border:none;cursor:pointer;font-family:inherit;margin-right:6px" data-l="${escapeHtml(x.lokasi)}" onclick="selectPsLokasi(this.dataset.l, true)">Grafik</button>
+            <button class="link-cell" style="border:none;cursor:pointer;font-family:inherit" data-u="${escapeHtml(x.ultg)}" data-l="${escapeHtml(x.lokasi)}" onclick="openEnergiInput(this.dataset.u, this.dataset.l, '${selYear}')">Input →</button>
+          </td>
+        </tr>`).join("")}</tbody>
+      </table></div>
+    </div>
+    <div class="src-note ${isLive?'ok':''}">${icon(isLive?"check":"alert",12,2.4)} ${isLive ? `Sumber aktif: Google Sheets — sheet "Pemakaian Sendiri" (tahun ${years.join(", ")})` : "Mode pratinjau lokal — otomatis tersinkron ke sheet Pemakaian Sendiri saat online di Vercel"}</div>`;
+
+  return {
+    html,
     draw:()=>{
-      const em=e.monthly;
-      charts.em2=new Chart(document.getElementById("c_em2"),{type:"line",data:{labels:em.map(m=>m.bulan),datasets:[
-        {label:"2025",data:em.map(m=>m.y2025),borderColor:"#005BAA",backgroundColor:"rgba(0,91,170,.14)",borderWidth:2.5,fill:true,tension:.38},
-        {label:"2026",data:em.map(m=>m.y2026>0?m.y2026:null),borderColor:"#059669",backgroundColor:"rgba(5,150,105,.18)",borderWidth:3,fill:true,tension:.38,spanGaps:false}
-      ]},options:lineOpts(" kWh")});
-      const filled=em.filter(m=>m.y2026>0);
-      charts.cmp=new Chart(document.getElementById("c_emCompare"),{type:"bar",data:{labels:filled.map(m=>m.bulan),datasets:[
-        {label:"2025",data:filled.map(m=>m.y2025),backgroundColor:"#005BAA",borderRadius:6},
-        {label:"2026",data:filled.map(m=>m.y2026),backgroundColor:"#059669",borderRadius:6}
-      ]},options:barOpts(v=>fmt(v)+" kWh",true)});
-    }};
+      const el1 = document.getElementById("c_psTrend");
+      if(el1){
+        const ds = [
+          { label:"2025", data:s25, borderColor:"#005BAA", backgroundColor:"rgba(0,91,170,.12)", borderWidth:2.5, fill:true, tension:.35, pointRadius:3.5 },
+          { label:"2026", data:s26, borderColor:"#059669", backgroundColor:"rgba(5,150,105,.16)", borderWidth:3, fill:true, tension:.35, pointRadius:4, spanGaps:false }
+        ];
+        if(selYear!=="2025" && selYear!=="2026"){
+          ds.push({ label:selYear, data:sCur, borderColor:"#D97706", backgroundColor:"rgba(217,119,6,.15)", borderWidth:3, fill:false, tension:.35, pointRadius:4 });
+        }
+        charts.psTrend = new Chart(el1, { type:"line", data:{ labels:MONTHS, datasets:ds }, options:lineOpts(" kWh") });
+      }
+
+      const el2 = document.getElementById("c_psRank");
+      if(el2 && activeLocs.length){
+        const top = activeLocs.slice(0, 15);
+        const opts2 = barOpts(v=>`${fmt(v)} kWh`, false, true);
+        opts2.scales.x.beginAtZero = true;
+        charts.psRank = new Chart(el2, {
+          type:"bar",
+          data:{
+            labels: top.map(x=>x.lokasi),
+            datasets:[{
+              label:`Total ${selYear} (kWh)`,
+              data: top.map(x=>x.total),
+              backgroundColor: top.map((x,i)=> x.lokasi===selLok ? "#FFD100" : (i===0 ? "#00264D" : i<3 ? "#005BAA" : "#38BDF8")),
+              borderRadius:5,
+              maxBarThickness:22
+            }]
+          },
+          options: opts2
+        });
+      }
+    }
+  };
 }
 
-/* ---------- PROGRAM ---------- */
+/* ---------- PROGRAM PENGHEMATAN ENERGI ---------- */
 function program(){
-  const e=DATA.energy;
-  const lampu=[...e.lampu].sort((a,b)=>b.hemat-a.hemat);
-  const ac=[...e.ac].sort((a,b)=>b.hemat-a.hemat);
-  const maxL=Math.max(...lampu.map(x=>x.hemat));
-  const maxA=Math.max(...ac.map(x=>x.hemat));
-  return { html:`
+  if(state.energiLive.status==="idle"){ setTimeout(()=>loadEnergi(false, false), 15); }
+  const { isLive, pemakaianSendiri: ps, programs: progRoot } = getEnergiLive();
+  const availYears = (progRoot && progRoot.availableYears) ? progRoot.availableYears : ["2026","2025","2024"];
+  const selYear = (progRoot && progRoot.byYear && progRoot.byYear[state.energiLive.progYear]) ? state.energiLive.progYear : availYears[0];
+  const pYear = progRoot.byYear[selYear];
+  const progs = pYear ? (pYear.programs || []) : [];
+  const topLocs = pYear ? (pYear.topLocations || []) : [];
+  const progTab = state.energiLive.progTab || "ringkasan";
+
+  const psYearObj = ps && ps.byYear ? ps.byYear[selYear] : null;
+  const psTotalKwh = psYearObj ? psYearObj.totalKwh : 0;
+  const effPct = psTotalKwh > 0 ? (pYear.totalKwh / psTotalKwh * 100) : 0;
+  const treesEq = Math.round((pYear.co2Ton || 0) * 45);
+
+  const srcBadge = state.energiLive.status==="loading"
+    ? `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("clock",12,2.2)} Menyinkronkan Semua Sheet Program…</span>`
+    : isLive
+      ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)} Live Sheets · Semua Sheet Program Penghematan</span>`
+      : `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("alert",12,2.2)} Mode Pratinjau · Program Penghematan</span>`;
+
+  const kpis = [
+    { ic:"bulb", c:"#005BAA", bg:"#E8F2FC", v:fmt(pYear.totalKwh), unit:"kWh/th", l:`Total Energi Dihemat (${selYear})`, sub:`Setara ${fmt1(pYear.totalGj)} GJ/tahun` },
+    { ic:"money", c:"#059669", bg:"#E6F8F1", v:rpJt(pYear.totalRp), unit:"/th", l:`Total Penghematan Biaya (${selYear})`, sub:`≈ ${rp(pYear.totalRp/12)} / bulan` },
+    { ic:"leaf", c:"#047857", bg:"#E6F8F1", v:fmt1(pYear.co2Ton), unit:"tCO₂e", l:"Est. Emisi CO₂ Dicegah", sub:`≈ menyerap karbon ${fmt(treesEq)} pohon/th` },
+    { ic:"sparkles", c:"#D97706", bg:"#FEF3C7", v:`${progs.length}`, unit:"program", l:`Program Efisiensi Aktif (${selYear})`, sub:psTotalKwh>0 ? `≈ ${fmt1(effPct)}% dari Pemakaian Sendiri ${selYear}` : `${topLocs.length} lokasi berpartisipasi` }
+  ];
+
+  // Siapkan seri tren antar tahun (2024, 2025, 2026) per jenis program
+  const trendYears = [...availYears].sort((a,b)=>a.localeCompare(b));
+  const getProgKwh = (yr, shortName) => {
+    const py = progRoot.byYear[yr];
+    if(!py) return 0;
+    const hit = (py.programs||[]).find(p=>p.shortName===shortName);
+    return hit ? Math.round(hit.totalKwh) : 0;
+  };
+
+  const progColors = { "Jam AC":"#00AEEF", "Jam Lampu":"#005BAA", "Lampu LED":"#059669", "PC ke Laptop":"#D97706" };
+  const activeProgObj = progTab==="ringkasan" ? null : progs.find(p=>p.shortName===progTab);
+
+  const html = `
     <div class="section-head"><div class="icon-badge" style="background:#E6F8F1;color:#059669">${icon("bulb",20,2.1)}</div>
-      <div><h2>Program Penghematan Energi</h2><p>Hasil program optimalisasi jam operasi lampu (23 GI) & AC (28 unit) tahun 2025.</p></div></div>
-    <div class="kpi-grid">
-      <div class="kpi-card"><div class="kpi-accent" style="background:#005BAA"></div><div class="kpi-icon" style="background:#E8F2FC;color:#005BAA">${icon("bulb",17,2)}</div><div><div class="kpi-value">${fmt(e.summary.efiLampu2025)}</div><div class="kpi-label">EFI Lampu (kWh/th)</div><div class="kpi-sub">${rp(e.summary.hematLampu2025)}</div></div></div>
-      <div class="kpi-card"><div class="kpi-accent" style="background:#00AEEF"></div><div class="kpi-icon" style="background:#E3F6FE;color:#0284C7">${icon("ac",17,2)}</div><div><div class="kpi-value">${fmt(e.summary.efiAC2025)}</div><div class="kpi-label">EFI AC (kWh/th)</div><div class="kpi-sub">${rp(e.summary.hematAC2025)}</div></div></div>
-      <div class="kpi-card"><div class="kpi-accent" style="background:#D97706"></div><div class="kpi-icon" style="background:#FEF3C7;color:#D97706">${icon("trend",17,2)}</div><div><div class="kpi-value">${fmt(e.summary.efiTotal2025)}</div><div class="kpi-label">Total EFI (kWh/th)</div></div></div>
-      <div class="kpi-card"><div class="kpi-accent" style="background:#059669"></div><div class="kpi-icon" style="background:#E6F8F1;color:#059669">${icon("money",17,2)}</div><div><div class="kpi-value">${rpJt(e.summary.hematTotal2025)}</div><div class="kpi-label">Total Penghematan/th</div></div></div>
+      <div><h2>Program Penghematan Energi — PLN UPT Palembang</h2><p>Konsolidasi seluruh program efisiensi energi (<b>Optimalisasi Jam Lampu, Optimalisasi Jam AC, Penggantian Lampu LED, dan Penggantian PC ke Laptop</b>) langsung dari Google Sheets Efisiensi Energi.</p></div></div>
+
+    <div class="em-hero">
+      <div>
+        <div class="em-hero-eyebrow">${icon("bulb",14,2.2,"#FFD100")} Rekapitulasi Seluruh Program Penghematan · Tahun ${selYear}</div>
+        <h3>HEMAT ${fmt(pYear.totalKwh)} kWh (${rpJt(pYear.totalRp)}) — TAHUN ${selYear}</h3>
+        <p>Dari <b>${progs.length} program penghematan energi</b> yang berjalan di tahun ${selYear}, PLN UPT Palembang berhasil menghemat energi setara <b>${fmt1(pYear.totalGj)} Giga Joule</b> dan mencegah estimasi emisi gas rumah kaca sebesar <b>${fmt1(pYear.co2Ton)} ton CO₂e</b> (setara <b>${fmt(treesEq)} pohon</b> per tahun).</p>
+      </div>
+      <div class="em-zones">
+        <div class="em-zone">
+          <div class="z-num">${fmt(pYear.totalKwh)}</div>
+          <div class="z-lbl">kWh Dihemat</div>
+          <div class="z-sub">${fmt1(pYear.totalGj)} GJ / tahun</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${rpJt(pYear.totalRp)}</div>
+          <div class="z-lbl">Penghematan Rp</div>
+          <div class="z-sub">per tahun</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${fmt1(pYear.co2Ton)}</div>
+          <div class="z-lbl">Ton CO₂e</div>
+          <div class="z-sub">emisi dicegah</div>
+        </div>
+      </div>
     </div>
-    <div class="split">
-      <div class="table-wrap">${tableToolbar("Cari lokasi Program Lampu…", lampu.length)}<div class="table-scroll"><table><thead><tr><th>Lokasi (Program Lampu)</th><th class="num">EFI (kWh/th)</th><th class="num">Hemat (Rp/th)</th></tr></thead><tbody>
-        ${lampu.map(x=>`<tr><td><b>${escapeHtml(x.lokasi)}</b><div class="barbg"><div style="width:${(x.hemat/maxL*100)}%;background:#005BAA"></div></div></td><td class="num">${fmt(x.efi)}</td><td class="num">${fmt(x.hemat)}</td></tr>`).join("")}
-      </tbody></table></div></div>
-      <div class="table-wrap">${tableToolbar("Cari unit Program AC…", ac.length)}<div class="table-scroll"><table><thead><tr><th>Unit (Program AC)</th><th class="num">AC</th><th class="num">EFI (kWh/th)</th><th class="num">Hemat (Rp/th)</th></tr></thead><tbody>
-        ${ac.map(x=>`<tr><td><b>${escapeHtml(x.unit)}</b><div class="barbg"><div style="width:${(x.hemat/maxA*100)}%;background:#00AEEF"></div></div></td><td class="num">${x.jumlah}</td><td class="num">${fmt(x.efi)}</td><td class="num">${fmt(x.hemat)}</td></tr>`).join("")}
-      </tbody></table></div></div>
-    </div>`,
-    draw:()=>{}};
+
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        ${srcBadge}
+        <div class="em-tabs" style="margin:0">
+          ${availYears.map(yr=>`<button class="em-tab ${selYear===yr?'active':''}" onclick="setEnergiFilter('progYear','${yr}')">Tahun ${yr} <span class="cnt">${progRoot.byYear[yr]?progRoot.byYear[yr].programCount:0}</span></button>`).join("")}
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn" onclick="exportProgramEnergiCsv()">${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
+        <button class="src-btn" onclick="loadEnergi(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
+        <a class="src-btn" href="${escapeHtml(state.energiLive.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Buka Google Sheets</a>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-accent" style="background:${k.c}"></div><div class="kpi-icon" style="background:${k.bg};color:${k.c}">${icon(k.ic,17,2)}</div><div><div class="kpi-value">${k.v}${k.unit?` <span class="unit">${k.unit}</span>`:""}</div><div class="kpi-label">${k.l}</div><div class="kpi-sub">${k.sub}</div></div></div>`).join("")}
+    </div>
+
+    <div class="charts-row">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("bulb",15,2.2,"#005BAA")} Kontribusi Penghematan per Program — ${selYear} (kWh/th)</h3>
+            <div class="panel-sub">Program mana yang menyumbang penghematan listrik terbesar di tahun ${selYear}</div>
+          </div>
+          <span class="panel-tag">${progs.length} program</span>
+        </div>
+        <div class="chart-box" style="height:260px"><canvas id="c_progByType"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("trend",15,2.2,"#059669")} Pertumbuhan Penghematan Energi (2024–2026)</h3>
+            <div class="panel-sub">Perbandingan total penghematan (kWh/tahun) antar tahun berdasarkan masing-masing program</div>
+          </div>
+          <span class="panel-tag">kWh / tahun</span>
+        </div>
+        <div class="chart-box" style="height:260px"><canvas id="c_progTrend"></canvas></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:18px">
+      <div class="panel-head">
+        <div>
+          <h3>${icon("grid",15,2.2,"#0284C7")} Top 12 Lokasi Penyumbang Penghematan Terbesar — ${selYear} (kWh/th)</h3>
+          <div class="panel-sub">Gabungan hasil efisiensi energi dari seluruh program di masing-masing Gardu Induk & Kantor</div>
+        </div>
+        <span class="panel-tag">Top ${Math.min(12, topLocs.length)} lokasi</span>
+      </div>
+      <div class="chart-box" style="height:${Math.max(260, Math.min(12, topLocs.length)*32 + 50)}px"><canvas id="c_progTopLoc"></canvas></div>
+    </div>
+
+    <div class="em-view-bar">
+      <div class="em-tabs">
+        <button class="em-tab ${progTab==='ringkasan'?'active':''}" onclick="setEnergiFilter('progTab','ringkasan')">Ringkasan Semua Program <span class="cnt">${progs.length}</span></button>
+        ${progs.map(p=>`<button class="em-tab ${progTab===p.shortName?'active':''}" onclick="setEnergiFilter('progTab','${p.shortName}')">${escapeHtml(p.program)} <span class="cnt">${p.locationCount}</span></button>`).join("")}
+      </div>
+    </div>
+
+    ${progTab==="ringkasan" || !activeProgObj ? `
+      <div class="table-wrap"><div class="table-scroll"><table>
+        <thead><tr><th>Nama Program Penghematan</th><th class="num">Lokasi</th><th class="num">Jml Unit / Lampu</th><th class="num">Efisiensi (kWh/th)</th><th class="num">Efisiensi (GJ/th)</th><th class="num">Penghematan (Rp/th)</th><th class="num">Porsi</th><th>Rincian</th></tr></thead>
+        <tbody>${progs.length ? [...progs].sort((a,b)=>b.totalKwh-a.totalKwh).map(p=>{
+          const share = pYear.totalKwh > 0 ? (p.totalKwh / pYear.totalKwh * 100) : 0;
+          const col = progColors[p.shortName] || "#005BAA";
+          return `<tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:3px;background:${col};display:inline-block"></span><b>${escapeHtml(p.program)}</b></div>
+              <div class="barbg" style="margin-top:5px"><div style="width:${share.toFixed(1)}%;background:${col}"></div></div>
+            </td>
+            <td class="num">${p.locationCount}</td>
+            <td class="num">${p.totalUnit ? fmt(p.totalUnit) : "–"}</td>
+            <td class="num" style="font-weight:700;color:#005BAA">${fmt(p.totalKwh)}</td>
+            <td class="num">${fmt1(p.totalGj)}</td>
+            <td class="num" style="font-weight:700;color:#047857">${rp(p.totalRp)}</td>
+            <td class="num">${fmt1(share)}%</td>
+            <td><button class="link-cell" style="border:none;cursor:pointer;font-family:inherit" onclick="setEnergiFilter('progTab','${p.shortName}')">Detail →</button></td>
+          </tr>`;
+        }).join("") : `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px">Belum ada data program penghematan pada tahun ${selYear}.</td></tr>`}</tbody>
+      </table></div></div>
+    ` : `
+      <div class="table-wrap">${tableToolbar(`Cari lokasi pada ${activeProgObj.program} (${selYear})…`, activeProgObj.items.length)}<div class="table-scroll"><table>
+        <thead><tr><th>Lokasi / Unit</th><th>ULTG / Keterangan</th><th class="num">Jumlah Unit</th><th class="num">Efisiensi (kWh/th)</th><th class="num">Efisiensi (GJ/th)</th><th class="num">Penghematan (Rp/th)</th></tr></thead>
+        <tbody>${activeProgObj.items.map(it=>{
+          const maxK = Math.max(1, activeProgObj.items[0].kwh);
+          const col = progColors[activeProgObj.shortName] || "#005BAA";
+          return `<tr>
+            <td><b>${escapeHtml(it.lokasi)}</b><div class="barbg"><div style="width:${(it.kwh/maxK*100).toFixed(1)}%;background:${col}"></div></div></td>
+            <td style="font-size:12.5px;color:var(--muted)">${escapeHtml(it.detail || it.ultg || "UPT Palembang")}</td>
+            <td class="num">${it.unitCount ? fmt(it.unitCount) : "–"}</td>
+            <td class="num" style="font-weight:700;color:#005BAA">${fmt1(it.kwh)}</td>
+            <td class="num">${fmt1(it.gj)}</td>
+            <td class="num" style="font-weight:700;color:#047857">${rp(it.rp)}</td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table></div></div>
+    `}
+    <div class="src-note ${isLive?'ok':''}">${icon(isLive?"check":"alert",12,2.4)} ${isLive ? `Sumber aktif: Google Sheets Efisiensi Energi — konsolidasi seluruh sheet program (Optimalisasi Jam Lampu, Optimalisasi Jam AC, Penggantian Lampu LED, Penggantian PC, Absolut Efisiensi Energi)` : "Mode pratinjau lokal — otomatis tersinkron ke seluruh sheet Program Penghematan saat online di Vercel"}</div>`;
+
+  return {
+    html,
+    draw:()=>{
+      // Chart 1: Kontribusi per program di tahun terpilih
+      const el1 = document.getElementById("c_progByType");
+      if(el1 && progs.length){
+        const sorted = [...progs].sort((a,b)=>b.totalKwh-a.totalKwh);
+        const opts1 = barOpts(v=>`${fmt(v)} kWh/th`, false, true);
+        opts1.scales.x.beginAtZero = true;
+        charts.progByType = new Chart(el1, {
+          type:"bar",
+          data:{
+            labels: sorted.map(p=>p.program),
+            datasets:[{
+              label:"Penghematan (kWh/th)",
+              data: sorted.map(p=>Math.round(p.totalKwh)),
+              backgroundColor: sorted.map(p=>progColors[p.shortName]||"#005BAA"),
+              borderRadius:6,
+              maxBarThickness:32
+            }]
+          },
+          options: opts1
+        });
+      }
+
+      // Chart 2: Pertumbuhan antar tahun (2024 vs 2025 vs 2026)
+      const el2 = document.getElementById("c_progTrend");
+      if(el2 && trendYears.length){
+        const opts2 = barOpts(v=>`${fmt(v)} kWh/th`, true, false);
+        opts2.scales.x.stacked = true;
+        opts2.scales.y.stacked = true;
+        opts2.scales.y.beginAtZero = true;
+        charts.progTrend = new Chart(el2, {
+          type:"bar",
+          data:{
+            labels: trendYears.map(yr=>`Tahun ${yr}`),
+            datasets:[
+              { label:"Optimalisasi Jam AC", data:trendYears.map(yr=>getProgKwh(yr,"Jam AC")), backgroundColor:"#00AEEF", borderRadius:4, maxBarThickness:48 },
+              { label:"Optimalisasi Jam Lampu", data:trendYears.map(yr=>getProgKwh(yr,"Jam Lampu")), backgroundColor:"#005BAA", borderRadius:4, maxBarThickness:48 },
+              { label:"Penggantian Lampu LED", data:trendYears.map(yr=>getProgKwh(yr,"Lampu LED")), backgroundColor:"#059669", borderRadius:4, maxBarThickness:48 },
+              { label:"Penggantian PC ke Laptop", data:trendYears.map(yr=>getProgKwh(yr,"PC ke Laptop")), backgroundColor:"#D97706", borderRadius:4, maxBarThickness:48 }
+            ]
+          },
+          options: opts2
+        });
+      }
+
+      // Chart 3: Top 12 Lokasi Penyumbang Penghematan Terbesar
+      const el3 = document.getElementById("c_progTopLoc");
+      if(el3 && topLocs.length){
+        const top = topLocs.slice(0, 12);
+        const opts3 = barOpts(v=>`${fmt(v)} kWh/th`, true, true);
+        opts3.scales.x.stacked = true;
+        opts3.scales.y.stacked = true;
+        opts3.scales.x.beginAtZero = true;
+        charts.progTopLoc = new Chart(el3, {
+          type:"bar",
+          data:{
+            labels: top.map(x=>x.lokasi),
+            datasets:[
+              { label:"Jam AC", data:top.map(x=>x.ac), backgroundColor:"#00AEEF", borderRadius:3, maxBarThickness:22 },
+              { label:"Jam Lampu", data:top.map(x=>x.lampu), backgroundColor:"#005BAA", borderRadius:3, maxBarThickness:22 },
+              { label:"Lampu LED", data:top.map(x=>x.led), backgroundColor:"#059669", borderRadius:3, maxBarThickness:22 },
+              { label:"PC ke Laptop", data:top.map(x=>x.pc), backgroundColor:"#D97706", borderRadius:3, maxBarThickness:22 }
+            ]
+          },
+          options: opts3
+        });
+      }
+    }
+  };
 }
 
 /* ---------- PENGGUNAAN AIR BERSIH 2026 (GRAFIK BULANAN PER GI) ---------- */
@@ -4763,6 +5363,154 @@ function lap_genset(){
     }
   };
 }
+/* ---------- LAPORAN RUTIN: PEMAKAIAN SENDIRI ---------- */
+function lap_energi(){
+  if(state.energiLive.status==="idle"){ setTimeout(()=>loadEnergi(false, false), 15); }
+  const el = state.energiLive;
+  const { isLive, pemakaianSendiri: ps } = getEnergiLive();
+  const locations = ps.locations || [];
+  const ultgOrder = ["UPT Palembang","ULTG Keramasan","ULTG Boom Baru","ULTG Borang","ULTG Betung"];
+  const ultgList = ultgOrder.filter(u=>locations.some(x=>x.ultg===u));
+  if(!ultgList.includes(el.formUltg) && ultgList.length) el.formUltg = ultgList[0];
+
+  const locsInUltg = locations.filter(x=>x.ultg===el.formUltg);
+  if(!locsInUltg.some(x=>x.lokasi===el.formLokasi) && locsInUltg.length){
+    el.formLokasi = locsInUltg[0].lokasi;
+  }
+
+  const fYear = String(el.formYear || 2026);
+  const mIdx = typeof el.formMonth==="number" ? el.formMonth : Math.min(11, NOW_INIT.getMonth());
+  const yObj = (ps.byYear && ps.byYear[fYear]) ? ps.byYear[fYear] : null;
+  const yRows = yObj ? (yObj.perLokasi || []) : [];
+
+  const curLocRow = yRows.find(x=>x.lokasi===el.formLokasi) || null;
+  const curVal = curLocRow ? curLocRow.months[mIdx] : null;
+  let prevVal = null, prevLbl = "";
+  if(curLocRow && mIdx > 0){
+    for(let m = mIdx - 1; m >= 0; m--){
+      if(curLocRow.months[m] !== null){ prevVal = curLocRow.months[m]; prevLbl = `${MONTHS[m]} ${fYear}`; break; }
+    }
+  }
+
+  // Kelengkapan input seluruh lokasi pada (fYear, mIdx)
+  const monthChecklist = locations.map(loc=>{
+    const hit = yRows.find(r=>r.lokasi===loc.lokasi);
+    const val = hit ? hit.months[mIdx] : null;
+    return { ultg:loc.ultg, lokasi:loc.lokasi, val, filled: val!==null && val>0 };
+  });
+  const filledCnt = monthChecklist.filter(x=>x.filled).length;
+
+  const srcBadge = el.status==="loading"
+    ? `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("clock",12,2.2)} Memuat Sheet Pemakaian Sendiri…</span>`
+    : isLive
+      ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)} Live Sheets · Pemakaian Sendiri (${locations.length} lokasi)</span>`
+      : `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("alert",12,2.2)} Mode Pratinjau</span>`;
+
+  const html = `
+    <div class="section-head"><div class="icon-badge" style="background:#E8F2FC;color:#005BAA">${icon("zap",20,2.1)}</div>
+      <div><h2>Laporan Rutin — Input Bulanan Pemakaian Sendiri (kWh)</h2><p>Form pengisian konsumsi Pemakaian Sendiri (PS) bulanan per Gardu Induk & Kantor yang langsung tersimpan ke Google Sheets <b>Pemakaian Sendiri</b>.</p></div></div>
+
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        ${srcBadge}
+        <span style="font-size:12.5px;color:var(--muted)">Setiap angka yang disimpan otomatis memperbarui grafik pada menu <b>Efisiensi Energi → Pemakaian Sendiri</b>.</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn primary" onclick="setActive('energi')">${icon("trend",13,2.2)} Lihat Grafik Pemakaian Sendiri →</button>
+        <button class="src-btn" onclick="loadEnergi(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
+        <a class="src-btn" href="${escapeHtml(el.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Buka Sheet Pemakaian Sendiri</a>
+      </div>
+    </div>
+
+    <div class="bbm-form-card" id="energi-input-card">
+      <div class="bbm-form-head">
+        <h3>${icon("zap",18,2.2,"#005BAA")} Form Input Pemakaian Sendiri Bulanan</h3>
+        <span class="badge" style="background:#E8F2FC;color:#005BAA">Target Sheet: Pemakaian Sendiri</span>
+      </div>
+
+      ${!el.canWrite ? `
+        <div class="note" style="margin-bottom:12px">${icon("alert",15,2)}<div><b>Aktivasi 1x tulis ke Google Sheets Pemakaian Sendiri:</b> Buka Google Sheets Efisiensi Energi → <i>Ekstensi → Apps Script</i> → tempel kode <code>scripts/energi_apps_script.gs</code> → <b>Deploy → Web app (Anyone)</b> → masukkan URL <code>/exec</code> ke Vercel Environment Variable <code>ENERGI_APPS_SCRIPT_URL</code> dan klik <b>Redeploy</b>.</div></div>` : ""}
+
+      ${el.toast ? `<div class="note ${el.toast.ok?'ok':''}" style="margin-bottom:12px">${icon(el.toast.ok?"check":"alert",15,2)}<div>${escapeHtml(el.toast.msg)}</div></div>` : ""}
+
+      <form onsubmit="submitEnergiForm(event)">
+        <div class="bbm-form-grid">
+          <div class="bbm-field">
+            <label>Tahun Pencatatan</label>
+            <select name="tahun" onchange="setEnergiFilter('formYear',parseInt(this.value,10))">
+              ${[2026,2027,2025].map(yr=>`<option value="${yr}" ${Number(fYear)===yr?"selected":""}>${yr}</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="bbm-field">
+            <label>Bulan Pencatatan</label>
+            <select name="bulanIdx" onchange="setEnergiFilter('formMonth',parseInt(this.value,10))">
+              ${MONTH_FULL.map((nm, idx)=>`<option value="${idx}" ${mIdx===idx?"selected":""}>${nm} ${fYear}</option>`).join("")}
+            </select>
+            <div class="bbm-cur-hint">Progres ${MONTH_FULL[mIdx]} ${fYear}: <b>${filledCnt}/${locations.length} lokasi</b> terisi</div>
+          </div>
+
+          <div class="bbm-field">
+            <label>Induk Unit / ULTG</label>
+            <select name="ultg" onchange="onEnergiFormUltgChange(this.value)">
+              ${ultgList.map(u=>`<option value="${escapeHtml(u)}" ${el.formUltg===u?"selected":""}>${escapeHtml(u)}</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="bbm-field">
+            <label>Lokasi / Gardu Induk</label>
+            <select name="lokasi" onchange="setEnergiFilter('formLokasi',this.value)">
+              ${locsInUltg.map(x=>`<option value="${escapeHtml(x.lokasi)}" ${el.formLokasi===x.lokasi?"selected":""}>${escapeHtml(x.lokasi)}</option>`).join("")}
+            </select>
+            <div class="bbm-cur-hint">
+              ${curVal!==null ? `Nilai saat ini (${MONTHS[mIdx]} ${fYear}): <b>${fmt(curVal)} kWh</b>` : `Belum terisi untuk ${MONTHS[mIdx]} ${fYear}`}
+              ${prevVal!==null ? ` · Bulan sebelumnya (${prevLbl}): <b>${fmt(prevVal)} kWh</b>` : ""}
+            </div>
+          </div>
+
+          <div class="bbm-field">
+            <label>Pemakaian Sendiri (kWh) *</label>
+            <input name="kwh" type="number" step="0.01" min="0" required value="${curVal!==null?curVal:""}" placeholder="Contoh: 11850">
+            <div class="bbm-cur-hint">Masukkan total konsumsi Pemakaian Sendiri (kWh) selama bulan ${MONTH_FULL[mIdx]} ${fYear}.</div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:14px">
+          <button type="submit" class="src-btn primary" style="padding:9px 18px;font-size:13px" ${el.formBusy?"disabled":""}>
+            ${icon(el.formBusy?"clock":"check",14,2.3)} ${el.formBusy ? "Menyimpan ke Google Sheets…" : "Simpan ke Sheet Pemakaian Sendiri"}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-head">
+        <div>
+          <h3>${icon("clipboard",15,2.2,"#005BAA")} Checklist Pengisian Bulan ${MONTH_FULL[mIdx]} ${fYear}</h3>
+          <div class="panel-sub">Klik <b>Isi / Edit →</b> pada lokasi mana saja untuk langsung mengisi nilai Pemakaian Sendiri bulan ${MONTH_FULL[mIdx]} ${fYear}</div>
+        </div>
+        <span class="panel-tag">${filledCnt}/${locations.length} lokasi terisi</span>
+      </div>
+      <div class="table-wrap" style="box-shadow:none;border:none;margin:0">
+        ${tableToolbar("Cari lokasi atau ULTG…", monthChecklist.length)}
+        <div class="table-scroll"><table>
+          <thead><tr><th>Induk ULTG</th><th>Lokasi / Gardu Induk</th><th class="num">${MONTH_FULL[mIdx]} ${fYear} (kWh)</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody>${monthChecklist.map(x=>`<tr style="${el.formLokasi===x.lokasi?'background:#EBF4FF;':''}">
+            <td><span class="badge" style="background:#E8F2FC;color:#005BAA">${escapeHtml(x.ultg.replace(/^ULTG\s+/,""))}</span></td>
+            <td><b>${escapeHtml(x.lokasi)}</b></td>
+            <td class="num" style="font-weight:700;color:${x.filled?'#005BAA':'#94A3B8'}">${x.filled ? fmt(x.val) : "–"}</td>
+            <td>${x.filled
+              ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)}Sudah Terisi</span>`
+              : `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("clock",12,2.2)}Belum Diisi</span>`}</td>
+            <td><button class="link-cell" style="border:none;cursor:pointer;font-family:inherit" data-u="${escapeHtml(x.ultg)}" data-l="${escapeHtml(x.lokasi)}" onclick="openEnergiInput(this.dataset.u, this.dataset.l, '${fYear}', ${mIdx})">${x.filled?"Edit →":"Isi →"}</button></td>
+          </tr>`).join("")}</tbody>
+        </table></div>
+      </div>
+    </div>`;
+
+  return { html, draw:()=>{} };
+}
+
 function lap_air(){
   if(state.airBersih.status==="idle"){ setTimeout(()=>loadAirBersih(false, false), 15); }
   const ab = state.airBersih;
@@ -6100,7 +6848,7 @@ function air_uji(){
 }
 
 /* ---------- MASTER RENDER ---------- */
-const VIEWS={beranda,energi,program,air,air_uji,sampah,sertifikasi,dokumen,medan,limbahb3,b3_daftar,b3_msds,lap_genset,lap_air,lap_sampah,lap_sf6,lap_b3};
+const VIEWS={beranda,energi,program,air,air_uji,sampah,sertifikasi,dokumen,medan,limbahb3,b3_daftar,b3_msds,lap_energi,lap_genset,lap_air,lap_sampah,lap_sf6,lap_b3};
 function render(){
   renderNav();
   updateSyncPill();
@@ -6121,7 +6869,8 @@ loadAirBersih(false);
 loadBbm(false, false);
 loadSertifikasi(false, false);
 loadMsds(false, false);
-if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, false); loadSertifikasi(true, false); loadMsds(true, false); }, CONFIG.REFRESH_MINUTES*60000);
+loadEnergi(false, false);
+if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, false); loadSertifikasi(true, false); loadMsds(true, false); loadEnergi(true, false); }, CONFIG.REFRESH_MINUTES*60000);
 </script>
 </body>
 </html>
