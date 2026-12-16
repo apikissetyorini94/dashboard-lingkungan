@@ -3936,8 +3936,8 @@ function sertifikasi(){
       const el1 = document.getElementById("c_sertKat");
       if(el1 && katArr.length){
         const palette = ["#005BAA","#0284C7","#059669","#D97706","#7C3AED","#0F766E","#2563EB"];
-        const opts1 = baseOpts("sertifikat", true);
-        opts1.plugins.legend = { display:false };
+        const opts1 = barOpts(v=>`${v} sertifikat`, false, true);
+        opts1.scales.x.beginAtZero = true;
         opts1.scales.x.ticks = { ...opts1.scales.x.ticks, stepSize:1, precision:0 };
         charts.sertKat = new Chart(el1, {
           type:"bar",
@@ -3957,7 +3957,8 @@ function sertifikasi(){
 
       const el2 = document.getElementById("c_sertEmp");
       if(el2 && empArr.length){
-        const opts2 = baseOpts("sertifikat/diklat", true);
+        const opts2 = barOpts(v=>`${v} sertifikat/diklat`, true, true);
+        opts2.scales.x.beginAtZero = true;
         opts2.scales.x.stacked = true;
         opts2.scales.y.stacked = true;
         opts2.scales.x.ticks = { ...opts2.scales.x.ticks, stepSize:1, precision:0 };
