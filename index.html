@@ -1049,6 +1049,23 @@
     .cal-toolbar, .cal-body{ padding:14px; }
     .sync-pill span:last-child, .top-btn span, .qsearch-btn span{ display:none; }
   }
+
+  /* Clean Executive 3-Pillar Summary Grid (Beranda) */
+  .exec-pillars{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-bottom:20px; }
+  .pillar-card{ background:#fff; border:1px solid var(--border); border-radius:16px; padding:18px 18px 14px; box-shadow:0 4px 14px rgba(0,38,77,.04); display:flex; flex-direction:column; gap:10px; }
+  .pillar-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding-bottom:10px; border-bottom:1px solid #EEF3F9; }
+  .pillar-title{ display:flex; align-items:center; gap:9px; font-size:14px; font-weight:800; color:var(--navy); letter-spacing:-.01em; }
+  .pillar-ic{ width:30px; height:30px; border-radius:9px; display:grid; place-items:center; flex-shrink:0; }
+  .pillar-list{ display:flex; flex-direction:column; gap:6px; }
+  .pillar-row{ width:100%; border:1px solid transparent; background:#F8FAFC; border-radius:11px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:left; cursor:pointer; font-family:inherit; transition:all .16s ease; }
+  .pillar-row:hover{ background:#EFF6FF; border-color:#BFDBFE; transform:translateY(-1px); }
+  .pillar-row-main{ min-width:0; }
+  .pillar-row-name{ font-size:12.8px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:6px; }
+  .pillar-row-sub{ font-size:11.3px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pillar-row-right{ display:flex; align-items:center; gap:7px; flex-shrink:0; }
+  .pillar-val{ font-size:12.5px; font-weight:800; color:var(--navy); font-family:'IBM Plex Mono',monospace; text-align:right; }
+  .pillar-dot{ width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  @media (max-width:1080px){ .exec-pillars{ grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
@@ -3152,360 +3169,233 @@ function calendarWidget(){
 function clampWater(v){ if(v>5000||v<-500) return null; return v; }
 
 function beranda(){
-  const e=DATA.energy, w=DATA.water;
-  const q1_25 = e.monthly.slice(0,3).reduce((s,m)=>s+m.y2025,0);
-  const q1_26 = e.monthly.slice(0,3).reduce((s,m)=>s+m.y2026,0);
-  const q1DiffPct = ((q1_26 - q1_25) / q1_25 * 100);
-  const peak25 = e.monthly.reduce((a,b)=>b.y2025>a.y2025?b:a);
-  const co2Ton = (e.summary.efiTotal2025 * 0.80) / 1000;
-  const lampuPct = (e.summary.hematLampu2025 / e.summary.hematTotal2025 * 100);
-  const acPct = 100 - lampuPct;
-  const topLampu = [...e.lampu].sort((a,b)=>b.hemat-a.hemat)[0];
-  const topAC = [...e.ac].sort((a,b)=>b.hemat-a.hemat)[0];
+  /* --- Kumpulkan ringkasan LIVE dari seluruh modul --- */
+  const hasKebijakan = LINKS.kebijakan && LINKS.kebijakan!=="#";
 
+  // 1. Tata Kelola & Legal
+  const dokRows = getData("dokumen", DOKUMEN_LINGKUNGAN);
+  const certLive = getSertifikasiLive();
+  const certTotal = certLive.sertRows.length;
+  const certAktif = certLive.sertRows.filter(r=>r._st==="Aktif").length;
+  const certProses = certLive.sertRows.filter(r=>r._st==="Dalam Proses").length;
+  const certAlert = certLive.sertRows.filter(r=>r._st==="Akan Berakhir" || r._st==="Kadaluarsa").length;
+  const certPct = certTotal ? Math.round((certAktif + certProses) / certTotal * 100) : 100;
+
+  // 2. Kepatuhan & Operasional
   const medanRows = getMedanRows();
   const medanOk = medanRows.filter(r=>r._ok).length;
-  const lb3Rows = getData("limbahb3",LIMBAH_B3);
-  const lb3Perlu = lb3Rows.filter(r=>r.status==="Perlu Tindak Lanjut").length;
+  const medanPct = medanRows.length ? Math.round(medanOk / medanRows.length * 100) : 100;
+
   const msdsLive = getMsdsLive();
   const msdsRefYear = (msdsLive.years["2027"] && msdsLive.years["2027"].uploadedGi > 0) ? msdsLive.years["2027"] : (msdsLive.years["2026"] || Object.values(msdsLive.years)[0]);
   const msdsOk = msdsRefYear ? msdsRefYear.uploadedGi : 0;
   const msdsTotal = msdsRefYear ? msdsRefYear.totalMasterGi : 21;
   const msdsYearLbl = msdsRefYear ? msdsRefYear.year : "2026";
-  const certLive = getSertifikasiLive();
-  const certRows = certLive.sertRows.map(r=>r._st);
-  const certAktif = certRows.filter(s=>s==="Aktif").length;
-  const certAlertBeranda = certRows.filter(s=>s==="Akan Berakhir" || s==="Kadaluarsa").length;
-  const certProses = certRows.filter(s=>s==="Dalam Proses").length;
-  const hasKebijakan = LINKS.kebijakan && LINKS.kebijakan!=="#";
+  const msdsPct = msdsTotal ? Math.round(msdsOk / msdsTotal * 100) : 0;
 
-  const kpis=[
-    {
-      ic:"zap", c:"#005BAA", bg:"#E8F2FC",
-      v:fmt(e.summary.total2025), unit:"kWh",
-      l:"Pemakaian Energi Sendiri 2025",
-      s:"Total setahun · rata-rata "+fmt(e.summary.avg2025)+" kWh/bln",
-      badge:(q1DiffPct>=0?"+":"")+fmt1(q1DiffPct)+"% Q1 '26",
-      badgeCls:q1DiffPct>0?"warn":"good",
-      pct:Math.min(100, Math.round(e.summary.total2026/e.summary.total2025*100)),
-      foot:"2026 YTD Mar: "+fmt(e.summary.total2026)+" kWh",
-      target:"energi"
-    },
-    {
-      ic:"bulb", c:"#059669", bg:"#E6F8F1",
-      v:fmt(e.summary.efiTotal2025), unit:"kWh/th",
-      l:"Energi Dihemat (Program EFI)",
-      s:"Lampu "+fmt(e.summary.efiLampu2025)+" + AC "+fmt(e.summary.efiAC2025)+" kWh",
-      badge:"~"+fmt1(co2Ton)+" tCO₂e",
-      badgeCls:"good",
-      pct:Math.round(lampuPct),
-      foot:"Kontribusi lampu: "+fmt1(lampuPct)+"%",
-      target:"program"
-    },
-    {
-      ic:"money", c:"#D97706", bg:"#FEF3C7",
-      v:rpJt(e.summary.hematTotal2025), unit:"/tahun",
-      l:"Nilai Penghematan Biaya 2025",
-      s:"Setara "+rp(e.summary.hematTotal2025/12)+"/bulan",
-      badge:"23 GI & 28 AC",
-      badgeCls:"good",
-      pct:100,
-      foot:"Top lokasi: "+topLampu.lokasi,
-      target:"program"
-    },
-    {
-      ic:"drop", c:"#0096D6", bg:"#E3F6FE",
-      v:fmt1(w.summary.total2025), unit:"m³",
-      l:"Konsumsi Air Bersih 2025",
-      s:"Rata-rata "+fmt1(w.summary.avg2025)+" m³/gardu · "+w.summary.totalGardu+" lokasi",
-      badge:"2026: "+fmt1(w.summary.total2026)+" m³",
-      badgeCls:"info",
-      pct:Math.min(100, Math.round(w.summary.total2026/w.summary.total2025*100)),
-      foot:"Ada anomali meteran perlu cek",
-      target:"air"
-    },
-  ];
+  const lb3Rows = getData("limbahb3", LIMBAH_B3);
+  const lb3Perlu = lb3Rows.filter(r=>r.status==="Perlu Tindak Lanjut").length;
 
-  const top5Max = Math.max(...e.top5_2025.map(x=>x.total));
-  const top5Sum = e.top5_2025.reduce((s,x)=>s+x.total,0);
-  const top5PctTotal = (top5Sum / e.summary.total2025 * 100);
-  const rankColors = [
-    "linear-gradient(90deg,#F59E0B,#FFD100)",
-    "linear-gradient(90deg,#00264D,#004B8D)",
-    "linear-gradient(90deg,#005BAA,#0082DA)",
-    "linear-gradient(90deg,#0284C7,#00AEEF)",
-    "linear-gradient(90deg,#059669,#10B981)"
-  ];
+  const sampahRows = getFilteredSampahRows();
+  const sampahTotalKg = sampahRows.reduce((s,r)=>s + (Number(r.vol_daun)||0)+(Number(r.vol_makan)||0)+(Number(r.vol_kertas)||0)+(Number(r.vol_plastik)||0)+(Number(r.vol_lain)||0), 0);
+
+  const bbmData = getBbmData();
+  const bbmGensetL = (bbmData.genset||[]).reduce((s,x)=>s+(x.total||0), 0);
+  const bbmKendL = (bbmData.kendaraan||[]).reduce((s,x)=>s+(x.total||0), 0);
+  const bbmTotalL = bbmGensetL + bbmKendL;
+
+  // 3. Efisiensi & Konservasi
+  const energiLive = getEnergiLive();
+  const ps25 = energiLive.pemakaianSendiri && energiLive.pemakaianSendiri.byYear ? energiLive.pemakaianSendiri.byYear["2025"] : null;
+  const ps26 = energiLive.pemakaianSendiri && energiLive.pemakaianSendiri.byYear ? energiLive.pemakaianSendiri.byYear["2026"] : null;
+  const ps26Total = ps26 ? ps26.totalKwh : DATA.energy.summary.total2026;
+  const ps25Total = ps25 ? ps25.totalKwh : DATA.energy.summary.total2025;
+  const ps26Last = ps26 ? ps26.lastFilledMonth : "Mar";
+
+  const progByYr = energiLive.programs && energiLive.programs.byYear ? energiLive.programs.byYear : {};
+  const progActive = (progByYr["2026"] && progByYr["2026"].totalKwh > 0) ? progByYr["2026"] : (progByYr["2025"] || { year:"2025", totalKwh:DATA.energy.summary.efiTotal2025, totalRp:DATA.energy.summary.hematTotal2025, co2Ton:72.2, programCount:2 });
+
+  const airItems = getAirBersihItems();
+  const airTotal26 = airItems.reduce((s,x)=>s+(x.total2026||0), 0);
+  const airAktifGi = airItems.filter(x=>x.total2026>0).length;
+
+  const airUjiAll = (state.airUji.rows && state.airUji.rows.length) ? state.airUji.rows : AIR_UJI_DEMO;
+  const airUjiEval = airUjiAll.filter(r=>r.status==="ok" || r.status==="exceed");
+  const airUjiOk = airUjiEval.filter(r=>r.status==="ok").length;
+  const airUjiExceed = airUjiEval.filter(r=>r.status==="exceed").length;
+  const airUjiPct = airUjiEval.length ? Math.round(airUjiOk / airUjiEval.length * 1000) / 10 : 100;
+
+  const pillarRow = (target, ic, name, sub, val, dotColor) => `
+    <button class="pillar-row" onclick="setActive('${target}')">
+      <div class="pillar-row-main">
+        <div class="pillar-row-name">${icon(ic,14,2.1,dotColor)} ${name}</div>
+        <div class="pillar-row-sub">${sub}</div>
+      </div>
+      <div class="pillar-row-right">
+        <span class="pillar-val">${val}</span>
+        <span class="pillar-dot" style="background:${dotColor}"></span>
+      </div>
+    </button>`;
 
   return { html:`
-    <!-- CORPORATE PLN EXECUTIVE HERO -->
-    <section class="hero-exec">
+    <!-- RINGKASAN EKSEKUTIF TENANG & BERSIH -->
+    <section class="hero-exec" style="margin-bottom:18px">
       <div>
-        <div class="hero-eyebrow">${icon("zap",13,2.3)} PT PLN (Persero) UIP3B Sumatera · Monitoring Lingkungan 2025–2026</div>
-        <h2>Dashboard Kinerja Lingkungan, Energi & Air — PLN UPT Palembang</h2>
-        <p class="hero-desc">Portal eksekutif pemantauan efisiensi energi sendiri, program penghematan lampu & AC, konservasi air di 26 gardu induk, kepatuhan B3/LB3, serta kalender aksi lingkungan hidup.</p>
+        <div class="hero-eyebrow">${icon("zap",13,2.3)} PT PLN (Persero) UPT Palembang · UIP3B Sumatera</div>
+        <h2>Ringkasan Kinerja Lingkungan</h2>
+        <p class="hero-desc">Gambaran singkat seluruh kegiatan tata kelola, kepatuhan lingkungan, serta efisiensi energi & air di PLN UPT Palembang. Klik item mana saja untuk melihat detailnya.</p>
         <div class="hero-actions">
-          <button class="hero-btn gold" onclick="jumpToCalendar()">${icon("calendar",15,2.2)} Lihat Kalender Lingkungan</button>
-          <button class="hero-btn glass" onclick="setActive('program')">${icon("bulb",15,2)} Rincian Penghematan</button>
+          <button class="hero-btn gold" onclick="jumpToCalendar()">${icon("calendar",15,2.2)} Kalender Lingkungan</button>
           <a class="hero-btn glass" href="${hasKebijakan?escapeHtml(LINKS.kebijakan):'#'}" ${hasKebijakan?'target="_blank" rel="noopener"':'onclick="event.preventDefault();alert(\'Tautan dokumen Kebijakan Lingkungan belum diatur pada tab Pengaturan Google Sheets (kunci: kebijakan_url).\')"'}>${icon("scroll",15,2)} Kebijakan Lingkungan ${icon("external",12,2.2)}</a>
         </div>
       </div>
 
-      <div class="hero-impact-grid">
-        <div class="impact-tile">
-          <div class="it-top"><span>Energi Dihemat 2025</span>${icon("bulb",15,2,"#FFD100")}</div>
-          <div class="it-val">${fmt(e.summary.efiTotal2025)} <span style="font-size:12px;font-weight:500;color:#B7DCFF">kWh</span></div>
-          <div class="it-sub">Nilai setara <b>${rpJt(e.summary.hematTotal2025)}</b>/th</div>
+      <div class="hero-impact-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div class="impact-tile" style="cursor:pointer" onclick="setActive('medan')">
+          <div class="it-top"><span>Medan EM & Air Limbah</span>${icon("shield",15,2,"#34D399")}</div>
+          <div class="it-val">${medanPct}% <span style="font-size:12px;font-weight:500;color:#B7DCFF">Aman</span></div>
+          <div class="it-sub">${medanOk}/${medanRows.length} Medan EM · ${fmt1(airUjiPct)}% Air Limbah</div>
         </div>
-        <div class="impact-tile">
-          <div class="it-top"><span>Est. Emisi CO₂ Dicegah</span>${icon("leaf",15,2,"#34D399")}</div>
-          <div class="it-val">${fmt1(co2Ton)} <span style="font-size:12px;font-weight:500;color:#B7DCFF">ton CO₂e</span></div>
-          <div class="it-sub">≈ ${fmt(Math.round(co2Ton*45))} pohon/tahun</div>
+        <div class="impact-tile" style="cursor:pointer" onclick="setActive('program')">
+          <div class="it-top"><span>Penghematan ${progActive.year}</span>${icon("bulb",15,2,"#FFD100")}</div>
+          <div class="it-val">${rpJt(progActive.totalRp)}</div>
+          <div class="it-sub">${fmt(progActive.totalKwh)} kWh · ≈ ${fmt1(progActive.co2Ton)} tCO₂e</div>
         </div>
-        <div class="impact-tile">
-          <div class="it-top"><span>Kepatuhan Medan EM</span>${icon("shield",15,2,"#34D399")}</div>
-          <div class="it-val">${medanOk}/${medanRows.length} <span style="font-size:12px;font-weight:500;color:#B7DCFF">Titik Aman</span></div>
-          <div class="it-sub">100% di bawah baku mutu SNI/WHO</div>
-        </div>
-        <div class="impact-tile">
-          <div class="it-top"><span>MSDS & Simbol B3 (${msdsYearLbl})</span>${icon("file",15,2,"#7DD3FC")}</div>
-          <div class="it-val">${msdsOk}/${msdsTotal} <span style="font-size:12px;font-weight:500;color:#B7DCFF">GI Terupload</span></div>
-          <div class="it-sub">${Math.round(msdsOk/Math.max(1,msdsTotal)*100)}% kelengkapan Google Drive</div>
+        <div class="impact-tile" style="cursor:pointer" onclick="setActive('b3_msds')">
+          <div class="it-top"><span>MSDS & Sertifikasi</span>${icon("award",15,2,"#7DD3FC")}</div>
+          <div class="it-val">${msdsOk}/${msdsTotal} <span style="font-size:12px;font-weight:500;color:#B7DCFF">GI</span></div>
+          <div class="it-sub">MSDS ${msdsYearLbl} · ${certAktif}/${certTotal} BNSP Aktif</div>
         </div>
       </div>
     </section>
 
-    <!-- ACTIONABLE PULSE STRIP -->
-    <section class="pulse-strip">
-      <button class="pulse-chip" onclick="setActive('limbahb3')">
-        <div class="pulse-ic" style="background:${lb3Perlu?'#FEE2E2':'#E6F8F1'};color:${lb3Perlu?'#DC2626':'#047857'}">${icon(lb3Perlu?'alert':'check',17,2.1)}</div>
-        <div class="pulse-body">
-          <div class="pulse-title">Limbah B3 · ${lb3Perlu?lb3Perlu+' Perlu Tindak Lanjut':'Semua Terkendali'}</div>
-          <div class="pulse-sub">${lb3Perlu?'Segera jadwalkan pengangkutan TPS LB3':'Seluruh TPS LB3 dalam masa simpan aman'}</div>
-        </div>
-        <span class="pulse-go">${icon("arrowR",15,2)}</span>
-      </button>
-
-      <button class="pulse-chip" onclick="setActive('sertifikasi')">
-        <div class="pulse-ic" style="background:${certAlertBeranda===0?'#E6F8F1':'#FEF3C7'};color:${certAlertBeranda===0?'#047857':'#B45309'}">${icon("award",17,2.1)}</div>
-        <div class="pulse-body">
-          <div class="pulse-title">Sertifikasi Pegawai · ${certAktif}/${certRows.length} Aktif</div>
-          <div class="pulse-sub">${certAlertBeranda>0 ? certAlertBeranda+' sertifikat perlu perpanjangan' : (certProses>0 ? certProses+' dalam proses penerbitan · '+certLive.nonRows.length+' pelatihan' : 'Semua kompetensi BNSP berlaku · '+certLive.nonRows.length+' pelatihan')}</div>
-        </div>
-        <span class="pulse-go">${icon("arrowR",15,2)}</span>
-      </button>
-
-      <button class="pulse-chip" onclick="setActive('dokumen')">
-        <div class="pulse-ic" style="background:#E8F2FC;color:#005BAA">${icon("file",17,2.1)}</div>
-        <div class="pulse-body">
-          <div class="pulse-title">Dokumen Lingkungan · ${getData("dokumen",DOKUMEN_LINGKUNGAN).length} Aset</div>
-          <div class="pulse-sub">DPLH, UKL-UPL & kewajiban pelaporan berkala</div>
-        </div>
-        <span class="pulse-go">${icon("arrowR",15,2)}</span>
-      </button>
-
-      <button class="pulse-chip" onclick="setActive('b3_msds')">
-        <div class="pulse-ic" style="background:${msdsOk===msdsTotal?'#E6F8F1':'#E3F6FE'};color:${msdsOk===msdsTotal?'#047857':'#0284C7'}">${icon("flask",17,2.1)}</div>
-        <div class="pulse-body">
-          <div class="pulse-title">Dokumentasi MSDS ${msdsYearLbl} · ${Math.round(msdsOk/Math.max(1,msdsTotal)*100)}%</div>
-          <div class="pulse-sub">${msdsOk} dari ${msdsTotal} Gardu Induk terdokumentasi di Drive</div>
-        </div>
-        <span class="pulse-go">${icon("arrowR",15,2)}</span>
-      </button>
-    </section>
-
-    <!-- COMMUNICATIVE KPI CARDS -->
-    <section class="kpi-grid">
-      ${kpis.map(k=>`<div class="kpi-card clickable" onclick="setActive('${k.target}')">
-        <div class="kpi-accent" style="background:${k.c}"></div>
-        <div class="kpi-top">
-          <div class="kpi-icon" style="background:${k.bg};color:${k.c}">${icon(k.ic,18,2.1)}</div>
-          <span class="kpi-trend ${k.badgeCls}">${k.badge}</span>
-        </div>
-        <div>
-          <div class="kpi-value">${k.v} <span style="font-size:13px;font-weight:600;color:var(--muted)">${k.unit}</span></div>
-          <div class="kpi-label">${k.l}</div>
-          <div class="kpi-sub">${k.s}</div>
-          <div class="kpi-bar"><span style="width:${k.pct}%;background:${k.c}"></span></div>
-        </div>
-        <div class="kpi-foot">
-          <span>${k.foot}</span>
-          <span class="kpi-link">Detail ${icon("arrowR",12,2.2)}</span>
-        </div>
-      </div>`).join("")}
-    </section>
-
-    <!-- CHARTS ROW 1: ENERGY TREND + PROGRAM SAVINGS -->
-    <div class="charts-row asym">
-      <div class="panel">
-        <div class="panel-head">
-          <div>
-            <h3><span class="h-ic" style="background:#E8F2FC;color:#005BAA">${icon("zap",15,2.2)}</span> Pemakaian Energi Sendiri per Bulan (kWh)</h3>
-            <div class="panel-sub">Perbandingan tren bulanan 2025 (penuh) vs 2026 (terisi Jan–Mar)</div>
+    <!-- 3 PILAR UTAMA SESUAI URUTAN MENU (RINGKAS & MUDAH DIPAHAMI) -->
+    <section class="exec-pillars">
+      <!-- PILAR 1: TATA KELOLA & LEGAL -->
+      <div class="pillar-card">
+        <div class="pillar-head">
+          <div class="pillar-title">
+            <span class="pillar-ic" style="background:#EEF2FF;color:#00264D">${icon("shield",16,2.1)}</span>
+            Tata Kelola & Legal
           </div>
-          <span class="panel-tag">Q1 2026: ${q1DiffPct>=0?'+':''}${fmt1(q1DiffPct)}% YoY</span>
+          <span class="badge" style="background:${certAlert===0?'#E6F8F1':'#FEF3C7'};color:${certAlert===0?'#047857':'#B45309'}">${certAlert===0?"Terkendali":certAlert+" Perlu Cek"}</span>
         </div>
-        <div class="chart-box"><canvas id="c_energyMonthly"></canvas></div>
-        <div class="insight-bar amber">
-          ${icon("sparkles",15,2)}
-          <div><b>Insight Cepat:</b> Pemakaian Q1 2026 (<b>${fmt(q1_26)} kWh</b>) lebih tinggi <b>${fmt1(Math.abs(q1DiffPct))}%</b> dibanding Q1 2025 (${fmt(q1_25)} kWh). Puncak konsumsi 2025 terjadi pada <b>${peak25.bulan}</b> sebesar ${fmt(peak25.y2025)} kWh.</div>
+        <div class="pillar-list">
+          ${pillarRow("dokumen","file","Dokumen Lingkungan","DPLH, UKL-UPL & pelaporan berkala", `${dokRows.length} aset`, "#005BAA")}
+          ${pillarRow("sertifikasi","award","SK Tim & Sertifikasi", `${certProses?certProses+" proses terbit · ":""}${certLive.nonRows.length} pelatihan non-sertifikasi`, `${certAktif}/${certTotal} Aktif`, certAlert>0?"#D97706":"#059669")}
         </div>
       </div>
 
-      <div class="panel">
-        <div class="panel-head">
-          <div>
-            <h3><span class="h-ic" style="background:#E6F8F1;color:#059669">${icon("bulb",15,2.2)}</span> Komposisi Penghematan 2025</h3>
-            <div class="panel-sub">Kontribusi efisiensi Jam Lampu vs Jam AC</div>
+      <!-- PILAR 2: KEPATUHAN & OPERASIONAL -->
+      <div class="pillar-card">
+        <div class="pillar-head">
+          <div class="pillar-title">
+            <span class="pillar-ic" style="background:#E8F2FC;color:#005BAA">${icon("clipboard",16,2.1)}</span>
+            Kepatuhan & Operasional
           </div>
-          <button class="top-btn" onclick="setActive('program')" style="padding:4px 10px;font-size:11px">Lihat 51 Unit →</button>
+          <span class="badge" style="background:${lb3Perlu===0?'#E6F8F1':'#FEF3C7'};color:${lb3Perlu===0?'#047857':'#B45309'}">${lb3Perlu===0?"Semua Aman":lb3Perlu+" Tindak Lanjut"}</span>
         </div>
-        <div class="prog-split">
-          <div class="donut-wrap">
-            <canvas id="c_program"></canvas>
-            <div class="donut-center">
-              <div class="dc-val">${rpJt(e.summary.hematTotal2025)}</div>
-              <div class="dc-lbl">Total/Tahun</div>
-            </div>
-          </div>
-          <div class="prog-cards">
-            <div class="prog-mini">
-              <div class="prog-mini-top">
-                <span class="prog-mini-title"><span class="cd" style="background:#005BAA"></span> Program Lampu (23 GI)</span>
-                <span class="prog-mini-pct" style="background:#E8F2FC;color:#005BAA">${fmt1(lampuPct)}%</span>
-              </div>
-              <div class="prog-mini-vals">
-                <span class="prog-mini-rp">${rpJt(e.summary.hematLampu2025)}</span>
-                <span class="prog-mini-kwh">${fmt(e.summary.efiLampu2025)} kWh/th</span>
-              </div>
-            </div>
-            <div class="prog-mini">
-              <div class="prog-mini-top">
-                <span class="prog-mini-title"><span class="cd" style="background:#00AEEF"></span> Program AC (28 Unit)</span>
-                <span class="prog-mini-pct" style="background:#E3F6FE;color:#0369A1">${fmt1(acPct)}%</span>
-              </div>
-              <div class="prog-mini-vals">
-                <span class="prog-mini-rp">${rpJt(e.summary.hematAC2025)}</span>
-                <span class="prog-mini-kwh">${fmt(e.summary.efiAC2025)} kWh/th</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="insight-bar esg">
-          ${icon("sparkles",15,2)}
-          <div><b>Pendorong Utama:</b> Program Jam Lampu menyumbang <b>${fmt1(lampuPct)}%</b> total penghematan, dipimpin <b>${topLampu.lokasi}</b> (${rpJt(topLampu.hemat)}). Pada kategori AC, kontributor terbesar adalah <b>${topAC.unit}</b>.</div>
+        <div class="pillar-list">
+          ${pillarRow("medan","wave","Medan Magnet & Listrik","Hasil ukur portal Monaling (baku mutu SNI/WHO)", `${medanOk}/${medanRows.length} Aman`, medanPct===100?"#059669":"#D97706")}
+          ${pillarRow("b3_msds","file",`Dokumentasi MSDS (${msdsYearLbl})`,"Foto MSDS & simbol B3 di Google Drive", `${msdsOk}/${msdsTotal} GI`, msdsPct===100?"#059669":"#0284C7")}
+          ${pillarRow("limbahb3","trash","Pengelolaan Limbah B3", lb3Perlu?`${lb3Perlu} TPS perlu jadwal angkut`:"Seluruh TPS dalam masa simpan aman", lb3Perlu?`${lb3Perlu} Pantau`:"Aman", lb3Perlu?"#DC2626":"#059669")}
+          ${pillarRow("sampah","recycle","Pengelolaan Sampah","Timbulan & pilah sampah (Sampah Pintar)", `${fmt1(sampahTotalKg)} kg`, "#059669")}
+          ${pillarRow("lap_genset","engine","BBM Genset & Kendaraan",`Kendaraan ${fmt(bbmKendL)} L · Genset ${fmt(bbmGensetL)} L`, `${fmt(bbmTotalL)} L`, "#005BAA")}
         </div>
       </div>
-    </div>
 
-    <!-- CHARTS ROW 2: WATER MONTHLY + TOP 5 LEADERBOARD -->
+      <!-- PILAR 3: EFISIENSI & KONSERVASI -->
+      <div class="pillar-card">
+        <div class="pillar-head">
+          <div class="pillar-title">
+            <span class="pillar-ic" style="background:#E6F8F1;color:#059669">${icon("leaf",16,2.1)}</span>
+            Efisiensi & Konservasi
+          </div>
+          <span class="badge" style="background:#E6F8F1;color:#047857">Aktif 2026</span>
+        </div>
+        <div class="pillar-list">
+          ${pillarRow("energi","zap","Pemakaian Sendiri (PS)", `2026 s.d. ${ps26Last} · 2025: ${fmt(ps25Total)} kWh`, `${fmt(ps26Total)} kWh`, "#005BAA")}
+          ${pillarRow("program","bulb",`Program Penghematan ${progActive.year}`, `${progActive.programCount} program · hemat ${fmt(progActive.totalKwh)} kWh`, rpJt(progActive.totalRp), "#059669")}
+          ${pillarRow("air","drop","Penggunaan Air Bersih", `Pemakaian rutin 2026 (${airAktifGi} GI aktif)`, `${fmt1(airTotal26)} m³`, "#0284C7")}
+          ${pillarRow("air_uji","flask","Pengujian Air Limbah", airUjiExceed?`${airUjiExceed} uji pH perlu perhatian`:"Seluruh parameter memenuhi PermenLHK", `${fmt1(airUjiPct)}%`, airUjiExceed?"#D97706":"#059669")}
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 GRAFIK RINGKAS UTAMA (TIDAK RAMAI, LANGSUNG TERBACA) -->
     <div class="charts-row">
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h3><span class="h-ic" style="background:#E3F6FE;color:#0284C7">${icon("drop",15,2.2)}</span> Konsumsi Air per Bulan (m³)</h3>
-            <div class="panel-sub">Menampilkan bulan dengan bacaan meteran dalam rentang wajar</div>
+            <h3><span class="h-ic" style="background:#E8F2FC;color:#005BAA">${icon("zap",15,2.2)}</span> Tren Pemakaian Sendiri Energi (kWh)</h3>
+            <div class="panel-sub">Perbandingan konsumsi listrik bulanan 2025 vs 2026</div>
           </div>
-          <button class="top-btn" onclick="setActive('air')" style="padding:4px 10px;font-size:11px">Detail per GI →</button>
+          <button class="top-btn" onclick="setActive('energi')" style="padding:4px 10px;font-size:11px">Detail →</button>
         </div>
-        <div class="chart-box"><canvas id="c_waterMonthly"></canvas></div>
-        <div class="insight-bar">
-          ${icon("alert",15,2)}
-          <div><b>Catatan Kualitas Data:</b> Puncak konsumsi wajar 2025 tercatat pada <b>Agustus (1.406,2 m³)</b>. Data Feb–Mar 2026 stabil di kisaran 616–681 m³/bln; bulan anomali meteran disaring agar grafik tetap terbaca.</div>
-        </div>
+        <div class="chart-box" style="height:250px"><canvas id="c_energyMonthly"></canvas></div>
       </div>
 
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h3><span class="h-ic" style="background:#FEF3C7;color:#D97706">${icon("trend",15,2.2)}</span> 5 Lokasi Pemakaian Energi Tertinggi 2025</h3>
-            <div class="panel-sub">Kontribusi 5 lokasi teratas terhadap total konsumsi UPT</div>
+            <h3><span class="h-ic" style="background:#E6F8F1;color:#059669">${icon("shield",15,2.2)}</span> Ringkasan Kepatuhan Lingkungan (%)</h3>
+            <div class="panel-sub">Capaian kepatuhan & kelengkapan utama PLN UPT Palembang</div>
           </div>
-          <span class="panel-tag">${fmt1(top5PctTotal)}% dari total UPT</span>
+          <span class="panel-tag">Skala 0–100%</span>
         </div>
-        <div class="rank-list">
-          ${e.top5_2025.map((x,i)=>{
-            const share = (x.total / e.summary.total2025 * 100);
-            const wPct = (x.total / top5Max * 100);
-            return `<div class="rank-item">
-              <div class="rank-num">#${i+1}</div>
-              <div>
-                <div class="rank-name"><span>${escapeHtml(x.lokasi.trim())}</span><span class="rank-share">${fmt1(share)}% total UPT</span></div>
-                <div class="rank-barbg"><div style="width:${wPct}%;background:${rankColors[i]}"></div></div>
-              </div>
-              <div class="rank-val">${fmt(x.total)}<span>kWh / tahun</span></div>
-            </div>`;
-          }).join("")}
-        </div>
-        <div class="insight-bar">
-          ${icon("sparkles",15,2)}
-          <div><b>Fokus Audit Energi:</b> <b>GI BETUNG</b> menyerap <b>${fmt1(e.top5_2025[0].total/e.summary.total2025*100)}%</b> energi sendiri UPT (hampir 2× lokasi peringkat kedua) — prioritas utama optimalisasi efisiensi.</div>
-        </div>
+        <div class="chart-box" style="height:250px"><canvas id="c_complianceOverview"></canvas></div>
       </div>
     </div>
 
-    <!-- COMMUNICATIVE CALENDAR -->
+    <!-- KALENDER LINGKUNGAN -->
     ${calendarWidget()}`,
 
     draw:()=>{
-      const em=e.monthly;
-      const ctxE=document.getElementById("c_energyMonthly");
+      const ctxE = document.getElementById("c_energyMonthly");
       if(ctxE){
-        const g25 = ctxE.getContext("2d").createLinearGradient(0,0,0,240);
-        g25.addColorStop(0,"rgba(0,91,170,0.22)"); g25.addColorStop(1,"rgba(0,91,170,0.01)");
-        const g26 = ctxE.getContext("2d").createLinearGradient(0,0,0,240);
-        g26.addColorStop(0,"rgba(5,150,105,0.26)"); g26.addColorStop(1,"rgba(5,150,105,0.01)");
-        charts.em=new Chart(ctxE,{
+        const s25 = ps25 && ps25.monthly ? ps25.monthly.map(m=>m.kwh) : DATA.energy.monthly.map(m=>m.y2025);
+        const s26 = ps26 && ps26.monthly ? ps26.monthly.map(m=>m.kwh) : DATA.energy.monthly.map(m=>m.y2026>0?m.y2026:null);
+        const g25 = ctxE.getContext("2d").createLinearGradient(0,0,0,220);
+        g25.addColorStop(0,"rgba(0,91,170,0.18)"); g25.addColorStop(1,"rgba(0,91,170,0.01)");
+        const g26 = ctxE.getContext("2d").createLinearGradient(0,0,0,220);
+        g26.addColorStop(0,"rgba(5,150,105,0.22)"); g26.addColorStop(1,"rgba(5,150,105,0.01)");
+        charts.em = new Chart(ctxE, {
           type:"line",
           data:{
-            labels:em.map(m=>m.bulan),
+            labels:MONTHS,
             datasets:[
-              {label:"2025",data:em.map(m=>m.y2025),borderColor:"#005BAA",backgroundColor:g25,borderWidth:2.5,pointRadius:3.5,pointHoverRadius:6,pointBackgroundColor:"#fff",pointBorderWidth:2,fill:true,tension:.38},
-              {label:"2026 (s.d. Mar)",data:em.map(m=>m.y2026>0?m.y2026:null),borderColor:"#059669",backgroundColor:g26,borderWidth:3,pointRadius:4.5,pointHoverRadius:7,pointBackgroundColor:"#059669",pointBorderColor:"#fff",pointBorderWidth:2,fill:true,tension:.38,spanGaps:false}
+              { label:"2025", data:s25, borderColor:"#005BAA", backgroundColor:g25, borderWidth:2.3, pointRadius:3, fill:true, tension:.35 },
+              { label:`2026 (s.d. ${ps26Last})`, data:s26, borderColor:"#059669", backgroundColor:g26, borderWidth:2.8, pointRadius:4, fill:true, tension:.35, spanGaps:false }
             ]
           },
           options:lineOpts(" kWh")
         });
       }
 
-      const ctxP=document.getElementById("c_program");
-      if(ctxP){
-        charts.pr=new Chart(ctxP,{
-          type:"doughnut",
-          data:{
-            labels:["Program Lampu","Program AC"],
-            datasets:[{
-              data:[e.summary.hematLampu2025, e.summary.hematAC2025],
-              backgroundColor:["#005BAA","#00AEEF"],
-              hoverOffset:6, borderWidth:3, borderColor:"#fff"
-            }]
-          },
-          options:{
-            responsive:true, maintainAspectRatio:false, cutout:"68%",
-            plugins:{
-              legend:{display:false},
-              tooltip:{callbacks:{label:c=>`${c.label}: ${rpJt(c.parsed)} (${fmt1(c.parsed/e.summary.hematTotal2025*100)}%)`}}
-            }
-          }
-        });
-      }
-
-      const wm=w.monthly;
-      const liveW26 = (state.airBersih.source==="google_sheets" && state.airBersih.monthly && state.airBersih.monthly.length===12)
-        ? state.airBersih.monthly.map(m=>m.total>0 ? m.total : null)
-        : wm.map(m=>clampWater(m.y2026));
-      const ctxW=document.getElementById("c_waterMonthly");
-      if(ctxW){
-        charts.wm=new Chart(ctxW,{
+      const ctxC = document.getElementById("c_complianceOverview");
+      if(ctxC){
+        const items = [
+          { label:"Medan Magnet & Listrik", val:medanPct },
+          { label:"Pengujian Air Limbah", val:airUjiPct },
+          { label:`Dokumentasi MSDS (${msdsYearLbl})`, val:msdsPct },
+          { label:"Sertifikasi BNSP", val:certPct }
+        ];
+        const optsC = barOpts(v=>`${fmt1(v)}%`, false, true);
+        optsC.scales.x.beginAtZero = true;
+        optsC.scales.x.max = 100;
+        charts.comp = new Chart(ctxC, {
           type:"bar",
           data:{
-            labels:wm.map(m=>m.bulan),
-            datasets:[
-              {label:"2025",data:wm.map(m=>clampWater(m.y2025)),backgroundColor:"#005BAA",borderRadius:6,maxBarThickness:22},
-              {label:"2026 (Air 2026)",data:liveW26,backgroundColor:"#00AEEF",borderRadius:6,maxBarThickness:22}
-            ]
+            labels: items.map(x=>x.label),
+            datasets:[{
+              label:"Capaian (%)",
+              data: items.map(x=>x.val),
+              backgroundColor: items.map(x=>x.val>=95 ? "#059669" : x.val>=80 ? "#005BAA" : "#D97706"),
+              borderRadius:6,
+              maxBarThickness:26
+            }]
           },
-          options:barOpts(v=>fmt1(v)+" m³",true)
+          options: optsC
         });
       }
     }
