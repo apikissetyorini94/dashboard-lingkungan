@@ -14,7 +14,8 @@
 const DETAIL_CACHE = new Map();
 const DETAIL_TTL_MS = 1000 * 60 * 60; // 1 jam di memori instance hangat
 const FORM_CACHE = new Map();
-const FORM_TTL_MS = 1000 * 60 * 30; // 30 menit untuk data form PDF export
+const FORM_TTL_MS = 1000 * 60 * 20; // 20 menit untuk form export
+const ASSET_CACHE = new Map(); // cache logo, TTD, diagram, CSS bersama agar tidak diambil berulang
 const LOGO_CACHE = { pln: "", smt: "" };
 
 function parseNum(v) {
@@ -265,8 +266,33 @@ function resolveAssetUrl(src, baseUrl) {
   return `${baseUrl}/${s.replace(/^\/+/, "")}`;
 }
 
-async function fetchImageAsDataUrl(url, cookieHeader, maxBytes = 1200000) {
+async function fetchTextAsset(url, cookieHeader, maxBytes = 400000) {
   if (!url) return "";
+  if (ASSET_CACHE.has(url)) return ASSET_CACHE.get(url);
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3500);
+    const res = await fetch(url, {
+      method: "GET",
+      headers: { Cookie: cookieHeader, Accept: "text/css,text/plain,*/*;q=0.8" },
+      redirect: "follow",
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return "";
+    const txt = await res.text();
+    if (!txt || txt.length > maxBytes) return "";
+    if (ASSET_CACHE.size > 80) ASSET_CACHE.clear();
+    ASSET_CACHE.set(url, txt);
+    return txt;
+  } catch (_) {
+    return "";
+  }
+}
+
+async function fetchImageAsDataUrl(url, cookieHeader, maxBytes = 900000, cacheable = false) {
+  if (!url) return "";
+  if (cacheable && ASSET_CACHE.has(url)) return ASSET_CACHE.get(url);
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 4500);
@@ -285,10 +311,133 @@ async function fetchImageAsDataUrl(url, cookieHeader, maxBytes = 1200000) {
     if (!ct.startsWith("image/")) return "";
     const ab = await res.arrayBuffer();
     if (!ab || ab.byteLength === 0 || ab.byteLength > maxBytes) return "";
-    return `data:${ct};base64,${Buffer.from(ab).toString("base64")}`;
+    const dataUrl = `data:${ct};base64,${Buffer.from(ab).toString("base64")}`;
+    if (cacheable) {
+      if (ASSET_CACHE.size > 80) ASSET_CACHE.clear();
+      ASSET_CACHE.set(url, dataUrl);
+    }
+    return dataUrl;
   } catch (_) {
     return "";
   }
+}
+
+async function tryFetchNativePdf(html, baseUrl, cookieHeader, id) {
+  // Cari link/button PDF langsung di dalam halaman view_pengukuran (jika aplikasi Monaling menyediakan endpoint PDF)
+  const candidates = new Set();
+  const reUrl = /(?:href|action|data-url)\s*=\s*["']([^"']*(?:pdf|cetak|download|export)[^"']*)["']|window\.open\(\s*["']([^"']*(?:pdf|cetak|download|export)[^"']*)["']/gi;
+  let m;
+  while ((m = reUrl.exec(String(html || ""))) !== null) {
+    const raw = m[1] || m[2] || "";
+    const abs = resolveAssetUrl(raw, baseUrl);
+    if (abs && !/\.css|\.js/i.test(abs)) candidates.add(abs);
+  }
+
+  for (const url of candidates) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 4500);
+      const res = await fetch(url, {
+        method: "GET",
+        headers: { Cookie: cookieHeader, Accept: "application/pdf,*/*;q=0.8" },
+        redirect: "follow",
+        signal: ctrl.signal,
+      });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+      const ab = await res.arrayBuffer();
+      if (!ab || ab.byteLength < 500 || ab.byteLength > 2500000) continue;
+      const buf = Buffer.from(ab);
+      // Cek magic bytes %PDF-
+      if (buf.subarray(0, 5).toString("ascii") === "%PDF-") {
+        return buf.toString("base64");
+      }
+    } catch (_) {
+      // lanjut ke kandidat berikutnya
+    }
+  }
+  return "";
+}
+
+async function buildSelfContainedFormHtml(rawHtml, baseUrl, cookieHeader) {
+  let html = String(rawHtml || "");
+
+  // 1. Hapus script & meta refresh agar tidak redirect/muncul dialog print otomatis
+  html = html.replace(/<script\b[\s\S]*?<\/script>/gi, "");
+  html = html.replace(/<meta[^>]*http-equiv=["']?refresh["']?[^>]*>/gi, "");
+
+  // 2. Kumpulkan & inline stylesheet eksternal (cache bersama agar cepat)
+  const linkTags = [];
+  const linkRe = /<link\b[^>]*rel\s*=\s*["']stylesheet["'][^>]*>/gi;
+  let lm;
+  while ((lm = linkRe.exec(html)) !== null) {
+    const hrefM = lm[0].match(/href\s*=\s*["']([^"']+)["']/i);
+    if (hrefM) linkTags.push({ full: lm[0], url: resolveAssetUrl(hrefM[1], baseUrl) });
+  }
+  const uniqueCssUrls = [...new Set(linkTags.map((x) => x.url).filter((u) => u && u.startsWith(baseUrl)))];
+  const cssMap = new Map();
+  await Promise.all(
+    uniqueCssUrls.slice(0, 8).map(async (u) => {
+      const txt = await fetchTextAsset(u, cookieHeader);
+      if (txt) cssMap.set(u, txt);
+    })
+  );
+  for (const lt of linkTags) {
+    if (cssMap.has(lt.url)) {
+      html = html.replace(lt.full, `<style>${cssMap.get(lt.url)}</style>`);
+    } else if (lt.url) {
+      html = html.replace(lt.full, "");
+    }
+  }
+
+  // 3. Inline SEMUA gambar di dalam form (logo PLN, logo SMT, diagram konfigurasi, foto lapangan, TANDA TANGAN / TTD / stempel!)
+  const imgMatches = [];
+  const imgRe = /<img\b[^>]*\bsrc\s*=\s*(["'])([^"']+)\1[^>]*>/gi;
+  let im;
+  while ((im = imgRe.exec(html)) !== null) {
+    const rawSrc = im[2];
+    if (!rawSrc || rawSrc.startsWith("data:")) continue;
+    const abs = resolveAssetUrl(rawSrc, baseUrl);
+    if (abs) imgMatches.push({ rawSrc, abs });
+  }
+  const uniqueImgs = [...new Map(imgMatches.map((x) => [x.abs, x])).values()];
+  const imgDataMap = new Map();
+  await Promise.all(
+    uniqueImgs.slice(0, 14).map(async ({ abs }) => {
+      const isShared = /logo|smt|icon|diagram|konfigurasi|ttd|sign|paraf|stempel|avatar/i.test(abs);
+      const dataUrl = await fetchImageAsDataUrl(abs, cookieHeader, 900000, isShared);
+      if (dataUrl) imgDataMap.set(abs, dataUrl);
+    })
+  );
+
+  html = html.replace(/<img\b([^>]*?)\bsrc\s*=\s*(["'])([^"']+)\2([^>]*)>/gi, (full, pre, q, src, post) => {
+    if (src.startsWith("data:")) return full;
+    const abs = resolveAssetUrl(src, baseUrl);
+    const inlined = imgDataMap.get(abs);
+    if (inlined) return `<img${pre}src="${inlined}"${post}>`;
+    return `<img${pre}src="${abs || src}" crossorigin="anonymous"${post}>`;
+  });
+
+  // 4. Sembunyikan chrome admin Monaling (navbar, sidebar, tombol cetak/kembali) sehingga hanya dokumen resmi + TTD yang dirender
+  const cleanCss = `
+<style>
+  html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
+  .pcoded-navbar, .pcoded-header, .navbar, .topbar, .main-header, .sidebar, .header-navbar,
+  .breadcrumb, .page-header, .btn, button, .no-print, .d-print-none, #sidebar { display: none !important; }
+  .pcoded-main-container, .pcoded-wrapper, .pcoded-content, .pcoded-inner-content,
+  .main-body, .page-wrapper, .card, .card-body, .container, .container-fluid {
+    margin: 0 !important; padding: 4px !important; width: 100% !important; max-width: 100% !important;
+    box-shadow: none !important; border: none !important; background: #ffffff !important;
+  }
+  img { max-width: 100%; }
+</style>`;
+
+  if (/<\/head>/i.test(html)) {
+    html = html.replace(/<\/head>/i, `${cleanCss}\n</head>`);
+  } else {
+    html = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">${cleanCss}</head><body>${html}</body></html>`;
+  }
+  return html;
 }
 
 function parseFullFormHtml(html, baseUrl) {
@@ -383,42 +532,47 @@ async function fetchExportForm(baseUrl, cookieHeader, id) {
   const raw = await res.text();
   if (!raw || raw.length < 100) return { ok: false };
 
+  // 1. Cek apakah Monaling memiliki file PDF asli siap unduh (mengandung TTD & format asli)
+  const nativePdfBase64 = await tryFetchNativePdf(raw, baseUrl, cookieHeader, id);
+  if (nativePdfBase64) {
+    const data = { mode: "native_pdf", pdfBase64: nativePdfBase64 };
+    if (FORM_CACHE.size > 40) FORM_CACHE.clear();
+    FORM_CACHE.set(id, { ts: Date.now(), data });
+    return { ok: true, ...data };
+  }
+
+  // 2. Jika halaman Monaling berupa HTML (berisi format lengkap + foto + tanda tangan),
+  //    inline seluruh CSS & gambar (termasuk foto & TTD) agar browser merender PDF 100% identik
+  const exactHtml = await buildSelfContainedFormHtml(raw, baseUrl, cookieHeader);
   const parsed = parseFullFormHtml(raw, baseUrl);
-
-  // Ambil logo sekali saja dan simpan di cache instance
-  const [photoDataUrl, plnLogo, smtLogo] = await Promise.all([
-    parsed.photoUrl ? fetchImageAsDataUrl(parsed.photoUrl, cookieHeader, 1200000) : Promise.resolve(""),
-    !LOGO_CACHE.pln && parsed.plnLogoUrl ? fetchImageAsDataUrl(parsed.plnLogoUrl, cookieHeader, 200000) : Promise.resolve(""),
-    !LOGO_CACHE.smt && parsed.smtLogoUrl ? fetchImageAsDataUrl(parsed.smtLogoUrl, cookieHeader, 200000) : Promise.resolve(""),
-  ]);
-  if (plnLogo) LOGO_CACHE.pln = plnLogo;
-  if (smtLogo) LOGO_CACHE.smt = smtLogo;
-
   const data = {
-    docTanggal: parsed.docTanggal,
-    tanggal: parsed.tanggal,
-    waktu: parsed.waktu,
-    alamat: parsed.alamat,
-    kabKota: parsed.kabKota,
-    kecamatan: parsed.kecamatan,
-    kelurahan: parsed.kelurahan,
-    teganganSaluran: parsed.teganganSaluran,
-    kondisiLingkungan: parsed.kondisiLingkungan,
-    kondisiUdara: parsed.kondisiUdara,
-    konfigurasiJaringan: parsed.konfigurasiJaringan,
-    maxMM: parsed.maxMM,
-    maxML: parsed.maxML,
-    rangingMeter: parsed.rangingMeter,
-    points: parsed.points,
-    photoDataUrl,
+    mode: "exact_html",
+    html: exactHtml,
+    fallback: {
+      docTanggal: parsed.docTanggal,
+      tanggal: parsed.tanggal,
+      waktu: parsed.waktu,
+      alamat: parsed.alamat,
+      kabKota: parsed.kabKota,
+      kecamatan: parsed.kecamatan,
+      kelurahan: parsed.kelurahan,
+      teganganSaluran: parsed.teganganSaluran,
+      kondisiLingkungan: parsed.kondisiLingkungan,
+      kondisiUdara: parsed.kondisiUdara,
+      konfigurasiJaringan: parsed.konfigurasiJaringan,
+      maxMM: parsed.maxMM,
+      maxML: parsed.maxML,
+      rangingMeter: parsed.rangingMeter,
+      points: parsed.points,
+    },
   };
 
-  if (FORM_CACHE.size > 100) FORM_CACHE.clear();
+  if (FORM_CACHE.size > 40) FORM_CACHE.clear();
   FORM_CACHE.set(id, { ts: Date.now(), data });
   return { ok: true, ...data };
 }
 
-async function fetchExportBatch(baseUrl, cookieHeader, ids, deadlineMs, concurrency = 6) {
+async function fetchExportBatch(baseUrl, cookieHeader, ids, deadlineMs, concurrency = 4) {
   const forms = {};
   let idx = 0;
   async function worker() {
@@ -453,20 +607,19 @@ export default async function handler(req, res) {
   try {
     const cookieHeader = await loginMonaling(BASE_URL, USERNAME, PASSWORD);
 
-    // Mode batch export data form hasil pengukuran (untuk generate PDF FR-K3L-PLH-18): GET /api/monaling?exportIds=hash1,hash2,...
+    // Mode batch export PDF asli / form lengkap + TTD Monaling: GET /api/monaling?exportIds=hash1,hash2,...
     const exportIdsParam = req.query && req.query.exportIds ? String(req.query.exportIds).trim() : "";
     if (exportIdsParam) {
       const ids = exportIdsParam
         .split(",")
         .map((s) => s.trim())
         .filter((s) => /^[a-zA-Z0-9_-]+$/.test(s))
-        .slice(0, 8);
+        .slice(0, 4);
 
-      const forms = await fetchExportBatch(BASE_URL, cookieHeader, ids, startMs + 8200, 6);
+      const forms = await fetchExportBatch(BASE_URL, cookieHeader, ids, startMs + 8200, 4);
       res.setHeader("Cache-Control", "no-store, max-age=0");
       return res.status(200).json({
         source: "monaling",
-        logos: { pln: LOGO_CACHE.pln || "", smt: LOGO_CACHE.smt || "" },
         forms,
       });
     }

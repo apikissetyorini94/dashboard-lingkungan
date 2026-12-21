@@ -11,6 +11,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
   :root{
     /* Corporate PT PLN (Persero) UIP3B Sumatera + ESG Palette */
@@ -2069,6 +2070,127 @@ function exportMedanCsv(){
   setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
 }
 
+function base64ToUint8Array(b64){
+  const bin = atob(b64);
+  const len = bin.length;
+  const bytes = new Uint8Array(len);
+  for(let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+async function renderExactMonalingHtmlToPdfBytes(html){
+  if(typeof html2canvas === "undefined" || !window.jspdf || !window.jspdf.jsPDF){
+    return null;
+  }
+  const iframe = document.createElement("iframe");
+  iframe.style.cssText = "position:fixed;left:-12000px;top:0;width:1160px;height:1200px;border:0;opacity:0;pointer-events:none;background:#fff;";
+  document.body.appendChild(iframe);
+
+  try{
+    const doc = iframe.contentDocument || iframe.contentWindow.document;
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    // Tunggu seluruh gambar (logo, foto lapangan, tanda tangan/TTD) selesai dimuat
+    await new Promise((resolve)=>{
+      const imgs = Array.from(doc.images || []);
+      if(!imgs.length){ setTimeout(resolve, 120); return; }
+      let left = imgs.length;
+      const done = ()=>{ if(--left <= 0) setTimeout(resolve, 100); };
+      const timer = setTimeout(resolve, 2500);
+      imgs.forEach(im=>{
+        if(im.complete){ done(); }
+        else {
+          im.onload = done;
+          im.onerror = done;
+        }
+      });
+      setTimeout(()=>clearTimeout(timer), 2600);
+    });
+
+    const body = doc.body;
+    const docEl = doc.documentElement;
+    // Cari elemen konten utama form jika ada, atau gunakan seluruh body
+    const target = body.querySelector(".page-wrapper, .pcoded-inner-content, .card-body, .container-fluid, .container") || body;
+    const fullH = Math.max(target.scrollHeight || 0, body.scrollHeight || 0, docEl.scrollHeight || 0, 794);
+    const fullW = Math.max(target.scrollWidth || 0, 1120);
+    iframe.style.width = `${fullW + 16}px`;
+    iframe.style.height = `${fullH + 40}px`;
+    await new Promise(r=>setTimeout(r, 60));
+
+    const canvas = await html2canvas(target, {
+      scale: 1.5,
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: "#ffffff",
+      width: fullW,
+      height: fullH,
+      windowWidth: fullW + 16,
+      windowHeight: fullH + 40,
+      logging: false
+    });
+
+    if(!canvas || !canvas.width || !canvas.height) return null;
+
+    const { jsPDF } = window.jspdf;
+    const isPortrait = canvas.height > canvas.width * 1.12;
+    const pdf = new jsPDF({
+      orientation: isPortrait ? "portrait" : "landscape",
+      unit: "mm",
+      format: "a4",
+      compress: true
+    });
+
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const margin = 6;
+    const maxW = pageW - margin * 2;
+    const maxH = pageH - margin * 2;
+
+    const imgW = canvas.width;
+    const imgH = canvas.height;
+    const fitOnePageHeight = (imgH * maxW) / imgW;
+
+    if(fitOnePageHeight <= maxH * 1.18){
+      // Muat rapi dalam 1 halaman A4 penuh (termasuk blok tanda tangan di bagian bawah)
+      const scale = Math.min(maxW / imgW, maxH / imgH);
+      const dw = imgW * scale;
+      const dh = imgH * scale;
+      const ox = (pageW - dw) / 2;
+      const oy = margin;
+      pdf.addImage(canvas.toDataURL("image/jpeg", 0.88), "JPEG", ox, oy, dw, dh);
+    } else {
+      // Jika dokumen tinggi (>1 halaman), potong rapi per halaman tanpa memotong gambar rusak
+      const slicePxH = Math.floor((maxH * imgW) / maxW);
+      let yOff = 0;
+      let pageIdx = 0;
+      while(yOff < imgH){
+        const curSliceH = Math.min(slicePxH, imgH - yOff);
+        const pageCanvas = document.createElement("canvas");
+        pageCanvas.width = imgW;
+        pageCanvas.height = curSliceH;
+        const pCtx = pageCanvas.getContext("2d");
+        pCtx.fillStyle = "#ffffff";
+        pCtx.fillRect(0, 0, imgW, curSliceH);
+        pCtx.drawImage(canvas, 0, yOff, imgW, curSliceH, 0, 0, imgW, curSliceH);
+
+        if(pageIdx > 0) pdf.addPage();
+        const dh = (curSliceH * maxW) / imgW;
+        pdf.addImage(pageCanvas.toDataURL("image/jpeg", 0.88), "JPEG", margin, margin, maxW, dh);
+        yOff += curSliceH;
+        pageIdx++;
+      }
+    }
+
+    return pdf.output("arraybuffer");
+  }catch(_){
+    return null;
+  }finally{
+    iframe.remove();
+  }
+}
+
 async function downloadMedanZip(){
   if(state.monaling.zipBusy) return;
   if(typeof JSZip === "undefined" || !window.jspdf || !window.jspdf.jsPDF){
@@ -2095,65 +2217,69 @@ async function downloadMedanZip(){
   try{
     const zip = new JSZip();
     const isLive = state.monaling.source === "monaling";
-    const fetchedFormMap = {};
-    const rawLogos = { pln:"", smt:"" };
 
-    // 1. Tarik data lengkap FR-K3L-PLH-18 + foto lapangan dari Monaling (6 file/batch agar aman dari batas ukuran & timeout)
-    const idsToFetch = isLive ? [...new Set(rows.map(r=>r.id).filter(Boolean))] : [];
-    const BATCH = 6;
-    let doneCount = 0;
-    for(let i = 0; i < idsToFetch.length; i += BATCH){
-      const chunk = idsToFetch.slice(i, i + BATCH);
-      updateProgressUi(`Menarik data & foto ${doneCount}/${idsToFetch.length}…`);
-      try{
-        const res = await fetch(`/api/monaling?exportIds=${encodeURIComponent(chunk.join(","))}`);
-        if(res.ok){
-          const j = await res.json();
-          if(j && j.logos){
-            if(j.logos.pln && !rawLogos.pln) rawLogos.pln = j.logos.pln;
-            if(j.logos.smt && !rawLogos.smt) rawLogos.smt = j.logos.smt;
-          }
-          if(j && j.forms){
-            Object.entries(j.forms).forEach(([id, obj])=>{
-              if(obj && obj.ok) fetchedFormMap[id] = obj;
-            });
-          }
-        }
-      }catch(_){}
-      doneCount = Math.min(idsToFetch.length, i + chunk.length);
-      updateProgressUi(`Menarik data & foto ${doneCount}/${idsToFetch.length}…`);
-    }
-
-    // Normalisasi logo sekali saja ke JPEG
-    const logoImgs = {
-      pln: rawLogos.pln ? await normalizeDataUrlToJpeg(rawLogos.pln, 240) : null,
-      smt: rawLogos.smt ? await normalizeDataUrlToJpeg(rawLogos.smt, 240) : null
-    };
-
-    // 2. Tambahkan rekap CSV Excel
+    // 1. Tambahkan rekap CSV Excel
     zip.file("00_REKAP_HASIL_PENGUKURAN.csv", buildMedanCsvText(rows));
 
-    // 3. Render setiap pengukuran menjadi file PDF asli FR-K3L-PLH-18
+    // 2. Proses bertahap per 3 pengukuran: ambil PDF asli / HTML lengkap + TTD -> render PDF -> simpan ke ZIP
     const usedNames = new Set();
     let pdfCount = 0;
-    for(let idx = 0; idx < rows.length; idx++){
-      const r = rows[idx];
-      if(idx % 3 === 0) updateProgressUi(`Membuat PDF ${idx + 1}/${rows.length}…`);
-      const folderName = sanitizeZipPart(shortSegmenLabel(r.segmen), 45);
-      const tglPart = sanitizeZipPart(r.tanggal || "tanpa-tgl", 16);
-      const spanPart = sanitizeZipPart(r.lokasi || `titik_${idx+1}`, 35);
-      const idShort = r.id ? "_" + r.id.slice(0, 6) : `_${idx+1}`;
-      let relPath = `${folderName}/${tglPart}_${spanPart}${idShort}_FR-K3L-PLH-18.pdf`;
-      let dup = 2;
-      while(usedNames.has(relPath)){
-        relPath = `${folderName}/${tglPart}_${spanPart}${idShort}_${dup++}_FR-K3L-PLH-18.pdf`;
-      }
-      usedNames.add(relPath);
+    let nativeCount = 0;
+    let exactHtmlCount = 0;
+    const BATCH = 3;
 
-      const form = (r.id && fetchedFormMap[r.id]) ? fetchedFormMap[r.id] : null;
-      const pdfBytes = await generateFrK3lPlh18PdfBytes(form, r, logoImgs);
-      zip.file(relPath, pdfBytes);
-      pdfCount++;
+    for(let i = 0; i < rows.length; i += BATCH){
+      const slice = rows.slice(i, i + BATCH);
+      const batchForms = {};
+
+      if(isLive){
+        const ids = [...new Set(slice.map(r=>r.id).filter(Boolean))];
+        if(ids.length){
+          updateProgressUi(`Menarik form + TTD ${i + 1}–${Math.min(rows.length, i + slice.length)}/${rows.length}…`);
+          try{
+            const res = await fetch(`/api/monaling?exportIds=${encodeURIComponent(ids.join(","))}`);
+            if(res.ok){
+              const j = await res.json();
+              if(j && j.forms) Object.assign(batchForms, j.forms);
+            }
+          }catch(_){}
+        }
+      }
+
+      for(let k = 0; k < slice.length; k++){
+        const r = slice[k];
+        const globalIdx = i + k;
+        updateProgressUi(`Membuat PDF ${globalIdx + 1}/${rows.length}…`);
+
+        const folderName = sanitizeZipPart(shortSegmenLabel(r.segmen), 45);
+        const tglPart = sanitizeZipPart(r.tanggal || "tanpa-tgl", 16);
+        const spanPart = sanitizeZipPart(r.lokasi || `titik_${globalIdx+1}`, 35);
+        const idShort = r.id ? "_" + r.id.slice(0, 6) : `_${globalIdx+1}`;
+        let relPath = `${folderName}/${tglPart}_${spanPart}${idShort}_FR-K3L-PLH-18.pdf`;
+        let dup = 2;
+        while(usedNames.has(relPath)){
+          relPath = `${folderName}/${tglPart}_${spanPart}${idShort}_${dup++}_FR-K3L-PLH-18.pdf`;
+        }
+        usedNames.add(relPath);
+
+        const item = (r.id && batchForms[r.id]) ? batchForms[r.id] : null;
+        let pdfBytes = null;
+
+        if(item && item.ok && item.mode === "native_pdf" && item.pdfBase64){
+          pdfBytes = base64ToUint8Array(item.pdfBase64);
+          nativeCount++;
+        } else if(item && item.ok && item.mode === "exact_html" && item.html){
+          pdfBytes = await renderExactMonalingHtmlToPdfBytes(item.html);
+          if(pdfBytes) exactHtmlCount++;
+        }
+
+        if(!pdfBytes){
+          pdfBytes = await generateFrK3lPlh18PdfBytes(item ? item.fallback : null, r, null);
+        }
+
+        zip.file(relPath, pdfBytes);
+        pdfCount++;
+      }
     }
 
     updateProgressUi(`Mengemas ${pdfCount} file PDF ke ZIP…`);
@@ -2169,11 +2295,15 @@ async function downloadMedanZip(){
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href), 2500);
 
+    const modeInfo = nativeCount > 0
+      ? `${nativeCount} PDF asli Monaling`
+      : (exactHtmlCount > 0 ? `${exactHtmlCount} PDF format asli Monaling (lengkap TTD & foto)` : `${pdfCount} PDF FR-K3L-PLH-18`);
+
     state.monaling.zipBusy = false;
     state.monaling.zipProgress = "";
     state.monaling.zipToast = {
       ok:true,
-      msg:`Berhasil mengunduh ${fileName} berisi ${pdfCount} file PDF resmi (FR-K3L-PLH-18) + rekap Excel CSV.`
+      msg:`Berhasil mengunduh ${fileName} (${modeInfo} + rekap Excel CSV).`
     };
   }catch(err){
     state.monaling.zipBusy = false;
