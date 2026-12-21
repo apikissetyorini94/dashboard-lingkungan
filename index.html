@@ -10,6 +10,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
   :root{
     /* Corporate PT PLN (Persero) UIP3B Sumatera + ESG Palette */
@@ -1828,22 +1829,219 @@ function sanitizeZipPart(s, maxLen){
     .slice(0, maxLen || 50) || "item";
 }
 
-function buildFallbackMedanFormHtml(r){
-  const st = !r._loaded ? "Memuat" : (r._ok ? "MEMENUHI BAKU MUTU (SNI / WHO)" : "MELEBIHI BAKU MUTU");
-  return `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>FR-K3L-PLH-18 - ${escapeHtml(r.segmen)} ${escapeHtml(r.lokasi)}</title>
-  <style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}table{border-collapse:collapse;width:100%;margin-top:14px}th,td{border:1px solid #94a3b8;padding:8px 10px;text-align:left}th{background:#00264D;color:#fff}h2{margin:0 0 6px;color:#00264D}</style></head>
-  <body><h2>FORM PEMANTAUAN MEDAN MAGNET &amp; MEDAN LISTRIK (FR-K3L-PLH-18)</h2>
-  <div>PT PLN (Persero) UPT Palembang · UIP3B Sumatera</div>
-  <table>
-    <tr><th>Segmen / Saluran</th><td>${escapeHtml(r.segmen)}</td></tr>
-    <tr><th>Span / Lokasi</th><td>${escapeHtml(r.lokasi)}</td></tr>
-    <tr><th>Titik / Jarak Ukur</th><td>${escapeHtml(r.titik)}</td></tr>
-    <tr><th>Tanggal Pengukuran</th><td>${escapeHtml(r.tanggal)}</td></tr>
-    <tr><th>Hasil Ukur Maks Medan Listrik</th><td><b>${r._loaded ? fmt1(r.ml)+" kV/m" : "–"}</b> (Baku Mutu ≤ 5,0 kV/m)</td></tr>
-    <tr><th>Hasil Ukur Maks Medan Magnet</th><td><b>${r._loaded ? fmt1(r.mm)+" µT" : "–"}</b> (Baku Mutu ≤ 100 µT)</td></tr>
-    <tr><th>Status Kepatuhan</th><td><b>${st}</b></td></tr>
-    ${r.detailUrl ? `<tr><th>Tautan Monaling</th><td><a href="${escapeHtml(r.detailUrl)}">${escapeHtml(r.detailUrl)}</a></td></tr>` : ""}
-  </table></body></html>`;
+function normalizeDataUrlToJpeg(dataUrl, maxDim){
+  return new Promise((resolve)=>{
+    if(!dataUrl){ resolve(null); return; }
+    const img = new Image();
+    img.onload = ()=>{
+      try{
+        const limit = maxDim || 1000;
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if(!w || !h){ resolve(null); return; }
+        if(w > limit || h > limit){
+          if(w >= h){ h = Math.round(h * limit / w); w = limit; }
+          else { w = Math.round(w * limit / h); h = limit; }
+        }
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve({ dataUrl: c.toDataURL("image/jpeg", 0.82), w, h });
+      }catch(_){ resolve(null); }
+    };
+    img.onerror = ()=>resolve(null);
+    img.src = dataUrl;
+  });
+}
+
+async function generateFrK3lPlh18PdfBytes(form, r, logoImgs){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation:"landscape", unit:"mm", format:"a4", compress:true });
+  const W = 297, M = 10, CW = W - 2*M; // 277mm
+
+  // ── 1. HEADER RESMI FR-K3L-PLH-18 ──
+  doc.setDrawColor(30, 41, 59);
+  doc.setLineWidth(0.35);
+  doc.rect(M, 10, CW, 22);
+  doc.line(M, 25, M + CW, 25);
+  doc.line(M + 52, 10, M + 52, 25);
+  doc.line(M + CW - 52, 10, M + CW - 52, 25);
+
+  // Logo PLN kiri
+  if(logoImgs && logoImgs.pln){
+    try{ doc.addImage(logoImgs.pln.dataUrl, "JPEG", M + 3, 12, 10, 11); }catch(_){}
+  } else {
+    doc.setFillColor(255, 209, 0);
+    doc.rect(M + 3, 12.5, 9, 10, "F");
+    doc.setFont("helvetica", "bold"); doc.setFontSize(6.5); doc.setTextColor(0, 38, 77);
+    doc.text("PLN", M + 7.5, 18.8, { align:"center" });
+  }
+  doc.setFont("helvetica", "bold"); doc.setFontSize(8.5); doc.setTextColor(15, 23, 42);
+  doc.text("PT PLN (Persero)", M + 15, 16);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(8);
+  doc.text("UIP3B Sumatera", M + 15, 20);
+  doc.setFontSize(7.2); doc.setTextColor(71, 85, 105);
+  doc.text("UPT Palembang", M + 15, 23.4);
+
+  // Judul tengah
+  doc.setFont("helvetica", "bold"); doc.setFontSize(12.5); doc.setTextColor(0, 38, 77);
+  doc.text("FORM PEMANTAUAN MEDAN MAGNET & MEDAN LISTRIK", M + CW/2, 19, { align:"center" });
+
+  // Logo SMT kanan
+  if(logoImgs && logoImgs.smt){
+    try{ doc.addImage(logoImgs.smt.dataUrl, "JPEG", M + CW - 49, 12.2, 10, 10.5); }catch(_){}
+  }
+  doc.setFont("helvetica", "bold"); doc.setFontSize(8); doc.setTextColor(15, 23, 42);
+  doc.text("SISTEM MANAJEMEN", M + CW - 36, 16.8);
+  doc.text("TERINTEGRASI", M + CW - 36, 21.2);
+
+  // Sub-bar dokumen
+  const docTgl = (form && form.docTanggal) || (form && form.tanggal) || fmtTgl(r.tanggal) || "–";
+  doc.setFont("helvetica", "bold"); doc.setFontSize(8.2); doc.setTextColor(15, 23, 42);
+  doc.text("Nomor Dok: FR-K3L-PLH-18", M + 3, 29.5);
+  doc.text(`Tanggal : ${docTgl}`, M + CW/2, 29.5, { align:"center" });
+  doc.text("Revisi ke : 0", M + CW - 3, 29.5, { align:"right" });
+
+  // ── 2. TABEL KIRI: 21 TITIK JARAK PENGUKURAN (+20 m s.d. -20 m) ──
+  const tx = M, ty = 35, c1 = 27, c2 = 34, c3 = 34, tw = c1 + c2 + c3; // 95mm
+  const hdrH = 11;
+  doc.setFillColor(226, 235, 246);
+  doc.rect(tx, ty, tw, hdrH, "FD");
+  doc.line(tx + c1, ty, tx + c1, ty + hdrH);
+  doc.line(tx + c1 + c2, ty, tx + c1 + c2, ty + hdrH);
+
+  doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(0, 38, 77);
+  doc.text(["Jarak", "Pengukuran (m)"], tx + c1/2, ty + 4.4, { align:"center" });
+  doc.text(["Kuat Medan", "Listrik (kV/m)"], tx + c1 + c2/2, ty + 4.4, { align:"center" });
+  doc.text(["Induksi Medan", "Magnet (\u00B5T)"], tx + c1 + c2 + c3/2, ty + 4.4, { align:"center" });
+
+  const defaultDist = ["+20","+18","+16","+14","+12","+10","+8","+6","+4","+2","0","-2","-4","-6","-8","-10","-12","-14","-16","-18","-20"];
+  const pts = (form && Array.isArray(form.points) && form.points.length)
+    ? form.points
+    : defaultDist.map((d, i)=>({ jarak:d, ml: i===10 && r._loaded ? String(r.ml) : "–", mm: i===10 && r._loaded ? String(r.mm) : "–" }));
+
+  const rowH = Math.min(6.8, Math.max(5.4, 143 / Math.max(pts.length, 1)));
+  doc.setFontSize(7.8);
+  pts.forEach((p, idx)=>{
+    const ry = ty + hdrH + idx * rowH;
+    if(idx % 2 === 0){ doc.setFillColor(241, 246, 252); doc.rect(tx, ry, tw, rowH, "F"); }
+    doc.setDrawColor(148, 163, 184); doc.setLineWidth(0.2);
+    doc.rect(tx, ry, tw, rowH);
+    doc.line(tx + c1, ry, tx + c1, ry + rowH);
+    doc.line(tx + c1 + c2, ry, tx + c1 + c2, ry + rowH);
+
+    doc.setFont("helvetica", "bold"); doc.setTextColor(15, 23, 42);
+    doc.text(String(p.jarak), tx + c1/2, ry + rowH*0.68, { align:"center" });
+    doc.setFont("helvetica", "normal");
+    doc.text(String(p.ml || "–"), tx + c1 + c2/2, ry + rowH*0.68, { align:"center" });
+    doc.text(String(p.mm || "–"), tx + c1 + c2 + c3/2, ry + rowH*0.68, { align:"center" });
+  });
+
+  // ── 3. KOLOM TENGAH: METADATA PENGUKURAN ──
+  const mx = tx + tw + 5; // 110mm
+  const valX = mx + 44;
+  const maxValW = 84;
+  const mlValStr = (form && form.maxML) ? form.maxML : (r._loaded ? String(r.ml) : "–");
+  const mmValStr = (form && form.maxMM) ? form.maxMM : (r._loaded ? String(r.mm) : "–");
+
+  const metaRows = [
+    ["TANGGAL", (form && form.tanggal) || fmtTgl(r.tanggal) || "–"],
+    ["WAKTU", (form && form.waktu) || (r.createdDate ? r.createdDate.slice(11) : "–")],
+    ["ALAMAT", (form && form.alamat) || "–"],
+    ["KAB / KOTA", (form && form.kabKota) || r.kabKota || "–"],
+    ["Kecamatan", (form && form.kecamatan) || "–"],
+    ["Kelurahan / Desa", (form && form.kelurahan) || "–"],
+    ["__HDR__", "DATA PENGUKURAN"],
+    ["TEGANGAN / SALURAN", (form && form.teganganSaluran) || r.segmen || "–"],
+    ["KONDISI LINGKUNGAN", (form && form.kondisiLingkungan) || r.kondisiLingkungan || "–"],
+    ["KONDISI UDARA", (form && form.kondisiUdara) || "–"],
+    ["KONFIGURASI JARINGAN", (form && form.konfigurasiJaringan) || r.lokasi || "–"],
+    ["Hasil Ukur Maks MM", `${mmValStr} \u00B5T  (Batas <= 100 \u00B5T)`],
+    ["Hasil Ukur Maks ML", `${mlValStr} kV/m  (Batas <= 5,0 kV/m)`],
+    ["HASIL RANGING METER", (form && form.rangingMeter) || "–"],
+  ];
+
+  let curY = ty + 3.5;
+  metaRows.forEach(([k, v])=>{
+    if(k === "__HDR__"){
+      doc.setFont("helvetica", "bold"); doc.setFontSize(7.8); doc.setTextColor(0, 91, 170);
+      doc.text(v, mx, curY);
+      curY += 4.6;
+      return;
+    }
+    doc.setFont("helvetica", "bold"); doc.setFontSize(7.4); doc.setTextColor(51, 65, 85);
+    doc.text(k, mx, curY);
+    doc.setFont("helvetica", k.startsWith("Hasil Ukur") ? "bold" : "normal");
+    doc.setTextColor(k.startsWith("Hasil Ukur") ? 4 : 15, k.startsWith("Hasil Ukur") ? 120 : 23, k.startsWith("Hasil Ukur") ? 87 : 42);
+    const wrapped = doc.splitTextToSize(`: ${String(v || "–")}`, maxValW);
+    doc.text(wrapped[0], valX, curY);
+    curY += 4.35;
+  });
+
+  // ── 4. KANAN ATAS: SKEMA VEKTOR KONFIGURASI JARINGAN ──
+  const sx = 242, sy = ty, sw = 45, sh = 59;
+  doc.setDrawColor(148, 163, 184); doc.setLineWidth(0.25);
+  doc.rect(sx, sy, sw, sh);
+  const cx = sx + sw/2;
+  // Tower atas & bawah
+  doc.setFillColor(241, 245, 249);
+  doc.rect(cx - 8, sy + 3, 16, 7, "FD");
+  doc.rect(cx - 8, sy + sh - 10, 16, 7, "FD");
+  doc.setFont("helvetica", "bold"); doc.setFontSize(6.5); doc.setTextColor(51, 65, 85);
+  doc.text(r.spanA ? String(r.spanA) : "Tw A", cx, sy + 7.5, { align:"center" });
+  doc.text(r.spanB ? String(r.spanB) : "Tw B", cx, sy + sh - 5.5, { align:"center" });
+  // Garis penghantar vertikal
+  doc.setDrawColor(30, 41, 59); doc.setLineWidth(0.3);
+  [-3, -1, 1, 3].forEach(dx=>doc.line(cx + dx, sy + 10, cx + dx, sy + sh - 10));
+  // Garis lintang pengukuran (+20m s.d. -20m)
+  const my = sy + sh/2;
+  doc.setDrawColor(0, 91, 170); doc.setLineWidth(0.45);
+  doc.line(sx + 4, my, sx + sw - 4, my);
+  doc.setFillColor(220, 38, 38);
+  doc.circle(cx, my, 1.3, "F");
+  doc.setFont("helvetica", "normal"); doc.setFontSize(6); doc.setTextColor(71, 85, 105);
+  doc.text("+20m", sx + 4, my - 2);
+  doc.text("-20m", sx + sw - 4, my - 2, { align:"right" });
+  doc.text("Titik Ukur", cx, my + 5, { align:"center" });
+
+  // ── 5. FOTO LAPANGAN DARI MONALING (ATAU KARTU RINGKASAN BILA FOTO KOSONG) ──
+  const px = mx, py = 100, pw = M + CW - mx, ph = 89; // 177mm x 89mm
+  doc.setDrawColor(203, 213, 225); doc.setLineWidth(0.3);
+  doc.rect(px, py, pw, ph);
+
+  let photoAdded = false;
+  if(form && form.photoDataUrl){
+    const imgObj = await normalizeDataUrlToJpeg(form.photoDataUrl, 1000);
+    if(imgObj && imgObj.dataUrl){
+      const boxW = pw - 4, boxH = ph - 4;
+      const ratio = Math.min(boxW / imgObj.w, boxH / imgObj.h);
+      const dw = imgObj.w * ratio, dh = imgObj.h * ratio;
+      const ox = px + (pw - dw)/2, oy = py + (ph - dh)/2;
+      try{
+        doc.addImage(imgObj.dataUrl, "JPEG", ox, oy, dw, dh);
+        photoAdded = true;
+      }catch(_){}
+    }
+  }
+  if(!photoAdded){
+    doc.setFillColor(248, 250, 252);
+    doc.rect(px + 1, py + 1, pw - 2, ph - 2, "F");
+    doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(0, 91, 170);
+    doc.text(r._ok ? "MEMENUHI BAKU MUTU SNI 04-6950-2003 & WHO" : "PERLU VERIFIKASI BAKU MUTU", px + pw/2, py + ph/2 - 4, { align:"center" });
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8.2); doc.setTextColor(100, 116, 139);
+    doc.text(`Segmen: ${r.segmen || "–"} · Span: ${r.lokasi || "–"}`, px + pw/2, py + ph/2 + 3, { align:"center" });
+    doc.text("Dokumentasi foto lapangan tersedia pada portal Monaling.", px + pw/2, py + ph/2 + 9, { align:"center" });
+  }
+
+  // ── 6. FOOTER KEPATUHAN ──
+  doc.setFont("helvetica", "normal"); doc.setFontSize(7.2); doc.setTextColor(100, 116, 139);
+  const stTxt = !r._loaded ? "Status: Terdaftar" : (r._ok ? "Status Kepatuhan: AMAN / MEMENUHI BAKU MUTU SNI & WHO" : "Status Kepatuhan: MELEBIHI BAKU MUTU");
+  doc.text(`${stTxt}   |   PT PLN (Persero) UPT Palembang · UIP3B Sumatera   |   Portal Monaling`, M, 196.5);
+
+  return doc.output("arraybuffer");
 }
 
 function buildMedanCsvText(rows){
@@ -1873,8 +2071,8 @@ function exportMedanCsv(){
 
 async function downloadMedanZip(){
   if(state.monaling.zipBusy) return;
-  if(typeof JSZip === "undefined"){
-    state.monaling.zipToast = { ok:false, msg:"Pustaka JSZip gagal dimuat. Pastikan koneksi internet aktif lalu muat ulang halaman." };
+  if(typeof JSZip === "undefined" || !window.jspdf || !window.jspdf.jsPDF){
+    state.monaling.zipToast = { ok:false, msg:"Pustaka PDF/ZIP belum siap. Pastikan koneksi internet aktif lalu muat ulang halaman." };
     render(); return;
   }
   const rows = getFilteredMedanRows(false);
@@ -1884,7 +2082,7 @@ async function downloadMedanZip(){
   }
 
   state.monaling.zipBusy = true;
-  state.monaling.zipProgress = `Menyiapkan 0/${rows.length} file…`;
+  state.monaling.zipProgress = `Menyiapkan 0/${rows.length} PDF…`;
   state.monaling.zipToast = null;
   render();
 
@@ -1897,74 +2095,73 @@ async function downloadMedanZip(){
   try{
     const zip = new JSZip();
     const isLive = state.monaling.source === "monaling";
-    const fetchedHtmlMap = {};
+    const fetchedFormMap = {};
+    const rawLogos = { pln:"", smt:"" };
 
-    // Tarik file form resmi FR-K3L-PLH-18 dari Monaling secara bertahap (12 file/batch agar aman dari timeout)
+    // 1. Tarik data lengkap FR-K3L-PLH-18 + foto lapangan dari Monaling (6 file/batch agar aman dari batas ukuran & timeout)
     const idsToFetch = isLive ? [...new Set(rows.map(r=>r.id).filter(Boolean))] : [];
-    const BATCH = 12;
+    const BATCH = 6;
     let doneCount = 0;
     for(let i = 0; i < idsToFetch.length; i += BATCH){
       const chunk = idsToFetch.slice(i, i + BATCH);
-      updateProgressUi(`Mengunduh form ${doneCount}/${idsToFetch.length}…`);
+      updateProgressUi(`Menarik data & foto ${doneCount}/${idsToFetch.length}…`);
       try{
         const res = await fetch(`/api/monaling?exportIds=${encodeURIComponent(chunk.join(","))}`);
         if(res.ok){
           const j = await res.json();
-          if(j && j.files){
-            Object.entries(j.files).forEach(([id, obj])=>{
-              if(obj && obj.ok && obj.html) fetchedHtmlMap[id] = obj.html;
+          if(j && j.logos){
+            if(j.logos.pln && !rawLogos.pln) rawLogos.pln = j.logos.pln;
+            if(j.logos.smt && !rawLogos.smt) rawLogos.smt = j.logos.smt;
+          }
+          if(j && j.forms){
+            Object.entries(j.forms).forEach(([id, obj])=>{
+              if(obj && obj.ok) fetchedFormMap[id] = obj;
             });
           }
         }
       }catch(_){}
       doneCount = Math.min(idsToFetch.length, i + chunk.length);
-      updateProgressUi(`Mengunduh form ${doneCount}/${idsToFetch.length}…`);
+      updateProgressUi(`Menarik data & foto ${doneCount}/${idsToFetch.length}…`);
     }
 
-    updateProgressUi(`Mengemas ${rows.length} file ke ZIP…`);
+    // Normalisasi logo sekali saja ke JPEG
+    const logoImgs = {
+      pln: rawLogos.pln ? await normalizeDataUrlToJpeg(rawLogos.pln, 240) : null,
+      smt: rawLogos.smt ? await normalizeDataUrlToJpeg(rawLogos.smt, 240) : null
+    };
 
-    // 1. Tambahkan rekap CSV Excel
+    // 2. Tambahkan rekap CSV Excel
     zip.file("00_REKAP_HASIL_PENGUKURAN.csv", buildMedanCsvText(rows));
 
-    // 2. Tambahkan file hasil pengukuran per segmen
+    // 3. Render setiap pengukuran menjadi file PDF asli FR-K3L-PLH-18
     const usedNames = new Set();
-    const indexEntries = [];
-    rows.forEach((r, idx)=>{
+    let pdfCount = 0;
+    for(let idx = 0; idx < rows.length; idx++){
+      const r = rows[idx];
+      if(idx % 3 === 0) updateProgressUi(`Membuat PDF ${idx + 1}/${rows.length}…`);
       const folderName = sanitizeZipPart(shortSegmenLabel(r.segmen), 45);
       const tglPart = sanitizeZipPart(r.tanggal || "tanpa-tgl", 16);
       const spanPart = sanitizeZipPart(r.lokasi || `titik_${idx+1}`, 35);
       const idShort = r.id ? "_" + r.id.slice(0, 6) : `_${idx+1}`;
-      let relPath = `${folderName}/${tglPart}_${spanPart}${idShort}_FR-K3L-PLH-18.html`;
+      let relPath = `${folderName}/${tglPart}_${spanPart}${idShort}_FR-K3L-PLH-18.pdf`;
       let dup = 2;
       while(usedNames.has(relPath)){
-        relPath = `${folderName}/${tglPart}_${spanPart}${idShort}_${dup++}_FR-K3L-PLH-18.html`;
+        relPath = `${folderName}/${tglPart}_${spanPart}${idShort}_${dup++}_FR-K3L-PLH-18.pdf`;
       }
       usedNames.add(relPath);
-      const htmlContent = (r.id && fetchedHtmlMap[r.id]) ? fetchedHtmlMap[r.id] : buildFallbackMedanFormHtml(r);
-      zip.file(relPath, htmlContent);
-      indexEntries.push({ r, relPath });
-    });
 
-    // 3. Tambahkan halaman indeks daftar file (bisa dibuka di browser untuk klik tiap form)
+      const form = (r.id && fetchedFormMap[r.id]) ? fetchedFormMap[r.id] : null;
+      const pdfBytes = await generateFrK3lPlh18PdfBytes(form, r, logoImgs);
+      zip.file(relPath, pdfBytes);
+      pdfCount++;
+    }
+
+    updateProgressUi(`Mengemas ${pdfCount} file PDF ke ZIP…`);
     const df = state.monaling.dateFrom, dt = state.monaling.dateTo;
-    const filterDesc = [
-      state.monaling.segmen!=="Semua" ? `Segmen: ${state.monaling.segmen}` : "Semua Segmen",
-      (df || dt) ? `Tanggal: ${df||"awal"} s.d. ${dt||"akhir"}` : `Tahun: ${state.monaling.tahun==="all"?"Semua":state.monaling.tahun}`,
-      state.monaling.zona!=="Semua" ? `Zona: ${state.monaling.zona}` : ""
-    ].filter(Boolean).join(" · ");
-
-    const indexHtml = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Daftar File Hasil Pengukuran Medan EM — PLN UPT Palembang</title>
-      <style>body{font-family:Segoe UI,Arial,sans-serif;padding:24px;color:#0f172a;background:#f8fafc}h2{color:#00264D;margin:0 0 4px}.sub{color:#475569;font-size:13px;margin-bottom:16px}table{border-collapse:collapse;width:100%;background:#fff;border-radius:8px;overflow:hidden}th,td{border:1px solid #e2e8f0;padding:8px 10px;font-size:13px;text-align:left}th{background:#00264D;color:#fff}a{color:#005BAA;font-weight:700;text-decoration:none}a:hover{text-decoration:underline}</style>
-      </head><body><h2>Arsip Hasil Pengukuran Medan Magnet &amp; Listrik — PT PLN (Persero) UPT Palembang</h2>
-      <div class="sub">${escapeHtml(filterDesc)} · Total ${indexEntries.length} file form resmi FR-K3L-PLH-18</div>
-      <table><thead><tr><th>No</th><th>Tanggal</th><th>Segmen</th><th>Span / Lokasi</th><th>Maks ML (kV/m)</th><th>Maks MM (µT)</th><th>Buka Form</th></tr></thead>
-      <tbody>${indexEntries.map((it,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(it.r.tanggal)}</td><td>${escapeHtml(shortSegmenLabel(it.r.segmen))}</td><td>${escapeHtml(it.r.lokasi)}</td><td>${it.r._loaded?fmt1(it.r.ml):"–"}</td><td>${it.r._loaded?fmt1(it.r.mm):"–"}</td><td><a href="${encodeURI(it.relPath)}" target="_blank">Buka Form →</a></td></tr>`).join("")}</tbody></table></body></html>`;
-    zip.file("00_INDEX_DAFTAR_FILE.html", indexHtml);
-
-    const zipBlob = await zip.generateAsync({ type:"blob", compression:"DEFLATE", compressionOptions:{ level:6 } });
+    const zipBlob = await zip.generateAsync({ type:"blob", compression:"DEFLATE", compressionOptions:{ level:5 } });
     const tagDate = (df || dt) ? `${df||"awal"}_sd_${dt||"akhir"}` : (state.monaling.tahun==="all"?"SemuaTahun":state.monaling.tahun);
     const tagSeg = state.monaling.segmen!=="Semua" ? "_" + sanitizeZipPart(shortSegmenLabel(state.monaling.segmen), 28) : "";
-    const fileName = `Hasil_Pengukuran_Medan_EM_${tagDate}${tagSeg}_${rows.length}file.zip`;
+    const fileName = `Hasil_Pengukuran_Medan_EM_${tagDate}${tagSeg}_${pdfCount}PDF.zip`;
 
     const a = document.createElement("a");
     a.href = URL.createObjectURL(zipBlob);
@@ -1972,17 +2169,16 @@ async function downloadMedanZip(){
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href), 2500);
 
-    const officialCnt = Object.keys(fetchedHtmlMap).length;
     state.monaling.zipBusy = false;
     state.monaling.zipProgress = "";
     state.monaling.zipToast = {
       ok:true,
-      msg:`Berhasil mengunduh ${fileName} (${rows.length} file form pengukuran${isLive ? ` · ${officialCnt} form resmi Monaling` : ""} + rekap Excel CSV + indeks).`
+      msg:`Berhasil mengunduh ${fileName} berisi ${pdfCount} file PDF resmi (FR-K3L-PLH-18) + rekap Excel CSV.`
     };
   }catch(err){
     state.monaling.zipBusy = false;
     state.monaling.zipProgress = "";
-    state.monaling.zipToast = { ok:false, msg:"Gagal membuat arsip ZIP: " + (err.message || err) };
+    state.monaling.zipToast = { ok:false, msg:"Gagal membuat arsip PDF ZIP: " + (err.message || err) };
   }
   render();
 }
@@ -6163,8 +6359,8 @@ function medan(){
         </div>
 
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <button id="btn-medan-zip" class="src-btn primary" onclick="downloadMedanZip()" ${state.monaling.zipBusy || !rows.length ? "disabled" : ""} title="Unduh seluruh file form hasil pengukuran FR-K3L-PLH-18 sesuai filter dalam 1 arsip ZIP">
-            ${icon(state.monaling.zipBusy ? "clock" : "box",13,2.2)} ${state.monaling.zipBusy ? escapeHtml(state.monaling.zipProgress || "Mengemas ZIP…") : `Unduh ZIP (${rows.length} file)`}
+          <button id="btn-medan-zip" class="src-btn primary" onclick="downloadMedanZip()" ${state.monaling.zipBusy || !rows.length ? "disabled" : ""} title="Unduh seluruh file PDF resmi FR-K3L-PLH-18 sesuai filter dalam 1 arsip ZIP">
+            ${icon(state.monaling.zipBusy ? "clock" : "box",13,2.2)} ${state.monaling.zipBusy ? escapeHtml(state.monaling.zipProgress || "Membuat PDF ZIP…") : `Unduh PDF ZIP (${rows.length} file)`}
           </button>
           <button class="src-btn" onclick="exportMedanCsv()" ${!rows.length ? "disabled" : ""}>${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
         </div>

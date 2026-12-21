@@ -13,8 +13,9 @@
 
 const DETAIL_CACHE = new Map();
 const DETAIL_TTL_MS = 1000 * 60 * 60; // 1 jam di memori instance hangat
-const HTML_CACHE = new Map();
-const HTML_TTL_MS = 1000 * 60 * 30; // 30 menit untuk file form export
+const FORM_CACHE = new Map();
+const FORM_TTL_MS = 1000 * 60 * 30; // 30 menit untuk data form PDF export
+const LOGO_CACHE = { pln: "", smt: "" };
 
 function parseNum(v) {
   if (typeof v === "number") return Number.isFinite(v) ? v : null;
@@ -257,42 +258,119 @@ async function fetchDetailsBatch(baseUrl, cookieHeader, ids, deadlineMs, concurr
   return results;
 }
 
-function sanitizeExportFormHtml(rawHtml, baseUrl) {
-  let html = String(rawHtml || "");
-  // Hapus script & meta refresh agar file lokal tidak redirect ke halaman login Monaling
-  html = html.replace(/<script\b[\s\S]*?<\/script>/gi, "");
-  html = html.replace(/<meta[^>]*http-equiv=["']?refresh["']?[^>]*>/gi, "");
-
-  // Ubah path relatif src/href menjadi URL absolut admin.monaling.com agar foto & logo tetap tampil
-  html = html.replace(
-    /\b(src|href)\s*=\s*(["'])(?!https?:|data:|#|mailto:|javascript:)([^"']+)\2/gi,
-    (_, attr, quote, path) => {
-      const cleanPath = path.replace(/^\/+/, "");
-      return `${attr}=${quote}${baseUrl}/${cleanPath}${quote}`;
-    }
-  );
-
-  const printHelper = `
-<base href="${baseUrl}/">
-<style>
-  .pcoded-navbar, .pcoded-header, .navbar, .topbar, .main-header, .sidebar, .btn-back, .no-print { display: none !important; }
-  .pcoded-main-container, .pcoded-content, .pcoded-inner-content, .main-body, .page-wrapper { margin: 0 !important; padding: 6px !important; width: 100% !important; max-width: 100% !important; }
-  body { background: #fff !important; }
-  @media print { @page { size: A4 landscape; margin: 8mm; } }
-</style>`;
-
-  if (/<\/head>/i.test(html)) {
-    html = html.replace(/<\/head>/i, `${printHelper}\n</head>`);
-  } else {
-    html = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">${printHelper}</head><body>${html}</body></html>`;
-  }
-  return html;
+function resolveAssetUrl(src, baseUrl) {
+  const s = String(src || "").trim();
+  if (!s || s.startsWith("data:") || s.startsWith("javascript:")) return "";
+  if (/^https?:\/\//i.test(s)) return s;
+  return `${baseUrl}/${s.replace(/^\/+/, "")}`;
 }
 
-async function fetchExportHtml(baseUrl, cookieHeader, id) {
-  const cached = HTML_CACHE.get(id);
-  if (cached && Date.now() - cached.ts < HTML_TTL_MS) {
-    return { ok: true, html: cached.html };
+async function fetchImageAsDataUrl(url, cookieHeader, maxBytes = 1200000) {
+  if (!url) return "";
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4500);
+    const res = await fetch(url, {
+      method: "GET",
+      headers: {
+        Cookie: cookieHeader,
+        Accept: "image/*,*/*;q=0.8",
+      },
+      redirect: "follow",
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return "";
+    const ct = (res.headers.get("content-type") || "image/jpeg").split(";")[0].trim();
+    if (!ct.startsWith("image/")) return "";
+    const ab = await res.arrayBuffer();
+    if (!ab || ab.byteLength === 0 || ab.byteLength > maxBytes) return "";
+    return `data:${ct};base64,${Buffer.from(ab).toString("base64")}`;
+  } catch (_) {
+    return "";
+  }
+}
+
+function parseFullFormHtml(html, baseUrl) {
+  const clean = stripTags(html);
+
+  const matchField = (re) => {
+    const m = clean.match(re);
+    return m ? m[1].replace(/\s+/g, " ").trim() : "";
+  };
+
+  const docTanggal = matchField(/Tanggal\s*:\s*([0-9]{1,2}\s+[A-Za-z]+\s+[0-9]{4})/i);
+  const tanggal = matchField(/\bTANGGAL\s*:\s*([^\n:]+?)(?=\s+WAKTU\b|$)/i);
+  const waktu = matchField(/\bWAKTU\s*:\s*([^\n:]+?)(?=\s+ALAMAT\b|$)/i);
+  const alamat = matchField(/\bALAMAT\s*:\s*([^\n:]+?)(?=\s+KAB\s*\/\s*KOTA\b|$)/i);
+  const kabKota = matchField(/KAB\s*\/\s*KOTA\s*:\s*([^\n:]+?)(?=\s+Kecamatan\b|$)/i);
+  const kecamatan = matchField(/Kecamatan\s*:\s*([^\n:]+?)(?=\s+Kelurahan\b|$)/i);
+  const kelurahan = matchField(/Kelurahan\s*\/\s*Desa\s*:\s*([^\n:]+?)(?=\s+DATA\s+PENGUKURAN\b|$)/i);
+  const teganganSaluran = matchField(/TEGANGAN\s*\/\s*SALURAN\s*:\s*([^\n:]+?)(?=\s+KONDISI\s+LINGKUNGAN\b|$)/i);
+  const kondisiLingkungan = matchField(/KONDISI\s+LINGKUNGAN\s*:\s*([^\n:]+?)(?=\s+KONDISI\s+UDARA\b|$)/i);
+  const kondisiUdara = matchField(/KONDISI\s+UDARA\s*:\s*([^\n:]+?)(?=\s+KONFIGURASI\s+JARINGAN\b|$)/i);
+  const konfigurasiJaringan = matchField(/KONFIGURASI\s+JARINGAN\s*:\s*([^\n:]+?)(?=\s+Hasil\s+Ukur\s+Maks\b|$)/i);
+  const maxMMRaw = matchField(/Hasil\s+Ukur\s+Maks\s+MM\s*:\s*([0-9.,]+)/i);
+  const maxMLRaw = matchField(/Hasil\s+Ukur\s+Maks\s+ML\s*:\s*([0-9.,]+)/i);
+  const rangingMeter = matchField(/HASIL\s+RANGING\s+METER\s*:\s*([^\n:]*?)(?=\s+(?:Konfigurasi|Titik|TW|$))/i);
+
+  // Ekstrak seluruh 21 baris pengukuran (+20 m s.d. -20 m)
+  const points = [];
+  const trMatches = String(html || "").match(/<tr[\s\S]*?<\/tr>/gi) || [];
+  for (const tr of trMatches) {
+    const tds = tr.match(/<td[\s\S]*?<\/td>/gi);
+    if (!tds || tds.length !== 3) continue;
+    const jarak = stripTags(tds[0]);
+    if (!/^[+\-]?\d+$/.test(jarak)) continue;
+    points.push({
+      jarak,
+      ml: stripTags(tds[1]) || "–",
+      mm: stripTags(tds[2]) || "–",
+    });
+  }
+
+  // Deteksi URL gambar foto lapangan & logo resmi dari tag <img>
+  const imgUrls = [];
+  const imgRe = /<img\b[^>]*\bsrc\s*=\s*(["'])([^"']+)\1[^>]*>/gi;
+  let im;
+  while ((im = imgRe.exec(String(html || ""))) !== null) {
+    const abs = resolveAssetUrl(im[2], baseUrl);
+    if (abs) imgUrls.push(abs);
+  }
+
+  const plnLogoUrl = imgUrls.find((u) => /logo.*pln|pln.*logo|logo_pln/i.test(u) && !/avatar|profile/i.test(u)) || "";
+  const smtLogoUrl = imgUrls.find((u) => /smt|terintegrasi|iso|sistem/i.test(u)) || "";
+  const photoUrl =
+    imgUrls.find((u) => /upload|pengukuran|foto|photo|dokumentasi|evidence|storage|gambar/i.test(u) && !/logo|icon|avatar|profile|konfigurasi|skema|diagram/i.test(u)) ||
+    imgUrls.find((u) => /\.(jpe?g|png|webp)(\?|$)/i.test(u) && !/logo|icon|avatar|profile|konfigurasi|skema|diagram|pln|smt/i.test(u)) ||
+    "";
+
+  return {
+    docTanggal,
+    tanggal,
+    waktu,
+    alamat,
+    kabKota,
+    kecamatan,
+    kelurahan,
+    teganganSaluran,
+    kondisiLingkungan,
+    kondisiUdara,
+    konfigurasiJaringan,
+    maxMM: maxMMRaw,
+    maxML: maxMLRaw,
+    rangingMeter,
+    points,
+    plnLogoUrl,
+    smtLogoUrl,
+    photoUrl,
+  };
+}
+
+async function fetchExportForm(baseUrl, cookieHeader, id) {
+  const cached = FORM_CACHE.get(id);
+  if (cached && Date.now() - cached.ts < FORM_TTL_MS) {
+    return { ok: true, ...cached.data };
   }
   const res = await fetch(`${baseUrl}/pengukuran/view_pengukuran/${encodeURIComponent(id)}`, {
     method: "GET",
@@ -301,30 +379,60 @@ async function fetchExportHtml(baseUrl, cookieHeader, id) {
       Accept: "text/html,application/xhtml+xml,*/*",
     },
   });
-  if (!res.ok) return { ok: false, html: "" };
+  if (!res.ok) return { ok: false };
   const raw = await res.text();
-  if (!raw || raw.length < 100) return { ok: false, html: "" };
-  const cleaned = sanitizeExportFormHtml(raw, baseUrl);
-  if (HTML_CACHE.size > 120) HTML_CACHE.clear();
-  HTML_CACHE.set(id, { ts: Date.now(), html: cleaned });
-  return { ok: true, html: cleaned };
+  if (!raw || raw.length < 100) return { ok: false };
+
+  const parsed = parseFullFormHtml(raw, baseUrl);
+
+  // Ambil logo sekali saja dan simpan di cache instance
+  const [photoDataUrl, plnLogo, smtLogo] = await Promise.all([
+    parsed.photoUrl ? fetchImageAsDataUrl(parsed.photoUrl, cookieHeader, 1200000) : Promise.resolve(""),
+    !LOGO_CACHE.pln && parsed.plnLogoUrl ? fetchImageAsDataUrl(parsed.plnLogoUrl, cookieHeader, 200000) : Promise.resolve(""),
+    !LOGO_CACHE.smt && parsed.smtLogoUrl ? fetchImageAsDataUrl(parsed.smtLogoUrl, cookieHeader, 200000) : Promise.resolve(""),
+  ]);
+  if (plnLogo) LOGO_CACHE.pln = plnLogo;
+  if (smtLogo) LOGO_CACHE.smt = smtLogo;
+
+  const data = {
+    docTanggal: parsed.docTanggal,
+    tanggal: parsed.tanggal,
+    waktu: parsed.waktu,
+    alamat: parsed.alamat,
+    kabKota: parsed.kabKota,
+    kecamatan: parsed.kecamatan,
+    kelurahan: parsed.kelurahan,
+    teganganSaluran: parsed.teganganSaluran,
+    kondisiLingkungan: parsed.kondisiLingkungan,
+    kondisiUdara: parsed.kondisiUdara,
+    konfigurasiJaringan: parsed.konfigurasiJaringan,
+    maxMM: parsed.maxMM,
+    maxML: parsed.maxML,
+    rangingMeter: parsed.rangingMeter,
+    points: parsed.points,
+    photoDataUrl,
+  };
+
+  if (FORM_CACHE.size > 100) FORM_CACHE.clear();
+  FORM_CACHE.set(id, { ts: Date.now(), data });
+  return { ok: true, ...data };
 }
 
-async function fetchExportBatch(baseUrl, cookieHeader, ids, deadlineMs, concurrency = 10) {
-  const files = {};
+async function fetchExportBatch(baseUrl, cookieHeader, ids, deadlineMs, concurrency = 6) {
+  const forms = {};
   let idx = 0;
   async function worker() {
     while (idx < ids.length && Date.now() < deadlineMs) {
       const currentId = ids[idx++];
       try {
-        files[currentId] = await fetchExportHtml(baseUrl, cookieHeader, currentId);
+        forms[currentId] = await fetchExportForm(baseUrl, cookieHeader, currentId);
       } catch (_) {
-        files[currentId] = { ok: false, html: "" };
+        forms[currentId] = { ok: false };
       }
     }
   }
   await Promise.all(Array.from({ length: Math.min(concurrency, ids.length) }, () => worker()));
-  return files;
+  return forms;
 }
 
 export default async function handler(req, res) {
@@ -345,18 +453,22 @@ export default async function handler(req, res) {
   try {
     const cookieHeader = await loginMonaling(BASE_URL, USERNAME, PASSWORD);
 
-    // Mode batch export file form hasil pengukuran: GET /api/monaling?exportIds=hash1,hash2,...
+    // Mode batch export data form hasil pengukuran (untuk generate PDF FR-K3L-PLH-18): GET /api/monaling?exportIds=hash1,hash2,...
     const exportIdsParam = req.query && req.query.exportIds ? String(req.query.exportIds).trim() : "";
     if (exportIdsParam) {
       const ids = exportIdsParam
         .split(",")
         .map((s) => s.trim())
         .filter((s) => /^[a-zA-Z0-9_-]+$/.test(s))
-        .slice(0, 15);
+        .slice(0, 8);
 
-      const files = await fetchExportBatch(BASE_URL, cookieHeader, ids, startMs + 8000, 10);
+      const forms = await fetchExportBatch(BASE_URL, cookieHeader, ids, startMs + 8200, 6);
       res.setHeader("Cache-Control", "no-store, max-age=0");
-      return res.status(200).json({ source: "monaling", files });
+      return res.status(200).json({
+        source: "monaling",
+        logos: { pln: LOGO_CACHE.pln || "", smt: LOGO_CACHE.smt || "" },
+        forms,
+      });
     }
 
     // Mode batch detail: GET /api/monaling?ids=hash1,hash2,...
