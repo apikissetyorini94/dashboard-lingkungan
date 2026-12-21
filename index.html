@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
   :root{
     /* Corporate PT PLN (Persero) UIP3B Sumatera + ESG Palette */
@@ -1286,7 +1287,7 @@ let state = {
   calView: "month",
   calSelectedDay: null,
   sampah:{status:"idle", rows:[], demo:false, err:null, ultg:"Semua", lokasi:"Semua", tahun:"Semua"},
-  monaling:{status:"idle", rows:[], source:"demo", tahun:"2026", availableYears:["2026"], pendingIds:[], loadingDetails:false, updatedAt:null, err:null, segmen:"Semua", zona:"Semua", chartScope:"top10", subTab:"rapor"},
+  monaling:{status:"idle", rows:[], source:"demo", tahun:"2026", availableYears:["2026"], pendingIds:[], loadingDetails:false, updatedAt:null, err:null, segmen:"Semua", zona:"Semua", dateFrom:"", dateTo:"", chartScope:"top10", subTab:"rapor", zipBusy:false, zipProgress:"", zipToast:null},
   airUji:{status:"idle", rows:[], source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1mkEyj_WaX37HWQ0V2Aj6U-lYiHS-pmkUmQ7uUFutxYE/edit#gid=1919135371", updatedAt:null, err:null, mode:"limbah", ultg:"Semua", lokasi:"Semua", bulan:"Semua", param:"pH", subTab:"lokasi"},
   airBersih:{status:"idle", items:[], monthly:[], summary:null, source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1no6SP6Ng2XBwi1es0BxIaldsb3laAeXLtD2VfJCMC4g/edit#gid=1859266602", updatedAt:null, err:null, ultg:"Semua", selectedGI:"Semua", sumber:"Semua", chartMode:"total", tableMode:"usage", formSarana:"", formMonth:Math.min(11, NOW_INIT.getMonth()), formMode:"meter", formBusy:false, toast:null},
   bbm:{status:"idle", source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1jcqZuqs-My9Icg8XxxJnRe7xujN-19KfXBwpjqvcKS4/edit#gid=1047201986", summary:null, monthly:[], genset:[], kendaraan:[], updatedAt:null, err:null, showForm:false, formType:"genset", formTarget:"", formMonth:Math.min(11, NOW_INIT.getMonth()), formMode:"add", formBusy:false, toast:null, subTab:"genset", rankMode:"genset", filterBbm:"Semua"},
@@ -1752,12 +1753,63 @@ function setMedanSegmen(seg, openDetail){
 
 function setMedanTahun(th){
   state.monaling.segmen = "Semua";
+  state.monaling.dateFrom = "";
+  state.monaling.dateTo = "";
   loadMonaling(true, th);
 }
 
 function setMedanZona(z){ state.monaling.zona = z; render(); }
 function setMedanChartScope(sc){ state.monaling.chartScope = sc; render(); }
 function setMedanSubTab(tb){ state.monaling.subTab = tb; render(); }
+
+function setMedanDate(field, val){
+  state.monaling[field] = val || "";
+  if(state.monaling.dateFrom && state.monaling.dateTo && state.monaling.dateFrom > state.monaling.dateTo){
+    if(field==="dateFrom") state.monaling.dateTo = state.monaling.dateFrom;
+    else state.monaling.dateFrom = state.monaling.dateTo;
+  }
+  state.monaling.zipToast = null;
+  render();
+}
+
+function pickMedanSingleDate(d){
+  state.monaling.dateFrom = d || "";
+  state.monaling.dateTo = d || "";
+  state.monaling.zipToast = null;
+  render();
+}
+
+function resetMedanDates(){
+  state.monaling.dateFrom = "";
+  state.monaling.dateTo = "";
+  state.monaling.zipToast = null;
+  render();
+}
+
+function normalizeMedanIsoDate(raw){
+  const s = String(raw || "").trim();
+  const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : "";
+}
+
+function getFilteredMedanRows(ignoreSegmen){
+  const allRows = getMedanRows();
+  const activeSeg = state.monaling.segmen || "Semua";
+  const activeZona = state.monaling.zona || "Semua";
+  const df = state.monaling.dateFrom || "";
+  const dt = state.monaling.dateTo || "";
+  return allRows.filter(r=>{
+    if(!ignoreSegmen && activeSeg!=="Semua" && r.segmen!==activeSeg) return false;
+    if(activeZona!=="Semua" && getMedanZone(r.ml, r.mm)!==activeZona) return false;
+    if(df || dt){
+      const iso = normalizeMedanIsoDate(r.tanggal);
+      if(!iso) return false;
+      if(df && iso < df) return false;
+      if(dt && iso > dt) return false;
+    }
+    return true;
+  });
+}
 
 function getMedanZone(ml, mm){
   if(ml===null || mm===null) return "loading";
@@ -1767,15 +1819,34 @@ function getMedanZone(ml, mm){
   return "aman";
 }
 
-function exportMedanCsv(){
-  const allRows = getMedanRows();
-  const activeSeg = state.monaling.segmen;
-  const activeZona = state.monaling.zona;
-  const rows = allRows.filter(r=>{
-    if(activeSeg!=="Semua" && r.segmen!==activeSeg) return false;
-    if(activeZona!=="Semua" && getMedanZone(r.ml, r.mm)!==activeZona) return false;
-    return true;
-  });
+function sanitizeZipPart(s, maxLen){
+  return String(s || "item")
+    .replace(/[\/\\:*?"<>|#]+/g, "_")
+    .replace(/\s+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_|_$/g, "")
+    .slice(0, maxLen || 50) || "item";
+}
+
+function buildFallbackMedanFormHtml(r){
+  const st = !r._loaded ? "Memuat" : (r._ok ? "MEMENUHI BAKU MUTU (SNI / WHO)" : "MELEBIHI BAKU MUTU");
+  return `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>FR-K3L-PLH-18 - ${escapeHtml(r.segmen)} ${escapeHtml(r.lokasi)}</title>
+  <style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}table{border-collapse:collapse;width:100%;margin-top:14px}th,td{border:1px solid #94a3b8;padding:8px 10px;text-align:left}th{background:#00264D;color:#fff}h2{margin:0 0 6px;color:#00264D}</style></head>
+  <body><h2>FORM PEMANTAUAN MEDAN MAGNET &amp; MEDAN LISTRIK (FR-K3L-PLH-18)</h2>
+  <div>PT PLN (Persero) UPT Palembang · UIP3B Sumatera</div>
+  <table>
+    <tr><th>Segmen / Saluran</th><td>${escapeHtml(r.segmen)}</td></tr>
+    <tr><th>Span / Lokasi</th><td>${escapeHtml(r.lokasi)}</td></tr>
+    <tr><th>Titik / Jarak Ukur</th><td>${escapeHtml(r.titik)}</td></tr>
+    <tr><th>Tanggal Pengukuran</th><td>${escapeHtml(r.tanggal)}</td></tr>
+    <tr><th>Hasil Ukur Maks Medan Listrik</th><td><b>${r._loaded ? fmt1(r.ml)+" kV/m" : "–"}</b> (Baku Mutu ≤ 5,0 kV/m)</td></tr>
+    <tr><th>Hasil Ukur Maks Medan Magnet</th><td><b>${r._loaded ? fmt1(r.mm)+" µT" : "–"}</b> (Baku Mutu ≤ 100 µT)</td></tr>
+    <tr><th>Status Kepatuhan</th><td><b>${st}</b></td></tr>
+    ${r.detailUrl ? `<tr><th>Tautan Monaling</th><td><a href="${escapeHtml(r.detailUrl)}">${escapeHtml(r.detailUrl)}</a></td></tr>` : ""}
+  </table></body></html>`;
+}
+
+function buildMedanCsvText(rows){
   const esc = v => `"${String(v==null?"":v).replace(/"/g,'""')}"`;
   const headers = ["Segmen","Span / Lokasi","Titik / Jarak Ukur","Medan Listrik Maks (kV/m)","Medan Magnet Maks (uT)","Tanggal Ukur","Status Baku Mutu","Link Form Monaling"];
   const lines = [headers.map(esc).join(",")].concat(rows.map(r=>[
@@ -1785,12 +1856,135 @@ function exportMedanCsv(){
     !r._loaded ? "Memuat" : (r._ok ? "Memenuhi SNI/WHO" : "Melebihi Baku Mutu"),
     r.detailUrl || ""
   ].map(esc).join(",")));
-  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type:"text/csv;charset=utf-8;" });
+  return "\uFEFF" + lines.join("\r\n");
+}
+
+function exportMedanCsv(){
+  const rows = getFilteredMedanRows(false);
+  const blob = new Blob([buildMedanCsvText(rows)], { type:"text/csv;charset=utf-8;" });
   const a = document.createElement("a");
+  const df = state.monaling.dateFrom, dt = state.monaling.dateTo;
+  const tag = df || dt ? `${df||"awal"}_sd_${dt||"akhir"}` : (state.monaling.tahun||"2026");
   a.href = URL.createObjectURL(blob);
-  a.download = `Medan_Magnet_Listrik_PLN_UPT_Palembang_${state.monaling.tahun||"2026"}.csv`;
+  a.download = `Medan_Magnet_Listrik_PLN_UPT_Palembang_${tag}.csv`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+}
+
+async function downloadMedanZip(){
+  if(state.monaling.zipBusy) return;
+  if(typeof JSZip === "undefined"){
+    state.monaling.zipToast = { ok:false, msg:"Pustaka JSZip gagal dimuat. Pastikan koneksi internet aktif lalu muat ulang halaman." };
+    render(); return;
+  }
+  const rows = getFilteredMedanRows(false);
+  if(!rows.length){
+    state.monaling.zipToast = { ok:false, msg:"Tidak ada data pengukuran sesuai filter saat ini untuk diunduh." };
+    render(); return;
+  }
+
+  state.monaling.zipBusy = true;
+  state.monaling.zipProgress = `Menyiapkan 0/${rows.length} file…`;
+  state.monaling.zipToast = null;
+  render();
+
+  const updateProgressUi = (txt) => {
+    state.monaling.zipProgress = txt;
+    const btn = document.getElementById("btn-medan-zip");
+    if(btn) btn.innerHTML = `${icon("clock",13,2.2)} ${escapeHtml(txt)}`;
+  };
+
+  try{
+    const zip = new JSZip();
+    const isLive = state.monaling.source === "monaling";
+    const fetchedHtmlMap = {};
+
+    // Tarik file form resmi FR-K3L-PLH-18 dari Monaling secara bertahap (12 file/batch agar aman dari timeout)
+    const idsToFetch = isLive ? [...new Set(rows.map(r=>r.id).filter(Boolean))] : [];
+    const BATCH = 12;
+    let doneCount = 0;
+    for(let i = 0; i < idsToFetch.length; i += BATCH){
+      const chunk = idsToFetch.slice(i, i + BATCH);
+      updateProgressUi(`Mengunduh form ${doneCount}/${idsToFetch.length}…`);
+      try{
+        const res = await fetch(`/api/monaling?exportIds=${encodeURIComponent(chunk.join(","))}`);
+        if(res.ok){
+          const j = await res.json();
+          if(j && j.files){
+            Object.entries(j.files).forEach(([id, obj])=>{
+              if(obj && obj.ok && obj.html) fetchedHtmlMap[id] = obj.html;
+            });
+          }
+        }
+      }catch(_){}
+      doneCount = Math.min(idsToFetch.length, i + chunk.length);
+      updateProgressUi(`Mengunduh form ${doneCount}/${idsToFetch.length}…`);
+    }
+
+    updateProgressUi(`Mengemas ${rows.length} file ke ZIP…`);
+
+    // 1. Tambahkan rekap CSV Excel
+    zip.file("00_REKAP_HASIL_PENGUKURAN.csv", buildMedanCsvText(rows));
+
+    // 2. Tambahkan file hasil pengukuran per segmen
+    const usedNames = new Set();
+    const indexEntries = [];
+    rows.forEach((r, idx)=>{
+      const folderName = sanitizeZipPart(shortSegmenLabel(r.segmen), 45);
+      const tglPart = sanitizeZipPart(r.tanggal || "tanpa-tgl", 16);
+      const spanPart = sanitizeZipPart(r.lokasi || `titik_${idx+1}`, 35);
+      const idShort = r.id ? "_" + r.id.slice(0, 6) : `_${idx+1}`;
+      let relPath = `${folderName}/${tglPart}_${spanPart}${idShort}_FR-K3L-PLH-18.html`;
+      let dup = 2;
+      while(usedNames.has(relPath)){
+        relPath = `${folderName}/${tglPart}_${spanPart}${idShort}_${dup++}_FR-K3L-PLH-18.html`;
+      }
+      usedNames.add(relPath);
+      const htmlContent = (r.id && fetchedHtmlMap[r.id]) ? fetchedHtmlMap[r.id] : buildFallbackMedanFormHtml(r);
+      zip.file(relPath, htmlContent);
+      indexEntries.push({ r, relPath });
+    });
+
+    // 3. Tambahkan halaman indeks daftar file (bisa dibuka di browser untuk klik tiap form)
+    const df = state.monaling.dateFrom, dt = state.monaling.dateTo;
+    const filterDesc = [
+      state.monaling.segmen!=="Semua" ? `Segmen: ${state.monaling.segmen}` : "Semua Segmen",
+      (df || dt) ? `Tanggal: ${df||"awal"} s.d. ${dt||"akhir"}` : `Tahun: ${state.monaling.tahun==="all"?"Semua":state.monaling.tahun}`,
+      state.monaling.zona!=="Semua" ? `Zona: ${state.monaling.zona}` : ""
+    ].filter(Boolean).join(" · ");
+
+    const indexHtml = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Daftar File Hasil Pengukuran Medan EM — PLN UPT Palembang</title>
+      <style>body{font-family:Segoe UI,Arial,sans-serif;padding:24px;color:#0f172a;background:#f8fafc}h2{color:#00264D;margin:0 0 4px}.sub{color:#475569;font-size:13px;margin-bottom:16px}table{border-collapse:collapse;width:100%;background:#fff;border-radius:8px;overflow:hidden}th,td{border:1px solid #e2e8f0;padding:8px 10px;font-size:13px;text-align:left}th{background:#00264D;color:#fff}a{color:#005BAA;font-weight:700;text-decoration:none}a:hover{text-decoration:underline}</style>
+      </head><body><h2>Arsip Hasil Pengukuran Medan Magnet &amp; Listrik — PT PLN (Persero) UPT Palembang</h2>
+      <div class="sub">${escapeHtml(filterDesc)} · Total ${indexEntries.length} file form resmi FR-K3L-PLH-18</div>
+      <table><thead><tr><th>No</th><th>Tanggal</th><th>Segmen</th><th>Span / Lokasi</th><th>Maks ML (kV/m)</th><th>Maks MM (µT)</th><th>Buka Form</th></tr></thead>
+      <tbody>${indexEntries.map((it,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(it.r.tanggal)}</td><td>${escapeHtml(shortSegmenLabel(it.r.segmen))}</td><td>${escapeHtml(it.r.lokasi)}</td><td>${it.r._loaded?fmt1(it.r.ml):"–"}</td><td>${it.r._loaded?fmt1(it.r.mm):"–"}</td><td><a href="${encodeURI(it.relPath)}" target="_blank">Buka Form →</a></td></tr>`).join("")}</tbody></table></body></html>`;
+    zip.file("00_INDEX_DAFTAR_FILE.html", indexHtml);
+
+    const zipBlob = await zip.generateAsync({ type:"blob", compression:"DEFLATE", compressionOptions:{ level:6 } });
+    const tagDate = (df || dt) ? `${df||"awal"}_sd_${dt||"akhir"}` : (state.monaling.tahun==="all"?"SemuaTahun":state.monaling.tahun);
+    const tagSeg = state.monaling.segmen!=="Semua" ? "_" + sanitizeZipPart(shortSegmenLabel(state.monaling.segmen), 28) : "";
+    const fileName = `Hasil_Pengukuran_Medan_EM_${tagDate}${tagSeg}_${rows.length}file.zip`;
+
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(zipBlob);
+    a.download = fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 2500);
+
+    const officialCnt = Object.keys(fetchedHtmlMap).length;
+    state.monaling.zipBusy = false;
+    state.monaling.zipProgress = "";
+    state.monaling.zipToast = {
+      ok:true,
+      msg:`Berhasil mengunduh ${fileName} (${rows.length} file form pengukuran${isLive ? ` · ${officialCnt} form resmi Monaling` : ""} + rekap Excel CSV + indeks).`
+    };
+  }catch(err){
+    state.monaling.zipBusy = false;
+    state.monaling.zipProgress = "";
+    state.monaling.zipToast = { ok:false, msg:"Gagal membuat arsip ZIP: " + (err.message || err) };
+  }
+  render();
 }
 
 // Inline Chart.js plugin untuk garis batas aman (1 atau 2 garis batas) dengan label jelas
@@ -5710,7 +5904,22 @@ function lap_sampah(){
 function medan(){
   if(state.monaling.status==="idle"){ setTimeout(()=>loadMonaling(false), 15); }
   const allRows = getMedanRows();
-  const segList = [...new Set(allRows.map(r=>r.segmen))];
+  const df = state.monaling.dateFrom || "";
+  const dt = state.monaling.dateTo || "";
+  const hasDateFilter = Boolean(df || dt);
+
+  // Daftar tanggal pengukuran unik (terurut terbaru dulu) untuk pilihan cepat
+  const dateCountMap = new Map();
+  allRows.forEach(r=>{
+    const iso = normalizeMedanIsoDate(r.tanggal);
+    if(iso) dateCountMap.set(iso, (dateCountMap.get(iso)||0)+1);
+  });
+  const availableDates = Array.from(dateCountMap.entries()).sort((a,b)=>b[0].localeCompare(a[0]));
+  const singleDateSelected = (df && dt && df === dt) ? df : "";
+
+  // Baris terfilter tanggal & zona (untuk daftar segmen & Rapor per Segmen)
+  const baseRows = getFilteredMedanRows(true);
+  const segList = [...new Set(baseRows.map(r=>r.segmen))];
   if(state.monaling.segmen!=="Semua" && !segList.includes(state.monaling.segmen)){
     state.monaling.segmen = "Semua";
   }
@@ -5718,11 +5927,7 @@ function medan(){
   const activeZona = state.monaling.zona || "Semua";
   const isAll = activeSeg==="Semua";
 
-  const rows = allRows.filter(r=>{
-    if(!isAll && r.segmen!==activeSeg) return false;
-    if(activeZona!=="Semua" && getMedanZone(r.ml, r.mm)!==activeZona) return false;
-    return true;
-  });
+  const rows = getFilteredMedanRows(false);
   const measuredRows = rows.filter(r=>r._loaded);
 
   const countAman = measuredRows.filter(r=>getMedanZone(r.ml, r.mm)==="aman").length;
@@ -5738,9 +5943,9 @@ function medan(){
   const mlPct = Math.round(maxML / 5 * 100);
   const mmPct = Math.round(maxMM / 100 * 100);
 
-  // Agregasi per segmen untuk grafik & Rapor Manajemen
+  // Agregasi per segmen untuk grafik & Rapor Manajemen (mengikuti filter tanggal & zona!)
   const segStats = segList.map(seg=>{
-    const items = allRows.filter(r=>r.segmen===seg);
+    const items = baseRows.filter(r=>r.segmen===seg);
     const loadedItems = items.filter(r=>r._loaded);
     const sMaxML = loadedItems.length ? Math.max(...loadedItems.map(r=>r.ml)) : 0;
     const sAvgML = loadedItems.length ? loadedItems.reduce((a,b)=>a+b.ml,0)/loadedItems.length : 0;
@@ -5911,31 +6116,65 @@ function medan(){
       </div>
     </div>
 
-    <div class="em-filter-bar">
-      <div class="em-filter-group">
-        ${srcBadge}
-        <select class="em-select" onchange="setMedanSegmen(this.value)" title="Filter Segmen Transmisi">
-          <option value="Semua" ${isAll?"selected":""}>Semua Segmen (${allRows.length} titik)</option>
-          ${segStatsByCount.map(s=>`<option value="${escapeHtml(s.seg)}" ${activeSeg===s.seg?"selected":""}>${escapeHtml(s.shortSeg)} (${s.count} titik)</option>`).join("")}
-        </select>
-        ${isLive ? `
-          <select class="em-select" onchange="setMedanTahun(this.value)" title="Filter Tahun Monaling">
-            ${years.map(y=>`<option value="${y}" ${state.monaling.tahun===y?"selected":""}>Tahun ${y}</option>`).join("")}
-            <option value="all" ${state.monaling.tahun==="all"?"selected":""}>Semua Tahun</option>
-          </select>` : ""}
-        <select class="em-select" onchange="setMedanZona(this.value)" title="Filter Zona Risiko">
-          <option value="Semua" ${activeZona==="Semua"?"selected":""}>Semua Zona Risiko</option>
-          <option value="aman" ${activeZona==="aman"?"selected":""}>Sangat Aman (&lt;50%)</option>
-          <option value="pantau" ${activeZona==="pantau"?"selected":""}>Pantau (50–100%)</option>
-          <option value="melebihi" ${activeZona==="melebihi"?"selected":""}>Melebihi (&gt;100%)</option>
-        </select>
-        ${!isAll ? `<button class="src-btn" onclick="setMedanSegmen('Semua')">← Semua Segmen</button>` : ""}
+    <div class="em-filter-bar" style="flex-direction:column;align-items:stretch;gap:10px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div class="em-filter-group">
+          ${srcBadge}
+          <select class="em-select" onchange="setMedanSegmen(this.value)" title="Filter Segmen Transmisi">
+            <option value="Semua" ${isAll?"selected":""}>Semua Segmen (${baseRows.length} titik)</option>
+            ${segStatsByCount.map(s=>`<option value="${escapeHtml(s.seg)}" ${activeSeg===s.seg?"selected":""}>${escapeHtml(s.shortSeg)} (${s.count} titik)</option>`).join("")}
+          </select>
+          ${isLive ? `
+            <select class="em-select" onchange="setMedanTahun(this.value)" title="Filter Tahun Monaling">
+              ${years.map(y=>`<option value="${y}" ${state.monaling.tahun===y?"selected":""}>Tahun ${y}</option>`).join("")}
+              <option value="all" ${state.monaling.tahun==="all"?"selected":""}>Semua Tahun</option>
+            </select>` : ""}
+          <select class="em-select" onchange="setMedanZona(this.value)" title="Filter Zona Risiko">
+            <option value="Semua" ${activeZona==="Semua"?"selected":""}>Semua Zona Risiko</option>
+            <option value="aman" ${activeZona==="aman"?"selected":""}>Sangat Aman (&lt;50%)</option>
+            <option value="pantau" ${activeZona==="pantau"?"selected":""}>Pantau (50–100%)</option>
+            <option value="melebihi" ${activeZona==="melebihi"?"selected":""}>Melebihi (&gt;100%)</option>
+          </select>
+          ${!isAll ? `<button class="src-btn" onclick="setMedanSegmen('Semua')">← Semua Segmen</button>` : ""}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <button class="src-btn" onclick="loadMonaling(true)">${icon("refresh",13,2.2)} Segarkan</button>
+          <a class="src-btn" href="https://admin.monaling.com/Pengukuran" target="_blank" rel="noopener">${icon("external",13,2.2)} Monaling</a>
+        </div>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <button class="src-btn primary" onclick="exportMedanCsv()">${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
-        <button class="src-btn" onclick="loadMonaling(true)">${icon("refresh",13,2.2)} Segarkan</button>
-        <a class="src-btn" href="https://admin.monaling.com/Pengukuran" target="_blank" rel="noopener">${icon("external",13,2.2)} Monaling</a>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:10px;border-top:1px solid #EAF0F7">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span style="font-size:12px;font-weight:700;color:var(--navy);display:inline-flex;align-items:center;gap:5px">${icon("calendar",14,2.1,"#005BAA")} Filter Tanggal Ukur:</span>
+          ${availableDates.length ? `
+            <select class="em-select" onchange="pickMedanSingleDate(this.value)" title="Pilih 1 Tanggal Pengukuran">
+              <option value="" ${!singleDateSelected?"selected":""}>Pilih Tanggal Spesifik (${availableDates.length} tgl)</option>
+              ${availableDates.map(([iso, cnt])=>`<option value="${iso}" ${singleDateSelected===iso?"selected":""}>${fmtTgl(iso)} (${cnt} titik)</option>`).join("")}
+            </select>` : ""}
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--muted)">
+            Dari
+            <input type="date" class="em-select" value="${escapeHtml(df)}" onchange="setMedanDate('dateFrom', this.value)" style="padding:5px 9px;font-family:'IBM Plex Mono',monospace;font-size:12px">
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--muted)">
+            s.d.
+            <input type="date" class="em-select" value="${escapeHtml(dt)}" onchange="setMedanDate('dateTo', this.value)" style="padding:5px 9px;font-family:'IBM Plex Mono',monospace;font-size:12px">
+          </label>
+          ${hasDateFilter ? `<button class="src-btn" onclick="resetMedanDates()">${icon("close",12,2.2)} Reset Tanggal</button>` : ""}
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <button id="btn-medan-zip" class="src-btn primary" onclick="downloadMedanZip()" ${state.monaling.zipBusy || !rows.length ? "disabled" : ""} title="Unduh seluruh file form hasil pengukuran FR-K3L-PLH-18 sesuai filter dalam 1 arsip ZIP">
+            ${icon(state.monaling.zipBusy ? "clock" : "box",13,2.2)} ${state.monaling.zipBusy ? escapeHtml(state.monaling.zipProgress || "Mengemas ZIP…") : `Unduh ZIP (${rows.length} file)`}
+          </button>
+          <button class="src-btn" onclick="exportMedanCsv()" ${!rows.length ? "disabled" : ""}>${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
+        </div>
       </div>
+
+      ${state.monaling.zipToast ? `
+        <div style="padding:9px 12px;border-radius:9px;font-size:12.5px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:10px;background:${state.monaling.zipToast.ok?'#E6F8F1':'#FEE2E2'};color:${state.monaling.zipToast.ok?'#047857':'#B91C1C'};border:1px solid ${state.monaling.zipToast.ok?'#A7F3D0':'#FECACA'}">
+          <span>${icon(state.monaling.zipToast.ok?"check":"alert",14,2.2)} ${escapeHtml(state.monaling.zipToast.msg)}</span>
+          <button onclick="state.monaling.zipToast=null;render()" style="border:none;background:none;color:inherit;cursor:pointer;font-weight:700">×</button>
+        </div>` : ""}
     </div>
 
     ${isAll && segStats.length > 10 ? `

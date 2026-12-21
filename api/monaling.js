@@ -13,6 +13,8 @@
 
 const DETAIL_CACHE = new Map();
 const DETAIL_TTL_MS = 1000 * 60 * 60; // 1 jam di memori instance hangat
+const HTML_CACHE = new Map();
+const HTML_TTL_MS = 1000 * 60 * 30; // 30 menit untuk file form export
 
 function parseNum(v) {
   if (typeof v === "number") return Number.isFinite(v) ? v : null;
@@ -255,6 +257,76 @@ async function fetchDetailsBatch(baseUrl, cookieHeader, ids, deadlineMs, concurr
   return results;
 }
 
+function sanitizeExportFormHtml(rawHtml, baseUrl) {
+  let html = String(rawHtml || "");
+  // Hapus script & meta refresh agar file lokal tidak redirect ke halaman login Monaling
+  html = html.replace(/<script\b[\s\S]*?<\/script>/gi, "");
+  html = html.replace(/<meta[^>]*http-equiv=["']?refresh["']?[^>]*>/gi, "");
+
+  // Ubah path relatif src/href menjadi URL absolut admin.monaling.com agar foto & logo tetap tampil
+  html = html.replace(
+    /\b(src|href)\s*=\s*(["'])(?!https?:|data:|#|mailto:|javascript:)([^"']+)\2/gi,
+    (_, attr, quote, path) => {
+      const cleanPath = path.replace(/^\/+/, "");
+      return `${attr}=${quote}${baseUrl}/${cleanPath}${quote}`;
+    }
+  );
+
+  const printHelper = `
+<base href="${baseUrl}/">
+<style>
+  .pcoded-navbar, .pcoded-header, .navbar, .topbar, .main-header, .sidebar, .btn-back, .no-print { display: none !important; }
+  .pcoded-main-container, .pcoded-content, .pcoded-inner-content, .main-body, .page-wrapper { margin: 0 !important; padding: 6px !important; width: 100% !important; max-width: 100% !important; }
+  body { background: #fff !important; }
+  @media print { @page { size: A4 landscape; margin: 8mm; } }
+</style>`;
+
+  if (/<\/head>/i.test(html)) {
+    html = html.replace(/<\/head>/i, `${printHelper}\n</head>`);
+  } else {
+    html = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">${printHelper}</head><body>${html}</body></html>`;
+  }
+  return html;
+}
+
+async function fetchExportHtml(baseUrl, cookieHeader, id) {
+  const cached = HTML_CACHE.get(id);
+  if (cached && Date.now() - cached.ts < HTML_TTL_MS) {
+    return { ok: true, html: cached.html };
+  }
+  const res = await fetch(`${baseUrl}/pengukuran/view_pengukuran/${encodeURIComponent(id)}`, {
+    method: "GET",
+    headers: {
+      Cookie: cookieHeader,
+      Accept: "text/html,application/xhtml+xml,*/*",
+    },
+  });
+  if (!res.ok) return { ok: false, html: "" };
+  const raw = await res.text();
+  if (!raw || raw.length < 100) return { ok: false, html: "" };
+  const cleaned = sanitizeExportFormHtml(raw, baseUrl);
+  if (HTML_CACHE.size > 120) HTML_CACHE.clear();
+  HTML_CACHE.set(id, { ts: Date.now(), html: cleaned });
+  return { ok: true, html: cleaned };
+}
+
+async function fetchExportBatch(baseUrl, cookieHeader, ids, deadlineMs, concurrency = 10) {
+  const files = {};
+  let idx = 0;
+  async function worker() {
+    while (idx < ids.length && Date.now() < deadlineMs) {
+      const currentId = ids[idx++];
+      try {
+        files[currentId] = await fetchExportHtml(baseUrl, cookieHeader, currentId);
+      } catch (_) {
+        files[currentId] = { ok: false, html: "" };
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, ids.length) }, () => worker()));
+  return files;
+}
+
 export default async function handler(req, res) {
   const startMs = Date.now();
   const BASE_URL = (process.env.MONALING_BASE_URL || "https://admin.monaling.com").replace(/\/+$/, "");
@@ -272,6 +344,20 @@ export default async function handler(req, res) {
 
   try {
     const cookieHeader = await loginMonaling(BASE_URL, USERNAME, PASSWORD);
+
+    // Mode batch export file form hasil pengukuran: GET /api/monaling?exportIds=hash1,hash2,...
+    const exportIdsParam = req.query && req.query.exportIds ? String(req.query.exportIds).trim() : "";
+    if (exportIdsParam) {
+      const ids = exportIdsParam
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => /^[a-zA-Z0-9_-]+$/.test(s))
+        .slice(0, 15);
+
+      const files = await fetchExportBatch(BASE_URL, cookieHeader, ids, startMs + 8000, 10);
+      res.setHeader("Cache-Control", "no-store, max-age=0");
+      return res.status(200).json({ source: "monaling", files });
+    }
 
     // Mode batch detail: GET /api/monaling?ids=hash1,hash2,...
     const idsParam = req.query && req.query.ids ? String(req.query.ids).trim() : "";
