@@ -359,42 +359,70 @@ async function tryFetchNativePdf(html, baseUrl, cookieHeader, id) {
   return "";
 }
 
+function extractChartContainerHtml(fullHtml) {
+  const s = String(fullHtml || "");
+  const startRe = /<div\b[^>]*\bid\s*=\s*["']chartContainer["'][^>]*>/i;
+  const sm = startRe.exec(s);
+  if (!sm) return "";
+  // Cari akhir blok #chartContainer dengan menghitung kedalaman <div> ... </div>
+  let pos = sm.index;
+  let depth = 0;
+  const tagRe = /<\/?div\b[^>]*>/gi;
+  tagRe.lastIndex = pos;
+  let tm;
+  while ((tm = tagRe.exec(s)) !== null) {
+    if (tm[0].startsWith("</")) {
+      depth--;
+      if (depth === 0) {
+        return s.slice(sm.index, tm.index + tm[0].length);
+      }
+    } else if (!tm[0].endsWith("/>")) {
+      depth++;
+    }
+  }
+  return s.slice(sm.index);
+}
+
 async function buildSelfContainedFormHtml(rawHtml, baseUrl, cookieHeader) {
-  let html = String(rawHtml || "");
+  const full = String(rawHtml || "");
 
-  // 1. Hapus script & meta refresh agar tidak redirect/muncul dialog print otomatis
-  html = html.replace(/<script\b[\s\S]*?<\/script>/gi, "");
-  html = html.replace(/<meta[^>]*http-equiv=["']?refresh["']?[^>]*>/gi, "");
+  // 1. Ambil HANYA blok form resmi #chartContainer (buang navbar "Administrator", sidebar, modal)
+  let cardHtml = extractChartContainerHtml(full);
+  if (!cardHtml) {
+    // Cadangan jika struktur berubah
+    cardHtml = full.replace(/<script\b[\s\S]*?<\/script>/gi, "");
+  } else {
+    cardHtml = cardHtml.replace(/<script\b[\s\S]*?<\/script>/gi, "");
+  }
 
-  // 2. Kumpulkan & inline stylesheet eksternal (cache bersama agar cepat)
+  // 2. Ambil semua <style> inline dari halaman + stylesheet Bootstrap/admin utama (cache bersama)
+  const inlineStyles = (full.match(/<style\b[\s\S]*?<\/style>/gi) || []).join("\n");
   const linkTags = [];
   const linkRe = /<link\b[^>]*rel\s*=\s*["']stylesheet["'][^>]*>/gi;
   let lm;
-  while ((lm = linkRe.exec(html)) !== null) {
+  while ((lm = linkRe.exec(full)) !== null) {
     const hrefM = lm[0].match(/href\s*=\s*["']([^"']+)["']/i);
-    if (hrefM) linkTags.push({ full: lm[0], url: resolveAssetUrl(hrefM[1], baseUrl) });
-  }
-  const uniqueCssUrls = [...new Set(linkTags.map((x) => x.url).filter((u) => u && u.startsWith(baseUrl)))];
-  const cssMap = new Map();
-  await Promise.all(
-    uniqueCssUrls.slice(0, 8).map(async (u) => {
-      const txt = await fetchTextAsset(u, cookieHeader);
-      if (txt) cssMap.set(u, txt);
-    })
-  );
-  for (const lt of linkTags) {
-    if (cssMap.has(lt.url)) {
-      html = html.replace(lt.full, `<style>${cssMap.get(lt.url)}</style>`);
-    } else if (lt.url) {
-      html = html.replace(lt.full, "");
+    if (hrefM) {
+      const u = resolveAssetUrl(hrefM[1], baseUrl);
+      if (u && /bootstrap|style\.css/i.test(u) && u.startsWith(baseUrl)) {
+        linkTags.push(u);
+      }
     }
   }
+  const uniqueCssUrls = [...new Set(linkTags)];
+  const cssParts = [];
+  await Promise.all(
+    uniqueCssUrls.slice(0, 4).map(async (u) => {
+      const txt = await fetchTextAsset(u, cookieHeader, 450000);
+      if (txt) cssParts.push(txt);
+    })
+  );
 
-  // 3. Inline SEMUA gambar di dalam form (logo PLN, logo SMT, diagram konfigurasi, foto lapangan, TANDA TANGAN / TTD / stempel!)
+  // 3. Inline SEMUA gambar yang ada DI DALAM #chartContainer (logo PLN, logo SMT, diagram, foto lapangan, dan TTD!)
   const imgMatches = [];
   const imgRe = /<img\b[^>]*\bsrc\s*=\s*(["'])([^"']+)\1[^>]*>/gi;
   let im;
-  while ((im = imgRe.exec(html)) !== null) {
+  while ((im = imgRe.exec(cardHtml)) !== null) {
     const rawSrc = im[2];
     if (!rawSrc || rawSrc.startsWith("data:")) continue;
     const abs = resolveAssetUrl(rawSrc, baseUrl);
@@ -403,41 +431,44 @@ async function buildSelfContainedFormHtml(rawHtml, baseUrl, cookieHeader) {
   const uniqueImgs = [...new Map(imgMatches.map((x) => [x.abs, x])).values()];
   const imgDataMap = new Map();
   await Promise.all(
-    uniqueImgs.slice(0, 14).map(async ({ abs }) => {
-      const isShared = /logo|smt|icon|diagram|konfigurasi|ttd|sign|paraf|stempel|avatar/i.test(abs);
-      const dataUrl = await fetchImageAsDataUrl(abs, cookieHeader, 900000, isShared);
+    uniqueImgs.map(async ({ abs }) => {
+      const isShared = /logo|smt|icon|diagram|konfigurasi|ttd|sign|paraf|stempel|pegawai/i.test(abs);
+      const dataUrl = await fetchImageAsDataUrl(abs, cookieHeader, 2800000, isShared);
       if (dataUrl) imgDataMap.set(abs, dataUrl);
     })
   );
 
-  html = html.replace(/<img\b([^>]*?)\bsrc\s*=\s*(["'])([^"']+)\2([^>]*)>/gi, (full, pre, q, src, post) => {
-    if (src.startsWith("data:")) return full;
+  cardHtml = cardHtml.replace(/<img\b([^>]*?)\bsrc\s*=\s*(["'])([^"']+)\2([^>]*)>/gi, (fullTag, pre, q, src, post) => {
+    if (src.startsWith("data:")) return fullTag;
     const abs = resolveAssetUrl(src, baseUrl);
     const inlined = imgDataMap.get(abs);
     if (inlined) return `<img${pre}src="${inlined}"${post}>`;
     return `<img${pre}src="${abs || src}" crossorigin="anonymous"${post}>`;
   });
 
-  // 4. Sembunyikan chrome admin Monaling (navbar, sidebar, tombol cetak/kembali) sehingga hanya dokumen resmi + TTD yang dirender
-  const cleanCss = `
+  // 4. Bungkus dalam dokumen HTML bersih khusus render PDF (sembunyikan .card-header "Daftar Pengukuran" & tombol merah)
+  return `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<style>${cssParts.join("\n")}</style>
+${inlineStyles}
 <style>
-  html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
-  .pcoded-navbar, .pcoded-header, .navbar, .topbar, .main-header, .sidebar, .header-navbar,
-  .breadcrumb, .page-header, .btn, button, .no-print, .d-print-none, #sidebar { display: none !important; }
-  .pcoded-main-container, .pcoded-wrapper, .pcoded-content, .pcoded-inner-content,
-  .main-body, .page-wrapper, .card, .card-body, .container, .container-fluid {
-    margin: 0 !important; padding: 4px !important; width: 100% !important; max-width: 100% !important;
-    box-shadow: none !important; border: none !important; background: #ffffff !important;
-  }
-  img { max-width: 100%; }
-</style>`;
-
-  if (/<\/head>/i.test(html)) {
-    html = html.replace(/<\/head>/i, `${cleanCss}\n</head>`);
-  } else {
-    html = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">${cleanCss}</head><body>${html}</body></html>`;
-  }
-  return html;
+  html, body { background: #ffffff !important; margin: 0 !important; padding: 8px !important; width: 1140px !important; }
+  #chartContainer { border: none !important; box-shadow: none !important; margin: 0 !important; padding: 4px !important; background: #ffffff !important; width: 100% !important; }
+  #chartContainer > .card-header, .noprint, #btnDownload, button { display: none !important; }
+  #tablePengukuran { width: 100% !important; border-collapse: collapse !important; }
+  #tablePengukuran td { border: 1px solid #94a3b8 !important; text-align: center !important; vertical-align: middle !important; padding: 3px 5px !important; font-size: 9pt !important; }
+  #tableMaster td { font-size: 9pt !important; padding: 2px 4px !important; vertical-align: top !important; }
+  h2 { font-size: 18pt !important; margin: 8px 0 !important; }
+  h5 { font-size: 10pt !important; margin: 4px 0 !important; }
+  img { max-width: 100% !important; }
+</style>
+</head>
+<body>
+${cardHtml}
+</body>
+</html>`;
 }
 
 function parseFullFormHtml(html, baseUrl) {
@@ -607,16 +638,16 @@ export default async function handler(req, res) {
   try {
     const cookieHeader = await loginMonaling(BASE_URL, USERNAME, PASSWORD);
 
-    // Mode batch export PDF asli / form lengkap + TTD Monaling: GET /api/monaling?exportIds=hash1,hash2,...
+    // Mode batch export PDF asli / form lengkap + TTD Monaling: GET /api/monaling?exportIds=hash1,hash2
     const exportIdsParam = req.query && req.query.exportIds ? String(req.query.exportIds).trim() : "";
     if (exportIdsParam) {
       const ids = exportIdsParam
         .split(",")
         .map((s) => s.trim())
         .filter((s) => /^[a-zA-Z0-9_-]+$/.test(s))
-        .slice(0, 4);
+        .slice(0, 2);
 
-      const forms = await fetchExportBatch(BASE_URL, cookieHeader, ids, startMs + 8200, 4);
+      const forms = await fetchExportBatch(BASE_URL, cookieHeader, ids, startMs + 8200, 2);
       res.setHeader("Cache-Control", "no-store, max-age=0");
       return res.status(200).json({
         source: "monaling",

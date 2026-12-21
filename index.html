@@ -2078,12 +2078,12 @@ function base64ToUint8Array(b64){
   return bytes;
 }
 
-async function renderExactMonalingHtmlToPdfBytes(html){
+async function renderExactMonalingHtmlToPdfBytes(html, points){
   if(typeof html2canvas === "undefined" || !window.jspdf || !window.jspdf.jsPDF){
     return null;
   }
   const iframe = document.createElement("iframe");
-  iframe.style.cssText = "position:fixed;left:-12000px;top:0;width:1160px;height:1200px;border:0;opacity:0;pointer-events:none;background:#fff;";
+  iframe.style.cssText = "position:fixed;left:-12000px;top:0;width:1160px;height:1600px;border:0;opacity:0;pointer-events:none;background:#fff;";
   document.body.appendChild(iframe);
 
   try{
@@ -2092,32 +2092,57 @@ async function renderExactMonalingHtmlToPdfBytes(html){
     doc.write(html);
     doc.close();
 
-    // Tunggu seluruh gambar (logo, foto lapangan, tanda tangan/TTD) selesai dimuat
+    // Tunggu seluruh gambar (logo, diagram, foto lapangan, tanda tangan/TTD) selesai dimuat
     await new Promise((resolve)=>{
       const imgs = Array.from(doc.images || []);
       if(!imgs.length){ setTimeout(resolve, 120); return; }
       let left = imgs.length;
-      const done = ()=>{ if(--left <= 0) setTimeout(resolve, 100); };
-      const timer = setTimeout(resolve, 2500);
+      const done = ()=>{ if(--left <= 0) setTimeout(resolve, 120); };
+      const timer = setTimeout(resolve, 3500);
       imgs.forEach(im=>{
         if(im.complete){ done(); }
-        else {
-          im.onload = done;
-          im.onerror = done;
-        }
+        else { im.onload = done; im.onerror = done; }
       });
-      setTimeout(()=>clearTimeout(timer), 2600);
+      setTimeout(()=>clearTimeout(timer), 3600);
     });
+
+    // Gambar kurva grafik pengukuran (+20m s.d. -20m) ke dalam <canvas id="chartJSContainer"> milik Monaling
+    const chartCanvas = doc.getElementById("chartJSContainer");
+    if(chartCanvas && typeof Chart !== "undefined" && Array.isArray(points) && points.length){
+      try{
+        chartCanvas.width = 1040;
+        chartCanvas.height = 240;
+        chartCanvas.style.width = "100%";
+        chartCanvas.style.height = "240px";
+        const parseP = (v)=>{ const n = parseFloat(String(v||"").replace(",",".")); return isNaN(n)?null:n; };
+        const tmpChart = new Chart(chartCanvas.getContext("2d"), {
+          type:"line",
+          data:{
+            labels: points.map(p=>p.jarak),
+            datasets:[
+              { label:"Kuat Medan Listrik (kV/m)", data:points.map(p=>parseP(p.ml)), borderColor:"#005BAA", backgroundColor:"rgba(0,91,170,0.08)", borderWidth:2, pointRadius:2.5, tension:0.25 },
+              { label:"Induksi Medan Magnet (\u00B5T)", data:points.map(p=>parseP(p.mm)), borderColor:"#DC2626", backgroundColor:"rgba(220,38,38,0.08)", borderWidth:2, pointRadius:2.5, tension:0.25 }
+            ]
+          },
+          options:{
+            responsive:false, animation:false,
+            plugins:{ legend:{ position:"top", labels:{ font:{ size:11 } } } },
+            scales:{ y:{ beginAtZero:true } }
+          }
+        });
+        tmpChart.update("none");
+      }catch(_){}
+    }
 
     const body = doc.body;
     const docEl = doc.documentElement;
-    // Cari elemen konten utama form jika ada, atau gunakan seluruh body
-    const target = body.querySelector(".page-wrapper, .pcoded-inner-content, .card-body, .container-fluid, .container") || body;
-    const fullH = Math.max(target.scrollHeight || 0, body.scrollHeight || 0, docEl.scrollHeight || 0, 794);
+    // Target tepat #chartContainer (dokumen resmi FR-K3L-PLH-18 + foto + grafik + TTD)
+    const target = doc.getElementById("chartContainer") || body;
     const fullW = Math.max(target.scrollWidth || 0, 1120);
-    iframe.style.width = `${fullW + 16}px`;
+    const fullH = Math.max(target.scrollHeight || 0, body.scrollHeight || 0, docEl.scrollHeight || 0, 800);
+    iframe.style.width = `${fullW + 24}px`;
     iframe.style.height = `${fullH + 40}px`;
-    await new Promise(r=>setTimeout(r, 60));
+    await new Promise(r=>setTimeout(r, 80));
 
     const canvas = await html2canvas(target, {
       scale: 1.5,
@@ -2126,7 +2151,7 @@ async function renderExactMonalingHtmlToPdfBytes(html){
       backgroundColor: "#ffffff",
       width: fullW,
       height: fullH,
-      windowWidth: fullW + 16,
+      windowWidth: fullW + 24,
       windowHeight: fullH + 40,
       logging: false
     });
@@ -2134,7 +2159,7 @@ async function renderExactMonalingHtmlToPdfBytes(html){
     if(!canvas || !canvas.width || !canvas.height) return null;
 
     const { jsPDF } = window.jspdf;
-    const isPortrait = canvas.height > canvas.width * 1.12;
+    const isPortrait = canvas.height > canvas.width * 1.02;
     const pdf = new jsPDF({
       orientation: isPortrait ? "portrait" : "landscape",
       unit: "mm",
@@ -2153,7 +2178,6 @@ async function renderExactMonalingHtmlToPdfBytes(html){
     const fitOnePageHeight = (imgH * maxW) / imgW;
 
     if(fitOnePageHeight <= maxH * 1.18){
-      // Muat rapi dalam 1 halaman A4 penuh (termasuk blok tanda tangan di bagian bawah)
       const scale = Math.min(maxW / imgW, maxH / imgH);
       const dw = imgW * scale;
       const dh = imgH * scale;
@@ -2161,7 +2185,6 @@ async function renderExactMonalingHtmlToPdfBytes(html){
       const oy = margin;
       pdf.addImage(canvas.toDataURL("image/jpeg", 0.88), "JPEG", ox, oy, dw, dh);
     } else {
-      // Jika dokumen tinggi (>1 halaman), potong rapi per halaman tanpa memotong gambar rusak
       const slicePxH = Math.floor((maxH * imgW) / maxW);
       let yOff = 0;
       let pageIdx = 0;
@@ -2226,7 +2249,7 @@ async function downloadMedanZip(){
     let pdfCount = 0;
     let nativeCount = 0;
     let exactHtmlCount = 0;
-    const BATCH = 3;
+    const BATCH = 2;
 
     for(let i = 0; i < rows.length; i += BATCH){
       const slice = rows.slice(i, i + BATCH);
@@ -2269,7 +2292,7 @@ async function downloadMedanZip(){
           pdfBytes = base64ToUint8Array(item.pdfBase64);
           nativeCount++;
         } else if(item && item.ok && item.mode === "exact_html" && item.html){
-          pdfBytes = await renderExactMonalingHtmlToPdfBytes(item.html);
+          pdfBytes = await renderExactMonalingHtmlToPdfBytes(item.html, item.fallback ? item.fallback.points : null);
           if(pdfBytes) exactHtmlCount++;
         }
 
