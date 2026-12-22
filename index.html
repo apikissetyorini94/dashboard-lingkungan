@@ -5537,18 +5537,21 @@ function sertifikasi(){
   nonByUnit.forEach(r=>{ touchEmp(r).non += 1; });
   const empArr = Array.from(empMap.values()).sort((a,b)=>(b.sert+b.non)-(a.sert+a.non) || b.sert-a.sert || a.nama.localeCompare(b.nama,"id"));
 
-  const srcBadge = state.sertif.status==="loading"
-    ? `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("clock",12,2.2)} Menyinkronkan Sheets…</span>`
-    : isLive
-      ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)} Live · Rekap Sertifikasi & Non Sertifikasi</span>`
-      : `<span class="badge" style="background:#E8F2FC;color:#005BAA">${icon("award",12,2.2)} Data UPT Palembang & ULTG</span>`;
-
-  const kpis=[
-    {ic:"award",c:"#005BAA",bg:"#E8F2FC",v:sertByUnit.length,l:"Sertifikasi Kompetensi (BNSP)",sub:`${aktif} aktif · ${proses} dlm proses`},
-    {ic:"book",c:"#059669",bg:"#E6F8F1",v:nonByUnit.length,l:"Pelatihan Non-Sertifikasi",sub:`${nonTerbit} terbit · ${nonProses} dlm proses`},
-    {ic:"users",c:"#0096D6",bg:"#E3F6FE",v:pegawaiSertSet.size,l:"Pegawai Tersertifikasi BNSP",sub:`dari ${pegawaiAllSet.size} pegawai terlatih`},
-    {ic:soon+exp>0?"alert":"shield",c:soon+exp>0?"#DC2626":"#047857",bg:soon+exp>0?"#FEE2E2":"#E6F8F1",v:soon+exp,l:"Perlu Perpanjangan (<90 Hr)",sub:soon+exp>0?`${soon} akan berakhir · ${exp} kadaluarsa`:"Seluruh sertifikat terbit aman"}
-  ];
+  const expRows = sertByUnit.filter(r=>r._st==="Kadaluarsa");
+  const soonRows = sertByUnit.filter(r=>r._st==="Akan Berakhir");
+  const alertList = [...expRows, ...soonRows].slice(0, 4).map(r=>`${escapeHtml(r.nama)} (${escapeHtml(r.kategori || r.judul)})`).join(", ");
+  const alertExtra = (exp + soon) > 4 ? ` dan ${(exp + soon) - 4} lainnya` : "";
+  const alertBanner = (exp > 0 || soon > 0) ? `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 15px;margin-bottom:14px;border-radius:12px;background:${exp>0?'#FEF2F2':'#FFFBEB'};border:1.5px solid ${exp>0?'#FCA5A5':'#FCD34D'};color:${exp>0?'#991B1B':'#92400E'}">
+      <div style="display:flex;align-items:flex-start;gap:10px;flex:1;min-width:240px">
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:${exp>0?'#FEE2E2':'#FEF3C7'};color:${exp>0?'#DC2626':'#D97706'};flex-shrink:0">${icon("alert",16,2.2)}</span>
+        <div style="font-size:12.6px;line-height:1.45">
+          <div style="font-weight:800">${exp>0 ? `Notifikasi Sertifikat Kadaluarsa (${exp} kadaluarsa${soon>0 ? `, ${soon} akan berakhir` : ""})` : `Notifikasi Perpanjangan Sertifikat (${soon} akan berakhir < 90 hari)`}</div>
+          <div style="margin-top:2px;opacity:.92">Segera jadwalkan resertifikasi BNSP untuk: <b>${alertList}</b>${alertExtra}.</div>
+        </div>
+      </div>
+      <button class="src-btn" style="background:#FFF;border-color:${exp>0?'#FCA5A5':'#FCD34D'};color:${exp>0?'#B91C1C':'#B45309'};font-weight:700" onclick="state.sertif.subTab='sertifikasi';setSertifFilter('statusFilter','${exp>0?'Kadaluarsa':'Akan Berakhir'}')">${icon("search",12,2.2)} Lihat Daftar</button>
+    </div>` : "";
 
   const statusOpts = subTab==="nonsertifikasi"
     ? ["Semua","Terbit","Dalam Proses"]
@@ -5585,7 +5588,6 @@ function sertifikasi(){
 
     <div class="em-filter-bar">
       <div class="em-filter-group">
-        ${srcBadge}
         <select class="em-select" onchange="setSertifFilter('subUnit',this.value)" title="Filter Sub Unit / ULTG">
           <option value="Semua" ${selSub==="Semua"?"selected":""}>Semua Sub Unit UPT Palembang (${subUnitList.length})</option>
           ${subUnitList.map(u=>`<option value="${escapeHtml(u)}" ${selSub===u?"selected":""}>${escapeHtml(u)}</option>`).join("")}
@@ -5597,17 +5599,13 @@ function sertifikasi(){
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <button class="src-btn" onclick="loadSertifikasi(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
-        <a class="src-btn" href="${escapeHtml(state.sertif.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Buka Google Sheets</a>
+        <a class="src-btn" href="${escapeHtml(state.sertif.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Data Master Sertifikasi</a>
       </div>
     </div>
 
     ${state.sertif.err && !isLive ? `<div class="note">${icon("alert",16,2)}<div>Sinkronisasi langsung belum tersedia (${escapeHtml(state.sertif.err)}). Menampilkan salinan data terakhir UPT Palembang & ULTG.</div></div>` : ""}
 
-    <div class="kpi-grid">
-      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-accent" style="background:${k.c}"></div><div class="kpi-icon" style="background:${k.bg};color:${k.c}">${icon(k.ic,17,2)}</div><div><div class="kpi-value">${k.v}</div><div class="kpi-label">${k.l}</div><div class="kpi-sub">${k.sub}</div></div></div>`).join("")}
-    </div>
-
-    ${soon+exp>0?`<div class="note">${icon("alert",16,2)}<div><b>Perhatian Masa Berlaku:</b> ${soon+exp} sertifikat kompetensi akan berakhir dalam 90 hari atau sudah kadaluarsa. Segera jadwalkan resertifikasi BNSP.</div></div>`:""}
+    ${alertBanner}
 
     <div class="charts-row">
       <div class="panel">
