@@ -1117,10 +1117,8 @@
       </div>
       <div class="topbar-right">
         <button class="qsearch-btn" onclick="openQuickSearch()" id="btn-qsearch" title="Pencarian cepat menu, gardu & agenda (Ctrl+K)"></button>
-        <div class="sync-pill" id="sync-status"><span class="dot"></span><span>Data periode 2025–2026</span></div>
         <button class="top-btn" onclick="jumpToCalendar()" id="btn-cal-jump" title="Lompat ke Kalender Lingkungan"></button>
-        <button class="top-btn" onclick="window.print()" id="btn-print" title="Cetak / Simpan sebagai PDF"></button>
-        <button class="top-btn" onclick="manualRefresh()" id="btn-refresh" title="Muat ulang data Google Sheets"></button>
+        <button class="top-btn" onclick="manualRefresh()" id="btn-refresh" title="Muat ulang data"></button>
       </div>
     </header>
     <main id="content"></main>
@@ -3882,7 +3880,6 @@ function renderNav(){
   document.getElementById("close-mob-btn").innerHTML=icon("close",16,2.2);
   document.getElementById("btn-qsearch").innerHTML=icon("search",14,2.1)+"<span>Cari cepat…</span><kbd>Ctrl+K</kbd>";
   document.getElementById("btn-cal-jump").innerHTML=icon("calendar",14,2)+"<span>Kalender LH</span>";
-  document.getElementById("btn-print").innerHTML=icon("printer",14,2)+"<span>Cetak PDF</span>";
   document.getElementById("btn-refresh").innerHTML=icon("refresh",14,2)+"<span>Segarkan</span>";
   document.getElementById("qs-search-ic").innerHTML=icon("search",17,2.2);
 }
