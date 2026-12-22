@@ -1101,6 +1101,24 @@
   .chk-alert{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:11px 15px; border-radius:12px; background:#FEF2F2; border:1px solid #FECACA; color:#991B1B; margin-bottom:16px; font-size:12.4px; }
   .chk-alert.warn{ background:#FFFBEB; border-color:#FDE68A; color:#92400E; }
   .chk-alert.ok{ background:#ECFDF5; border-color:#A7F3D0; color:#065F46; }
+
+  /* Sistem Manajemen Lingkungan (Minimalis) */
+  .sml-grid{ display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:10px; margin-bottom:16px; }
+  @media (max-width:1180px){ .sml-grid{ grid-template-columns:repeat(auto-fit, minmax(145px,1fr)); } }
+  .sml-card{ background:#fff; border:1.5px solid var(--line); border-radius:12px; padding:12px 13px; text-align:left; cursor:pointer; font-family:inherit; transition:all .15s ease; display:flex; flex-direction:column; gap:6px; box-shadow:var(--shadow-sm); }
+  .sml-card:hover{ border-color:#93C5FD; transform:translateY(-1px); }
+  .sml-card.active{ border-color:var(--pln-blue); background:#F5FAFF; box-shadow:0 4px 14px rgba(0,91,170,.12); }
+  .sml-card-top{ display:flex; align-items:center; justify-content:space-between; gap:6px; }
+  .sml-k{ font-family:'IBM Plex Mono',monospace; font-size:10.5px; font-weight:700; padding:2px 6px; border-radius:6px; background:#EEF4FB; color:#005BAA; }
+  .sml-pct{ font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:700; line-height:1; }
+  .sml-title{ font-size:11.6px; font-weight:700; color:var(--ink); line-height:1.25; min-height:29px; }
+  .sml-bar{ height:5px; background:#E2E8F0; border-radius:99px; overflow:hidden; }
+  .sml-bar-fill{ height:100%; border-radius:99px; transition:width .35s ease; }
+  .sml-sub{ font-family:'IBM Plex Mono',monospace; font-size:10.2px; color:#64748B; }
+  .sml-ev-box{ background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:10px 14px; margin:4px 0; }
+  .sml-ev-list{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:6px 14px; }
+  .sml-ev-item{ display:flex; align-items:flex-start; gap:7px; font-size:12px; line-height:1.4; color:#334155; }
+  .sml-ev-item.done{ color:#065F46; }
 </style>
 </head>
 <body>
@@ -1207,6 +1225,7 @@ const NAV = [
   { section:"Tata Kelola & Legal" },
   { id:"dokumen", label:"Dokumen Lingkungan", icon:"file" },
   { id:"sertifikasi", label:"SK Tim & Sertifikasi", icon:"award" },
+  { id:"sml", label:"Sistem Manajemen Lingkungan", icon:"shield" },
   { section:"Kepatuhan & Operasional" },
   { id:"laporan", label:"Laporan Rutin", icon:"clipboard", children:[
     { id:"lap_checklist", label:"Checklist Pelaporan GI", icon:"check" },
@@ -1254,6 +1273,7 @@ const TAB_INFO = {
   sampah:{label:"Pengelolaan Sampah", crumb:"Analitik · Grafik Timbulan & Pengelolaan Sampah (Sampah Pintar)", icon:"recycle"},
   sertifikasi:{label:"SK Tim & Sertifikasi", crumb:"Tata Kelola · Kompetensi Pegawai", icon:"award"},
   dokumen:{label:"Dokumen Lingkungan", crumb:"Tata Kelola · Matriks Kewajiban RKL-RPL, UKL-UPL, DPLH & DELH", icon:"file"},
+  sml:{label:"Sistem Manajemen Lingkungan", crumb:"Tata Kelola & Legal · Pemenuhan Kewajiban ISO 14001:2015", icon:"shield"},
   medan:{label:"Medan Magnet & Listrik", crumb:"Pemantauan · Integrasi Monaling · Baku Mutu SNI/WHO", icon:"wave"},
   limbahb3:{label:"Pengelolaan Limbah B3", crumb:"Kepatuhan · TPS LB3, Timbulan & Perizinan", icon:"trash"},
   lb3_rincian:{label:"Rincian Teknis TPS LB3", crumb:"Pengelolaan Limbah B3 · Dokumen Rintek, Perling & SK TPS LB3", icon:"file"},
@@ -1339,6 +1359,7 @@ let state = {
   lb3Live:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, rintekScope:"core", timbulanTps:"Semua", timbulanTab:"matriks", ketentuanScope:"core", ketentuanTab:"izin", previewPdfUrl:"", previewPdfTitle:""},
   dokLive:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, subTab:"matriks", filterDoc:"Semua", filterJenis:"Semua", filterWilayah:"Semua", filterKat:"Semua", previewPdfUrl:"", previewPdfTitle:""},
   kehatiLive:{status:"idle", source:"demo", canWrite:false, updatedAt:null, err:null, data:null, selectedYear:"2026", formTahun:"2026", formSpesies:"", formJumlah:"", formMode:"add", formBusy:false, toast:null},
+  smlLive:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, filterClause:"Semua", filterStatus:"Semua", expanded:""},
   lapCheck:{ month:"all", scope:"gi", ultg:"Semua", status:"Semua" }
 };
 
@@ -1595,7 +1616,7 @@ async function loadSheets(){
   render();
 }
 
-function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, true); loadSertifikasi(true, true); loadMsds(true, true); loadEnergi(true, true); loadLb3(true, true); loadDokumen(true, true); loadKehati(true, true); }
+function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, true); loadSertifikasi(true, true); loadMsds(true, true); loadEnergi(true, true); loadLb3(true, true); loadDokumen(true, true); loadKehati(true, true); loadSml(true, true); }
 
 function updateSyncPill(){
   const el=document.getElementById("sync-status");
@@ -4271,6 +4292,139 @@ function jumpChecklistInput(reportKey, ultg, nama, rawTarget, isKantor){
   if(reportKey === "b3"){ setActive("lap_b3"); return; }
 }
 
+/* ---------- LIVE SISTEM MANAJEMEN LINGKUNGAN (ISO 14001:2015) ---------- */
+const SML_SHEET_URL = "https://docs.google.com/spreadsheets/d/1qWBj-Eg8TTWrMKnwKkkJmFYAeGZiaW9jhrJPdayIMME/edit#gid=572850963";
+
+async function loadSml(force, nocache){
+  if(state.smlLive.status==="loading") return;
+  if(!force && state.smlLive.status==="ready" && state.smlLive.source==="google_sheets") return;
+  state.smlLive = { ...state.smlLive, status:"loading", err:null };
+  if(state.active==="sml") render();
+  try{
+    const qs = nocache ? "?nocache=1" : "";
+    const r = await fetch(`/api/sml${qs}`);
+    if(!r.ok){
+      let msg = "HTTP "+r.status;
+      try{ const j = await r.json(); if(j.error) msg = j.error + (j.detail ? " — "+j.detail : ""); }catch(_){}
+      throw new Error(msg);
+    }
+    const data = await r.json();
+    if(!data || !Array.isArray(data.clauses) || !Array.isArray(data.subClauses)){
+      throw new Error("Format respons SML tidak dikenali.");
+    }
+    state.smlLive = {
+      ...state.smlLive,
+      status:"ready",
+      source:"google_sheets",
+      data,
+      updatedAt: data.updatedAt || new Date().toISOString(),
+      err: null
+    };
+  }catch(e){
+    state.smlLive = {
+      ...state.smlLive,
+      status:"ready",
+      source:"demo",
+      err: e.message
+    };
+  }
+  render();
+}
+
+function buildFallbackSml(){
+  const rawSubs = [
+    ["4.1","4","Konteks Organisasi","Memahami organisasi dan konteksnya",3,3,["Profil risiko","RJP Unit Pelaksana","Notulen pembahasan Isu internal & eksternal SML"]],
+    ["4.2","4","Konteks Organisasi","Memahami kebutuhan dan harapan pihak berkepentingan",3,3,["Profil risiko","RJP Unit Pelaksana","Notulen pembahasan harapan pihak berkepentingan"]],
+    ["4.3","4","Konteks Organisasi","Menentukan lingkup sistem manajemen lingkungan",1,1,["Panduan Manajemen Terintegrasi (PMT-UIP3BS)"]],
+    ["4.4","4","Konteks Organisasi","Sistem manajemen lingkungan",4,4,["Klausul perlindungan & pengelolaan pencemaran lingkungan dalam RKS","Proses bisnis & prosedur","Hasil audit surveillance & resertifikasi","Panduan Manajemen Terintegrasi (PMT-UIP3BS)"]],
+    ["5.1","5","Kepemimpinan","Kepemimpinan dan komitmen",10,6,["Pembahasan SML dalam RTM/P2K3","Sosialisasi kebijakan & sasaran lingkungan","Klausul perlindungan lingkungan dalam RKS","Audit Internal & Eksternal","Dokumentasi kampanye lingkungan","SK Tim kedaruratan lingkungan","Kebijakan, komitmen & sasaran lingkungan","Inventarisasi Kompetensi Lingkungan","RKAP Lingkungan","Dokumentasi sosialisasi/workshop pengelolaan lingkungan"]],
+    ["5.2","5","Kepemimpinan","Kebijakan lingkungan",6,0,["Kebijakan Lingkungan ditandatangani pucuk pimpinan","Kebijakan Lingkungan terdokumentasi","Penyebarluasan kebijakan melalui surat/nota dinas","Komitmen Lingkungan ditandatangani pimpinan & manajemen","Komitmen Lingkungan terdokumentasi","Penyebarluasan komitmen melalui surat/nota dinas"]],
+    ["5.3","5","Kepemimpinan","Peran, tanggung jawab dan kewenangan organisasi",4,2,["Audit internal & eksternal SML","SK tim kedaruratan lingkungan","Dokumen realisasi maturity level & self assessment","BPM Lingkungan"]],
+    ["6.1.1","6","Perencanaan","Umum — Tindakan yg ditujukan pada peluang dan risiko",5,3,["Profil risiko","Notulen pembahasan profil risiko terkait lingkungan","FR-K3L-PLH-01 (Identifikasi Potensi Dampak Lingkungan)","FR-K3L-PLH-03 (Peraturan dan Persyaratan Lingkungan)","FR-K3L-PLH-04 (Evaluasi Kepatuhan Peraturan)"]],
+    ["6.1.2","6","Perencanaan","Aspek Lingkungan",8,3,["Profil risiko","Dokumen Kedaruratan B3 & Limbah B3","SK tim kedaruratan lingkungan","FR-K3L-PLH-01","Dokumen Life Cycle Assessment","FR-K3L-PLH-02","FR-K3L-PLH-14","PR-K3L-PLH-01"]],
+    ["6.1.3","6","Perencanaan","Kewajiban penaatan",3,0,["FR-K3L-PLH-03","FR-K3L-PLH-05","FR-K3L-PLH-04"]],
+    ["6.1.4","6","Perencanaan","Tindakan perencanaan",7,0,["FR-K3L-PLH-01","FR-K3L-PLH-02","FR-K3L-PLH-03","FR-K3L-PLH-04","FR-K3L-PLH-05","Profil Risiko","Klausul perlindungan lingkungan pada RKS"]],
+    ["6.2.1","6","Perencanaan","Sasaran lingkungan",3,0,["Sasaran lingkungan","Sosialisasi & dokumentasi sasaran lingkungan","Monitoring & evaluasi sasaran lingkungan"]],
+    ["6.2.2","6","Perencanaan","Tindakan perencanaan untuk mencapai sasaran lingkungan",3,0,["FR-K3L-PLH-14","Notulen RTM/P2K3","RKAP Lingkungan"]],
+    ["7.1","7","Dukungan","Sumber daya",4,0,["RKAP & Realisasi RKAP","Struktur organisasi","Uraian Jabatan","SK Tim kedaruratan lingkungan"]],
+    ["7.2","7","Dukungan","Kompetensi",4,0,["Analisa kebutuhan pelatihan lingkungan","Daftar Inventarisasi Kompetensi lingkungan","Usulan & roadmap pelatihan dan sertifikasi","Evaluasi Kinerja Pegawai Terkait Kompetensi"]],
+    ["7.3","7","Dukungan","Kepedulian",4,0,["Partisipasi manajemen & pegawai dalam workshop/RTM","Survey awareness lingkungan","Sasaran lingkungan","Kebijakan lingkungan"]],
+    ["7.4.1","7","Dukungan","Umum — Komunikasi",3,0,["FR-SMT-016 (Daftar Komunikasi)","Notulen RTM/P2K3","Kampanye lingkungan"]],
+    ["7.4.2","7","Dukungan","Komunikasi internal",2,0,["Sosialisasi kebijakan & program lingkungan","Rapat Tinjauan Manajemen/P2K3"]],
+    ["7.4.3","7","Dukungan","Komunikasi eksternal",1,0,["Laporan & surat resmi ke instansi lingkungan setempat"]],
+    ["7.5.1","7","Dukungan","Umum — Informasi Terdokumentasi",1,0,["Ketersediaan dokumen SML meliputi formulir & prosedur"]],
+    ["7.5.2","7","Dukungan","Pembuatan dan pemutakhiran (Informasi terdokumentasi)",1,0,["Ketersediaan dokumen SML meliputi formulir & prosedur"]],
+    ["7.5.3","7","Dukungan","Pengendalian informasi terdokumentasi",1,0,["Ketersediaan dokumen SML meliputi formulir & prosedur"]],
+    ["8.1","8","Operasi","Perencanaan dan pengendalian operasional",4,0,["Rekaman pengelolaan B3, LB3, PPA & sampah","Realisasi FR-K3L-PLH-14","Dokumen pelaksanaan program lingkungan","Notulen RTM/P2K3"]],
+    ["8.2","8","Operasi","Kesiagaan dan tanggap darurat",5,0,["Dokumen kedaruratan B3 & LB3","SK Tim Tanggap Darurat","Simulasi kedaruratan lingkungan","Laporan simulasi tumpahan B3/LB3","Ketersediaan sarana penanggulangan keadaan darurat"]],
+    ["9.1.1","9","Evaluasi Kinerja","Umum — Pemantauan, pengukuran, analisis dan evaluasi",6,0,["Realisasi maturity level & self assessment","Rekaman pemantauan lingkungan (UKL-UPL/RKL-RPL, PLB3)","Sasaran lingkungan","Notulen RTM/P2K3","Laporan audit internal & eksternal","Realisasi FR-K3L-PLH-14"]],
+    ["9.1.2","9","Evaluasi Kinerja","Evaluasi penaatan",2,0,["FR-K3L-PLH-04 (Evaluasi Kepatuhan Peraturan)","RTM/P2K3 evaluasi pengelolaan lingkungan"]],
+    ["9.2.1","9","Evaluasi Kinerja","Umum — Audit Internal",1,0,["Dokumentasi pelaksanaan audit (LHA, LKS)"]],
+    ["9.2.2","9","Evaluasi Kinerja","Program audit internal",4,0,["Kompetensi auditor internal","Penyebarluasan & pembahasan hasil audit","Tindak lanjut verifikasi auditor pada FR-SMT-04","FR-SMT-05 (Laporan Hasil Audit Internal)"]],
+    ["9.3","9","Evaluasi Kinerja","Tinjauan Manajemen",2,0,["Undangan RTM/P2K3","Notulen RTM/P2K3"]],
+    ["10.1","10","Perbaikan","Umum",1,0,["Notulen RTM/P2K3 terkait lingkungan"]],
+    ["10.2","10","Perbaikan","Ketidaksesuaian dan tindakan korektif",3,0,["Tindak lanjut audit pada FR-SMT-04","FR-SMT-05 (Laporan Hasil Audit Internal)","Notulen RTM/P2K3/Rapat Tim SMT"]],
+    ["10.3","10","Perbaikan","Perbaikan berkelanjutan",1,0,["Pembaharuan dokumen SML"]]
+  ];
+  const majMap = {};
+  const subClauses = rawSubs.map(([klausul, major, majorJudul, judul, totalBukti, terpenuhi, evs])=>{
+    const pct = totalBukti ? Math.round(terpenuhi / totalBukti * 100) : 0;
+    const status = (totalBukti > 0 && terpenuhi === totalBukti) ? "Terpenuhi" : (terpenuhi > 0 ? "Parsial" : "Belum");
+    if(!majMap[major]) majMap[major] = { klausul:major, judul:majorJudul, subCount:0, subComplete:0, subPartial:0, subMissing:0, totalBukti:0, terpenuhi:0 };
+    majMap[major].subCount += 1;
+    majMap[major].totalBukti += totalBukti;
+    majMap[major].terpenuhi += terpenuhi;
+    if(status==="Terpenuhi") majMap[major].subComplete += 1;
+    else if(status==="Parsial") majMap[major].subPartial += 1;
+    else majMap[major].subMissing += 1;
+    return {
+      klausul, major, majorJudul, judul, totalBukti, terpenuhi, belum:totalBukti - terpenuhi, pct, status,
+      evidence: evs.map((t,i)=>({ text:t, done:i < terpenuhi }))
+    };
+  });
+  const clauses = Object.values(majMap).sort((a,b)=>Number(a.klausul)-Number(b.klausul)).map(m=>({
+    ...m, belum:m.totalBukti - m.terpenuhi, pct:m.totalBukti ? Math.round(m.terpenuhi / m.totalBukti * 100) : 0
+  }));
+  const totalBukti = clauses.reduce((s,c)=>s+c.totalBukti, 0);
+  const totalTerpenuhi = clauses.reduce((s,c)=>s+c.terpenuhi, 0);
+  return {
+    isLive:false,
+    spreadsheetUrl: SML_SHEET_URL,
+    summary:{
+      totalClauses:clauses.length,
+      totalSubClauses:subClauses.length,
+      subComplete:subClauses.filter(x=>x.status==="Terpenuhi").length,
+      subPartial:subClauses.filter(x=>x.status==="Parsial").length,
+      subMissing:subClauses.filter(x=>x.status==="Belum").length,
+      totalBukti, totalTerpenuhi, totalBelum:totalBukti - totalTerpenuhi,
+      overallPct: totalBukti ? Math.round(totalTerpenuhi / totalBukti * 100) : 0
+    },
+    clauses,
+    subClauses
+  };
+}
+
+function getSmlLive(){
+  const isLive = state.smlLive.source==="google_sheets" && !!state.smlLive.data;
+  if(!isLive) return buildFallbackSml();
+  return { isLive:true, ...state.smlLive.data };
+}
+
+function setSmlFilter(field, val){
+  state.smlLive[field] = val;
+  render();
+}
+
+function toggleSmlClause(clauseNum){
+  state.smlLive.filterClause = (state.smlLive.filterClause === clauseNum) ? "Semua" : clauseNum;
+  render();
+}
+
+function toggleSmlExpand(code){
+  state.smlLive.expanded = (state.smlLive.expanded === code) ? "" : code;
+  render();
+}
+
 let charts={};
 function destroyCharts(){ Object.values(charts).forEach(c=>c&&c.destroy()); charts={}; }
 
@@ -4686,6 +4840,8 @@ function beranda(){
 
   const kehatiLive = getKehatiLive();
   const kehatiSum = kehatiLive.summary || { latestYear:"2026", totalSpesies:46, totalPohon:1785, indeksH:9.0 };
+  const smlLive = getSmlLive();
+  const smlSum = smlLive.summary || { totalTerpenuhi:25, totalBukti:110, overallPct:23 };
 
   const pillarRow = (target, ic, name, sub, val, dotColor) => `
     <button class="pillar-row" onclick="setActive('${target}')">
@@ -4745,6 +4901,7 @@ function beranda(){
         <div class="pillar-list">
           ${pillarRow("dokumen","file","Dokumen Lingkungan",`Matriks RKL-RPL (${dokKewajibanCount} kewajiban) · Google Drive`, `${dokCount} dok`, "#005BAA")}
           ${pillarRow("sertifikasi","award","SK Tim & Sertifikasi", `${certProses?certProses+" proses terbit · ":""}${certLive.nonRows.length} pelatihan non-sertifikasi`, `${certAktif}/${certTotal} Aktif`, certAlert>0?"#D97706":"#059669")}
+          ${pillarRow("sml","shield","Sistem Manajemen Lingkungan", `ISO 14001:2015 · ${smlSum.totalTerpenuhi}/${smlSum.totalBukti} bukti terpenuhi`, `${smlSum.overallPct}%`, smlSum.overallPct>=80?"#059669":(smlSum.overallPct>=30?"#005BAA":"#D97706"))}
         </div>
       </div>
 
@@ -9732,8 +9889,185 @@ function lap_checklist(){
   };
 }
 
+function sml(){
+  if(state.smlLive.status==="idle") setTimeout(()=>loadSml(false, false), 15);
+  const sl = state.smlLive;
+  const live = getSmlLive();
+  const sum = live.summary || { totalClauses:7, totalSubClauses:32, subComplete:4, subPartial:4, subMissing:24, totalBukti:110, totalTerpenuhi:25, totalBelum:85, overallPct:23 };
+  const clauses = live.clauses || [];
+  const allSubs = live.subClauses || [];
+
+  const fClause = sl.filterClause || "Semua";
+  const fStatus = sl.filterStatus || "Semua";
+  const expanded = sl.expanded || "";
+
+  const filteredSubs = allSubs.filter(s=>{
+    if(fClause !== "Semua" && s.major !== fClause) return false;
+    if(fStatus !== "Semua" && s.status !== fStatus) return false;
+    return true;
+  });
+
+  const pctColor = (p)=> p >= 80 ? "#059669" : (p >= 30 ? "#005BAA" : (p > 0 ? "#D97706" : "#94A3B8"));
+  const statusBadge = (st)=> st==="Terpenuhi"
+    ? `<span class="badge" style="background:#ECFDF5;color:#047857">${icon("check",11,2.4)} Terpenuhi</span>`
+    : st==="Parsial"
+      ? `<span class="badge" style="background:#FFFBEB;color:#B45309">${icon("clock",11,2.2)} Parsial</span>`
+      : `<span class="badge" style="background:#FEF2F2;color:#B91C1C">${icon("xcircle",11,2.2)} Belum</span>`;
+
+  const html = `
+    <div class="em-hero">
+      <div>
+        <div class="em-hero-eyebrow">${icon("shield",13,2.2,"#FFD100")} Tata Kelola & Legal · ISO 14001:2015</div>
+        <h3>SISTEM MANAJEMEN LINGKUNGAN</h3>
+      </div>
+      <div class="em-zones">
+        <div class="em-zone">
+          <div class="z-num">${sum.overallPct}%</div>
+          <div class="z-lbl">Pemenuhan Total</div>
+          <div class="z-sub">${sum.totalTerpenuhi}/${sum.totalBukti} bukti</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${sum.subComplete}<span style="font-size:14px;opacity:.75">/${sum.totalSubClauses}</span></div>
+          <div class="z-lbl">Sub-Klausul 100%</div>
+          <div class="z-sub">${sum.subPartial} parsial · ${sum.subMissing} belum</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sml-grid">
+      ${clauses.map(c=>{
+        const col = pctColor(c.pct);
+        const active = fClause === c.klausul;
+        return `<button type="button" class="sml-card ${active?'active':''}" onclick="toggleSmlClause('${escapeHtml(c.klausul)}')" title="Klik untuk filter Klausul ${escapeHtml(c.klausul)}">
+          <div class="sml-card-top">
+            <span class="sml-k">Klausul ${escapeHtml(c.klausul)}</span>
+            <span class="sml-pct" style="color:${col}">${c.pct}%</span>
+          </div>
+          <div class="sml-title">${escapeHtml(c.judul)}</div>
+          <div class="sml-bar"><div class="sml-bar-fill" style="width:${c.pct}%;background:${col}"></div></div>
+          <div class="sml-sub">${c.terpenuhi}/${c.totalBukti} bukti · ${c.subComplete}/${c.subCount} sub</div>
+        </button>`;
+      }).join("")}
+    </div>
+
+    <div class="panel" style="margin-bottom:16px">
+      <div class="panel-head">
+        <div>
+          <h3>Persentase Pemenuhan Kewajiban per Klausul</h3>
+        </div>
+        <span class="panel-tag">ISO 14001:2015 · Klausul 4–10</span>
+      </div>
+      <div class="chart-box" style="height:220px"><canvas id="c_smlKlausul"></canvas></div>
+    </div>
+
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        <select class="em-select" onchange="setSmlFilter('filterClause', this.value)" title="Filter Klausul Utama">
+          <option value="Semua" ${fClause==="Semua"?"selected":""}>Semua Klausul (4–10)</option>
+          ${clauses.map(c=>`<option value="${escapeHtml(c.klausul)}" ${fClause===c.klausul?"selected":""}>Klausul ${escapeHtml(c.klausul)} · ${escapeHtml(c.judul)} (${c.pct}%)</option>`).join("")}
+        </select>
+        <select class="em-select" onchange="setSmlFilter('filterStatus', this.value)" title="Filter Status Pemenuhan">
+          <option value="Semua" ${fStatus==="Semua"?"selected":""}>Semua Status</option>
+          <option value="Terpenuhi" ${fStatus==="Terpenuhi"?"selected":""}>Terpenuhi (100%)</option>
+          <option value="Parsial" ${fStatus==="Parsial"?"selected":""}>Parsial</option>
+          <option value="Belum" ${fStatus==="Belum"?"selected":""}>Belum Terpenuhi (0%)</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn" onclick="loadSml(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
+        <a class="src-btn" href="${escapeHtml(live.spreadsheetUrl || SML_SHEET_URL)}" target="_blank" rel="noopener">${icon("external",12,2.2)} Checklist Audit SML</a>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      ${tableToolbar("Cari nomor klausul atau persyaratan…", filteredSubs.length)}
+      <div class="table-scroll">
+        <table class="tbl-compact">
+          <thead>
+            <tr>
+              <th style="width:72px">Klausul</th>
+              <th>Persyaratan ISO 14001:2015</th>
+              <th class="num" style="width:82px">Bukti</th>
+              <th style="width:150px">Pemenuhan</th>
+              <th style="width:150px">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filteredSubs.length ? filteredSubs.map(s=>{
+              const col = pctColor(s.pct);
+              const isOpen = expanded === s.klausul;
+              const evList = s.evidence || [];
+              return `<tr>
+                <td><span class="dok-code" style="width:auto;padding:0 7px">${escapeHtml(s.klausul)}</span></td>
+                <td>
+                  <div style="font-weight:700;color:var(--navy)">${escapeHtml(s.judul)}</div>
+                  <div class="dok-sub">Klausul ${escapeHtml(s.major)} · ${escapeHtml(s.majorJudul)}</div>
+                </td>
+                <td class="num" style="font-family:'IBM Plex Mono',monospace;font-weight:700;color:${col}">${s.terpenuhi}/${s.totalBukti}</td>
+                <td>
+                  <div class="chk-prog">
+                    <div class="chk-bar"><div class="chk-bar-fill" style="width:${s.pct}%;background:${col}"></div></div>
+                    <span style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;font-weight:700;color:${col};min-width:34px;text-align:right">${s.pct}%</span>
+                  </div>
+                </td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:6px;justify-content:space-between">
+                    ${statusBadge(s.status)}
+                    <button type="button" class="dok-mini-btn sec" data-code="${escapeHtml(s.klausul)}" onclick="toggleSmlExpand(this.dataset.code)">${isOpen ? "Tutup" : "Bukti"}</button>
+                  </div>
+                </td>
+              </tr>
+              ${isOpen ? `<tr>
+                <td colspan="5" style="background:#FAFBFD;padding:8px 14px 12px !important">
+                  <div class="sml-ev-box">
+                    <div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:7px">Checklist Bukti Pemenuhan Klausul ${escapeHtml(s.klausul)} (${s.terpenuhi}/${s.totalBukti} terpenuhi)</div>
+                    <ul class="sml-ev-list">
+                      ${evList.map(ev=>`<li class="sml-ev-item ${ev.done?'done':''}">
+                        <span style="flex-shrink:0;margin-top:1px">${ev.done ? icon("check",13,2.6,"#059669") : icon("xcircle",13,2,"#DC2626")}</span>
+                        <span>${escapeHtml(ev.text)}</span>
+                      </li>`).join("")}
+                    </ul>
+                  </div>
+                </td>
+              </tr>` : ""}`;
+            }).join("") : `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--muted)">Tidak ada klausul yang sesuai dengan filter saat ini.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+
+  return {
+    html,
+    draw:()=>{
+      const el = document.getElementById("c_smlKlausul");
+      if(el && clauses.length){
+        const opts = barOpts(ctx=>{
+          const c = clauses[ctx.dataIndex];
+          return ` ${c.pct}% (${c.terpenuhi}/${c.totalBukti} bukti · ${c.subComplete}/${c.subCount} sub-klausul lengkap)`;
+        }, false, true);
+        opts.scales.x.max = 100;
+        opts.scales.x.ticks = { ...(opts.scales.x.ticks||{}), callback:v=>v+"%" };
+        charts.c_smlKlausul = new Chart(el, {
+          type:"bar",
+          data:{
+            labels: clauses.map(c=>`Klausul ${c.klausul} · ${c.judul}`),
+            datasets:[{
+              label:"Pemenuhan (%)",
+              data: clauses.map(c=>c.pct),
+              backgroundColor: clauses.map(c=>c.pct>=80 ? "#059669" : (c.pct>=30 ? "#005BAA" : (c.pct>0 ? "#F59E0B" : "#CBD5E1"))),
+              borderRadius:6,
+              maxBarThickness:20
+            }]
+          },
+          options: opts
+        });
+      }
+    }
+  };
+}
+
 /* ---------- MASTER RENDER ---------- */
-const VIEWS={beranda,energi,program,air,air_uji,kehati,kehati_input,sampah,sertifikasi,dokumen,medan,limbahb3,lb3_rincian,lb3_timbulan,lb3_ketentuan,b3_daftar,b3_msds,lap_checklist,lap_energi,lap_genset,lap_air,lap_sampah,lap_sf6,lap_b3};
+const VIEWS={beranda,energi,program,air,air_uji,kehati,kehati_input,sampah,sertifikasi,dokumen,sml,medan,limbahb3,lb3_rincian,lb3_timbulan,lb3_ketentuan,b3_daftar,b3_msds,lap_checklist,lap_energi,lap_genset,lap_air,lap_sampah,lap_sf6,lap_b3};
 function render(){
   renderNav();
   updateSyncPill();
@@ -9758,7 +10092,8 @@ loadEnergi(false, false);
 loadLb3(false, false);
 loadDokumen(false, false);
 loadKehati(false, false);
-if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, false); loadSertifikasi(true, false); loadMsds(true, false); loadEnergi(true, false); loadLb3(true, false); loadDokumen(true, false); loadKehati(true, false); }, CONFIG.REFRESH_MINUTES*60000);
+loadSml(false, false);
+if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, false); loadSertifikasi(true, false); loadMsds(true, false); loadEnergi(true, false); loadLb3(true, false); loadDokumen(true, false); loadKehati(true, false); loadSml(true, false); }, CONFIG.REFRESH_MINUTES*60000);
 </script>
 </body>
 </html>
