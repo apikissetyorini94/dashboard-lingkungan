@@ -9029,35 +9029,33 @@ function kehati_input(){
       </div>
     </div>
 
-    <div class="panel" style="margin-bottom:16px">
-      <div class="panel-head">
-        <div>
-          <h3>${icon("leaf",16,2.2,"#059669")} Form Pengisian Penambahan Keanekaragaman Hayati</h3>
-        </div>
+    <div class="bbm-form-card" id="kehati-input-card" style="margin-bottom:16px">
+      <div class="bbm-form-head">
+        <h3>${icon("leaf",16,2.2,"#059669")} Form Pengisian Penambahan Keanekaragaman Hayati</h3>
         <span class="panel-tag">${live.canWrite ? "Terhubung Otomatis" : "Siap Konfigurasi Webhook"}</span>
       </div>
 
       <form onsubmit="submitKehatiInput(event)">
-        <div class="bbm-form-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
-          <div>
+        <div class="bbm-form-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+          <div class="bbm-field">
             <label for="kh-tahun">Tahun *</label>
             <select id="kh-tahun" onchange="setKehatiField('formTahun', this.value)">
               ${yearChoices.map(y=>`<option value="${y}" ${fTahun===y?'selected':''}>${y}</option>`).join("")}
             </select>
           </div>
-          <div>
+          <div class="bbm-field">
             <label for="kh-spesies">Nama Spesies *</label>
             <input id="kh-spesies" list="kehati-sp-list" type="text" placeholder="Pilih atau ketik spesies baru…" value="${escapeHtml(fSpesies)}" oninput="state.kehatiLive.formSpesies=this.value" required />
             <datalist id="kehati-sp-list">
               ${species.map(s=>`<option value="${escapeHtml(s.nama)}"></option>`).join("")}
             </datalist>
-            ${matchedSp ? `<div class="dok-sub" style="color:#047857;margin-top:4px">Tercatat di ${escapeHtml(fTahun)}: <b>${fmt(curYearVal)} ${escapeHtml(matchedSp.satuan||"Batang")}</b></div>` : (fSpesies.trim() ? `<div class="dok-sub" style="color:#005BAA;margin-top:4px">Akan ditambahkan sebagai <b>spesies baru</b>.</div>` : "")}
+            ${matchedSp ? `<div class="dok-sub" style="color:#047857;margin-top:5px">Tercatat di ${escapeHtml(fTahun)}: <b>${fmt(curYearVal)} ${escapeHtml(matchedSp.satuan||"Batang")}</b></div>` : (fSpesies.trim() ? `<div class="dok-sub" style="color:#005BAA;margin-top:5px">Akan ditambahkan sebagai <b>spesies baru</b>.</div>` : "")}
           </div>
-          <div>
+          <div class="bbm-field">
             <label for="kh-jumlah">Jumlah *</label>
             <input id="kh-jumlah" type="number" min="1" step="1" placeholder="Contoh: 15" value="${escapeHtml(kh.formJumlah||"")}" oninput="state.kehatiLive.formJumlah=this.value" required />
           </div>
-          <div>
+          <div class="bbm-field">
             <label for="kh-mode">Mode Pengisian</label>
             <select id="kh-mode" onchange="setKehatiField('formMode', this.value)">
               <option value="add" ${fMode==='add'?'selected':''}>Tambahkan ke Populasi (+)</option>
@@ -9065,7 +9063,7 @@ function kehati_input(){
             </select>
           </div>
         </div>
-        <div style="display:flex;justify-content:flex-end;margin-top:14px">
+        <div class="bbm-form-foot">
           <button type="submit" class="src-btn primary" ${kh.formBusy?"disabled":""} style="padding:10px 18px;font-weight:700">
             ${icon(kh.formBusy?"clock":"check",14,2.3)} ${kh.formBusy ? "Menyimpan…" : "Simpan Penambahan Kehati"}
           </button>
