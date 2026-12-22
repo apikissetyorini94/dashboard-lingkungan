@@ -1119,6 +1119,8 @@
   .sml-ev-list{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:6px 14px; }
   .sml-ev-item{ display:flex; align-items:flex-start; gap:7px; font-size:12px; line-height:1.4; color:#334155; }
   .sml-ev-item.done{ color:#065F46; }
+  .sml-file-link{ display:inline-flex; align-items:center; gap:4px; margin-top:3px; padding:2px 7px; border-radius:6px; background:#EFF6FF; color:#005BAA; border:1px solid #BFDBFE; font-size:10.5px; font-weight:600; text-decoration:none; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sml-file-link:hover{ background:#DBEAFE; border-color:#93C5FD; }
 </style>
 </head>
 <body>
@@ -1359,7 +1361,7 @@ let state = {
   lb3Live:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, rintekScope:"core", timbulanTps:"Semua", timbulanTab:"matriks", ketentuanScope:"core", ketentuanTab:"izin", previewPdfUrl:"", previewPdfTitle:""},
   dokLive:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, subTab:"matriks", filterDoc:"Semua", filterJenis:"Semua", filterWilayah:"Semua", filterKat:"Semua", previewPdfUrl:"", previewPdfTitle:""},
   kehatiLive:{status:"idle", source:"demo", canWrite:false, updatedAt:null, err:null, data:null, selectedYear:"2026", formTahun:"2026", formSpesies:"", formJumlah:"", formMode:"add", formBusy:false, toast:null},
-  smlLive:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, filterClause:"Semua", filterStatus:"Semua", expanded:""},
+  smlLive:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, selectedYear:"2026", availableYears:["2026","2025","2024","2023"], byYear:{}, filterClause:"Semua", filterStatus:"Semua", expanded:""},
   lapCheck:{ month:"all", scope:"gi", ultg:"Semua", status:"Semua" }
 };
 
@@ -4294,15 +4296,25 @@ function jumpChecklistInput(reportKey, ultg, nama, rawTarget, isKantor){
 
 /* ---------- LIVE SISTEM MANAJEMEN LINGKUNGAN (ISO 14001:2015) ---------- */
 const SML_SHEET_URL = "https://docs.google.com/spreadsheets/d/1qWBj-Eg8TTWrMKnwKkkJmFYAeGZiaW9jhrJPdayIMME/edit#gid=572850963";
+const SML_DRIVE_URL = "https://drive.google.com/drive/folders/1ae5CVif4KhE7Ehgf83psbhiCzW4sa2OI";
 
-async function loadSml(force, nocache){
-  if(state.smlLive.status==="loading") return;
-  if(!force && state.smlLive.status==="ready" && state.smlLive.source==="google_sheets") return;
-  state.smlLive = { ...state.smlLive, status:"loading", err:null };
+async function loadSml(force, nocache, yearOverride){
+  const reqYear = yearOverride || state.smlLive.selectedYear || "2026";
+  if(state.smlLive.status==="loading" && !yearOverride) return;
+  if(!force && state.smlLive.byYear && state.smlLive.byYear[reqYear]){
+    state.smlLive.selectedYear = reqYear;
+    state.smlLive.data = state.smlLive.byYear[reqYear];
+    state.smlLive.source = "google_sheets";
+    state.smlLive.status = "ready";
+    render();
+    return;
+  }
+  state.smlLive = { ...state.smlLive, status:"loading", selectedYear:reqYear, err:null };
   if(state.active==="sml") render();
   try{
-    const qs = nocache ? "?nocache=1" : "";
-    const r = await fetch(`/api/sml${qs}`);
+    const params = [`year=${encodeURIComponent(reqYear)}`];
+    if(nocache) params.push("nocache=1");
+    const r = await fetch(`/api/sml?${params.join("&")}`);
     if(!r.ok){
       let msg = "HTTP "+r.status;
       try{ const j = await r.json(); if(j.error) msg = j.error + (j.detail ? " — "+j.detail : ""); }catch(_){}
@@ -4312,10 +4324,15 @@ async function loadSml(force, nocache){
     if(!data || !Array.isArray(data.clauses) || !Array.isArray(data.subClauses)){
       throw new Error("Format respons SML tidak dikenali.");
     }
+    const yr = data.selectedYear || reqYear;
+    const nextByYear = { ...(state.smlLive.byYear || {}), [yr]: data };
     state.smlLive = {
       ...state.smlLive,
       status:"ready",
       source:"google_sheets",
+      selectedYear: yr,
+      availableYears: (Array.isArray(data.availableYears) && data.availableYears.length) ? data.availableYears : state.smlLive.availableYears,
+      byYear: nextByYear,
       data,
       updatedAt: data.updatedAt || new Date().toISOString(),
       err: null
@@ -4324,11 +4341,24 @@ async function loadSml(force, nocache){
     state.smlLive = {
       ...state.smlLive,
       status:"ready",
-      source:"demo",
+      source: (state.smlLive.byYear && state.smlLive.byYear[reqYear]) ? "google_sheets" : "demo",
       err: e.message
     };
   }
   render();
+}
+
+function setSmlYear(yr){
+  if(!yr) return;
+  state.smlLive.selectedYear = yr;
+  state.smlLive.expanded = "";
+  if(state.smlLive.byYear && state.smlLive.byYear[yr]){
+    state.smlLive.data = state.smlLive.byYear[yr];
+    state.smlLive.source = "google_sheets";
+    render();
+  } else {
+    loadSml(true, false, yr);
+  }
 }
 
 function buildFallbackSml(){
@@ -4405,6 +4435,9 @@ function buildFallbackSml(){
 }
 
 function getSmlLive(){
+  const selYr = state.smlLive.selectedYear || "2026";
+  const cached = state.smlLive.byYear && state.smlLive.byYear[selYr];
+  if(cached) return { isLive:true, ...cached };
   const isLive = state.smlLive.source==="google_sheets" && !!state.smlLive.data;
   if(!isLive) return buildFallbackSml();
   return { isLive:true, ...state.smlLive.data };
@@ -9890,10 +9923,13 @@ function lap_checklist(){
 }
 
 function sml(){
-  if(state.smlLive.status==="idle") setTimeout(()=>loadSml(false, false), 15);
   const sl = state.smlLive;
+  const selYear = sl.selectedYear || "2026";
+  if(sl.status==="idle") setTimeout(()=>loadSml(false, false, selYear), 15);
   const live = getSmlLive();
-  const sum = live.summary || { totalClauses:7, totalSubClauses:32, subComplete:4, subPartial:4, subMissing:24, totalBukti:110, totalTerpenuhi:25, totalBelum:85, overallPct:23 };
+  const isLoading = sl.status==="loading";
+  const years = (sl.availableYears && sl.availableYears.length) ? sl.availableYears : ["2026","2025","2024","2023"];
+  const sum = live.summary || { totalClauses:7, totalSubClauses:32, subComplete:4, subPartial:4, subMissing:24, totalBukti:110, totalTerpenuhi:25, totalBelum:85, totalDriveFiles:0, overallPct:23 };
   const clauses = live.clauses || [];
   const allSubs = live.subClauses || [];
 
@@ -9917,12 +9953,12 @@ function sml(){
   const html = `
     <div class="em-hero">
       <div>
-        <div class="em-hero-eyebrow">${icon("shield",13,2.2,"#FFD100")} Tata Kelola & Legal · ISO 14001:2015</div>
-        <h3>SISTEM MANAJEMEN LINGKUNGAN</h3>
+        <div class="em-hero-eyebrow">${icon("shield",13,2.2,"#FFD100")} Tata Kelola & Legal · ISO 14001:2015 · Evidence Tahun ${escapeHtml(selYear)}</div>
+        <h3>SISTEM MANAJEMEN LINGKUNGAN (${escapeHtml(selYear)})</h3>
       </div>
       <div class="em-zones">
         <div class="em-zone">
-          <div class="z-num">${sum.overallPct}%</div>
+          <div class="z-num">${isLoading ? "…" : sum.overallPct+"%"}</div>
           <div class="z-lbl">Pemenuhan Total</div>
           <div class="z-sub">${sum.totalTerpenuhi}/${sum.totalBukti} bukti</div>
         </div>
@@ -9931,37 +9967,19 @@ function sml(){
           <div class="z-lbl">Sub-Klausul 100%</div>
           <div class="z-sub">${sum.subPartial} parsial · ${sum.subMissing} belum</div>
         </div>
-      </div>
-    </div>
-
-    <div class="sml-grid">
-      ${clauses.map(c=>{
-        const col = pctColor(c.pct);
-        const active = fClause === c.klausul;
-        return `<button type="button" class="sml-card ${active?'active':''}" onclick="toggleSmlClause('${escapeHtml(c.klausul)}')" title="Klik untuk filter Klausul ${escapeHtml(c.klausul)}">
-          <div class="sml-card-top">
-            <span class="sml-k">Klausul ${escapeHtml(c.klausul)}</span>
-            <span class="sml-pct" style="color:${col}">${c.pct}%</span>
-          </div>
-          <div class="sml-title">${escapeHtml(c.judul)}</div>
-          <div class="sml-bar"><div class="sml-bar-fill" style="width:${c.pct}%;background:${col}"></div></div>
-          <div class="sml-sub">${c.terpenuhi}/${c.totalBukti} bukti · ${c.subComplete}/${c.subCount} sub</div>
-        </button>`;
-      }).join("")}
-    </div>
-
-    <div class="panel" style="margin-bottom:16px">
-      <div class="panel-head">
-        <div>
-          <h3>Persentase Pemenuhan Kewajiban per Klausul</h3>
+        <div class="em-zone">
+          <div class="z-num">${sum.totalDriveFiles != null ? sum.totalDriveFiles : "–"}</div>
+          <div class="z-lbl">File Evidence Drive</div>
+          <div class="z-sub">Folder Tahun ${escapeHtml(selYear)}</div>
         </div>
-        <span class="panel-tag">ISO 14001:2015 · Klausul 4–10</span>
       </div>
-      <div class="chart-box" style="height:220px"><canvas id="c_smlKlausul"></canvas></div>
     </div>
 
     <div class="em-filter-bar">
       <div class="em-filter-group">
+        <div class="em-tabs" style="margin:0">
+          ${years.map(y=>`<button type="button" class="em-tab ${selYear===y?'active':''}" onclick="setSmlYear('${escapeHtml(y)}')">${escapeHtml(y)}</button>`).join("")}
+        </div>
         <select class="em-select" onchange="setSmlFilter('filterClause', this.value)" title="Filter Klausul Utama">
           <option value="Semua" ${fClause==="Semua"?"selected":""}>Semua Klausul (4–10)</option>
           ${clauses.map(c=>`<option value="${escapeHtml(c.klausul)}" ${fClause===c.klausul?"selected":""}>Klausul ${escapeHtml(c.klausul)} · ${escapeHtml(c.judul)} (${c.pct}%)</option>`).join("")}
@@ -9974,13 +9992,41 @@ function sml(){
         </select>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <button class="src-btn" onclick="loadSml(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
-        <a class="src-btn" href="${escapeHtml(live.spreadsheetUrl || SML_SHEET_URL)}" target="_blank" rel="noopener">${icon("external",12,2.2)} Checklist Audit SML</a>
+        <button class="src-btn" onclick="loadSml(true, true, '${escapeHtml(selYear)}')" ${isLoading?"disabled":""}>${icon("refresh",13,2.2)} ${isLoading ? "Memuat…" : "Segarkan"}</button>
+        <a class="src-btn" href="${escapeHtml(live.yearFolderUrl || SML_DRIVE_URL)}" target="_blank" rel="noopener">${icon("external",12,2.2)} Folder Evidence ${escapeHtml(selYear)}</a>
+        <a class="src-btn" href="${escapeHtml(live.spreadsheetUrl || SML_SHEET_URL)}" target="_blank" rel="noopener">${icon("external",12,2.2)} Checklist Audit</a>
       </div>
     </div>
 
+    <div class="sml-grid">
+      ${clauses.map(c=>{
+        const col = pctColor(c.pct);
+        const active = fClause === c.klausul;
+        const fCnt = c.driveFileCount != null ? ` · ${c.driveFileCount} file` : "";
+        return `<button type="button" class="sml-card ${active?'active':''}" onclick="toggleSmlClause('${escapeHtml(c.klausul)}')" title="Klik untuk filter Klausul ${escapeHtml(c.klausul)} (${escapeHtml(selYear)})">
+          <div class="sml-card-top">
+            <span class="sml-k">Klausul ${escapeHtml(c.klausul)}</span>
+            <span class="sml-pct" style="color:${col}">${c.pct}%</span>
+          </div>
+          <div class="sml-title">${escapeHtml(c.judul)}</div>
+          <div class="sml-bar"><div class="sml-bar-fill" style="width:${c.pct}%;background:${col}"></div></div>
+          <div class="sml-sub">${c.terpenuhi}/${c.totalBukti} bukti${fCnt}</div>
+        </button>`;
+      }).join("")}
+    </div>
+
+    <div class="panel" style="margin-bottom:16px">
+      <div class="panel-head">
+        <div>
+          <h3>Persentase Pemenuhan Kewajiban per Klausul (${escapeHtml(selYear)})</h3>
+        </div>
+        <span class="panel-tag">ISO 14001:2015 · Klausul 4–10</span>
+      </div>
+      <div class="chart-box" style="height:220px"><canvas id="c_smlKlausul"></canvas></div>
+    </div>
+
     <div class="table-wrap">
-      ${tableToolbar("Cari nomor klausul atau persyaratan…", filteredSubs.length)}
+      ${tableToolbar(`Cari klausul atau bukti pemenuhan tahun ${selYear}…`, filteredSubs.length)}
       <div class="table-scroll">
         <table class="tbl-compact">
           <thead>
@@ -9997,6 +10043,7 @@ function sml(){
               const col = pctColor(s.pct);
               const isOpen = expanded === s.klausul;
               const evList = s.evidence || [];
+              const folderHref = s.driveFolderUrl || live.yearFolderUrl || SML_DRIVE_URL;
               return `<tr>
                 <td><span class="dok-code" style="width:auto;padding:0 7px">${escapeHtml(s.klausul)}</span></td>
                 <td>
@@ -10020,11 +10067,19 @@ function sml(){
               ${isOpen ? `<tr>
                 <td colspan="5" style="background:#FAFBFD;padding:8px 14px 12px !important">
                   <div class="sml-ev-box">
-                    <div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:7px">Checklist Bukti Pemenuhan Klausul ${escapeHtml(s.klausul)} (${s.terpenuhi}/${s.totalBukti} terpenuhi)</div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                      <div style="font-size:11.2px;font-weight:700;color:#475569">Bukti Pemenuhan Klausul ${escapeHtml(s.klausul)} — Tahun ${escapeHtml(selYear)} (${s.terpenuhi}/${s.totalBukti} terpenuhi)</div>
+                      <a class="dok-mini-btn" href="${escapeHtml(folderHref)}" target="_blank" rel="noopener">${icon("external",11,2.2)} Buka Folder Drive</a>
+                    </div>
                     <ul class="sml-ev-list">
                       ${evList.map(ev=>`<li class="sml-ev-item ${ev.done?'done':''}">
-                        <span style="flex-shrink:0;margin-top:1px">${ev.done ? icon("check",13,2.6,"#059669") : icon("xcircle",13,2,"#DC2626")}</span>
-                        <span>${escapeHtml(ev.text)}</span>
+                        <span style="flex-shrink:0;margin-top:2px">${ev.done ? icon("check",13,2.6,"#059669") : icon("xcircle",13,2,"#DC2626")}</span>
+                        <div style="min-width:0">
+                          <div>${escapeHtml(ev.text)}</div>
+                          ${ev.fileUrl
+                            ? `<a class="sml-file-link" href="${escapeHtml(ev.fileUrl)}" target="_blank" rel="noopener" title="${escapeHtml(ev.fileName)}">${icon("file",10.5,2.2)} ${escapeHtml(ev.fileName)} ${icon("external",10,2.2)}</a>`
+                            : (ev.done ? `<span style="font-size:10.3px;color:#047857;font-weight:600">Terverifikasi pada Checklist SML</span>` : `<span style="font-size:10.3px;color:#94A3B8">Belum ditemukan pada folder ${escapeHtml(selYear)}</span>`)}
+                        </div>
                       </li>`).join("")}
                     </ul>
                   </div>
@@ -10043,7 +10098,8 @@ function sml(){
       if(el && clauses.length){
         const opts = barOpts(ctx=>{
           const c = clauses[ctx.dataIndex];
-          return ` ${c.pct}% (${c.terpenuhi}/${c.totalBukti} bukti · ${c.subComplete}/${c.subCount} sub-klausul lengkap)`;
+          const fc = c.driveFileCount != null ? ` · ${c.driveFileCount} file Drive` : "";
+          return ` ${c.pct}% (${c.terpenuhi}/${c.totalBukti} bukti${fc})`;
         }, false, true);
         opts.scales.x.max = 100;
         opts.scales.x.ticks = { ...(opts.scales.x.ticks||{}), callback:v=>v+"%" };
@@ -10052,7 +10108,7 @@ function sml(){
           data:{
             labels: clauses.map(c=>`Klausul ${c.klausul} · ${c.judul}`),
             datasets:[{
-              label:"Pemenuhan (%)",
+              label:`Pemenuhan ${selYear} (%)`,
               data: clauses.map(c=>c.pct),
               backgroundColor: clauses.map(c=>c.pct>=80 ? "#059669" : (c.pct>=30 ? "#005BAA" : (c.pct>0 ? "#F59E0B" : "#CBD5E1"))),
               borderRadius:6,

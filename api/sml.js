@@ -1,16 +1,20 @@
-// Vercel Serverless Function — tarik data Sistem Manajemen Lingkungan (ISO 14001:2015)
-// langsung dari Google Sheets Formulir Checklist Audit SML PLN UPT Palembang:
-// https://docs.google.com/spreadsheets/d/1qWBj-Eg8TTWrMKnwKkkJmFYAeGZiaW9jhrJPdayIMME/edit#gid=572850963
+// Vercel Serverless Function — Sistem Manajemen Lingkungan (ISO 14001:2015)
+// Sumber ganda yang tersinkron otomatis:
+// 1. Checklist Audit ISO 14001:2015 (Google Sheets):
+//    https://docs.google.com/spreadsheets/d/1qWBj-Eg8TTWrMKnwKkkJmFYAeGZiaW9jhrJPdayIMME/edit#gid=572850963
+// 2. Folder Evidence per Tahun (Google Drive):
+//    https://drive.google.com/drive/folders/1ae5CVif4KhE7Ehgf83psbhiCzW4sa2OI
 //
-// GET /api/sml -> mengembalikan rekap % pemenuhan kewajiban per klausul utama (4-10)
-//                 dan detail setiap sub-klausul beserta daftar bukti pemenuhan (✅ vs belum).
+// GET /api/sml?year=2026 -> mengembalikan % pemenuhan kewajiban per klausul (4–10)
+//                           yang disinkronkan dengan bukti aktual pada folder Drive tahun terpilih.
 
 const DEFAULT_SHEET_ID = "1qWBj-Eg8TTWrMKnwKkkJmFYAeGZiaW9jhrJPdayIMME";
 const DEFAULT_GID = "572850963";
+const DEFAULT_DRIVE_ROOT_ID = "1ae5CVif4KhE7Ehgf83psbhiCzW4sa2OI";
 
 const FETCH_HEADERS = {
   "User-Agent": "Mozilla/5.0 (compatible; PLN-UPT-Palembang-Dashboard/1.0)",
-  Accept: "text/csv,text/plain;q=0.9,*/*;q=0.8",
+  Accept: "text/html,text/csv,text/plain;q=0.9,*/*;q=0.8",
 };
 
 const MAJOR_CLAUSE_NAMES = {
@@ -22,6 +26,20 @@ const MAJOR_CLAUSE_NAMES = {
   "9": "Evaluasi Kinerja",
   "10": "Perbaikan",
 };
+
+function decodeHtml(s) {
+  return String(s || "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .trim();
+}
+
+function clean(v) {
+  return String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+}
 
 function parseCsv(text) {
   const rows = [];
@@ -69,8 +87,49 @@ function parseCsv(text) {
   return rows;
 }
 
-function clean(v) {
-  return String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+function parseEmbeddedDriveHtml(html) {
+  const entries = [];
+  const re = /<a\s+href="([^"]+)"[^>]*>[\s\S]*?<div\s+class="flip-entry-title">([^<]+)<\/div>/gi;
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    const url = decodeHtml(m[1]);
+    const title = decodeHtml(m[2]);
+    if (!title || /^~\$/.test(title)) continue;
+    let kind = "file";
+    let id = "";
+    const fm = url.match(/drive\.google\.com\/drive\/folders\/([A-Za-z0-9_-]+)/);
+    const sm = url.match(/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]+)/);
+    const dm = url.match(/docs\.google\.com\/document\/d\/([A-Za-z0-9_-]+)/);
+    const flm = url.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/);
+    if (fm) {
+      kind = "folder";
+      id = fm[1];
+    } else if (sm) {
+      kind = "sheet";
+      id = sm[1];
+    } else if (dm) {
+      kind = "doc";
+      id = dm[1];
+    } else if (flm) {
+      kind = "file";
+      id = flm[1];
+    }
+    entries.push({ title, url, kind, id });
+  }
+  return entries;
+}
+
+async function listDriveFolder(folderId) {
+  if (!folderId) return [];
+  try {
+    const url = `https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(folderId)}#list`;
+    const r = await fetch(url, { headers: FETCH_HEADERS, redirect: "follow" });
+    if (!r.ok) return [];
+    const html = await r.text();
+    return parseEmbeddedDriveHtml(html);
+  } catch (_) {
+    return [];
+  }
 }
 
 function normalizeClauseCode(raw) {
@@ -106,7 +165,6 @@ function parseEvidenceLines(rawText, trackChecks) {
   for (const line of rawLines) {
     const isNumbered = /^\d+\s*[.)]/.test(line);
     if (hasNumbered && !isNumbered) {
-      // Sub-heading seperti "Kebijakan Lingkungan" / "Komitmen Lingkungan" pada klausul 5.2
       currentGroup = stripEvidenceText(line);
       continue;
     }
@@ -115,7 +173,7 @@ function parseEvidenceLines(rawText, trackChecks) {
     if (!text) continue;
     items.push({
       text: currentGroup ? `${currentGroup} — ${text}` : text,
-      done,
+      sheetDone: done,
     });
   }
   return items;
@@ -129,10 +187,259 @@ function isWholeCellDone(rawKet) {
   return false;
 }
 
-function parseSmlGrid(grid) {
-  const headerIdx = grid.findIndex((r) =>
-    r.some((c) => /^klausul$/i.test(clean(c))) &&
-    r.some((c) => /kriteria/i.test(clean(c)))
+function extractClauseNumberFromFolder(title) {
+  const m = String(title || "").match(/kl?asul\s*(\d+)/i);
+  if (m) return m[1];
+  const m2 = String(title || "").match(/^(\d+)\s*[.\-)]/);
+  if (m2 && Number(m2[1]) >= 4 && Number(m2[1]) <= 10) return m2[1];
+  return "";
+}
+
+function extractSubCodeFromFolder(title) {
+  const m = String(title || "").trim().match(/^(\d+\.\d+(?:\.\d+)?)\b/);
+  return m ? m[1] : "";
+}
+
+function matchEvidenceToFiles(evText, candidates) {
+  if (!candidates || !candidates.length) return null;
+  const q = String(evText || "").toLowerCase();
+
+  // Helper: cari file pertama yang nama (atau nama subfolder-nya) cocok dengan regex
+  const findBy = (re) =>
+    candidates.find((f) => re.test(`${f.title} ${f.subFolder || ""}`)) || null;
+
+  // 1. Kode formulir / prosedur spesifik (prioritas tertinggi & paling akurat)
+  if (/fr-?k3l-?plh[-_ ]?0?1\b/i.test(q)) {
+    return findBy(/fr[-_ ]?k3l[-_ ]?plh[-_ ]?0?1|identifikasi.*(aspek|dampak)/i);
+  }
+  if (/fr-?k3l-?plh[-_ ]?0?2\b/i.test(q)) {
+    return findBy(/fr[-_ ]?k3l[-_ ]?plh[-_ ]?0*2|seleksi\s*prioritas/i);
+  }
+  if (/fr-?k3l-?plh[-_ ]?0?3\b/i.test(q)) {
+    return findBy(/fr[-_ ]?k3l[-_ ]?plh[-_ ]?0?3|\bfr0?3\b|peraturan.*persyaratan/i);
+  }
+  if (/fr-?k3l-?plh[-_ ]?0?4\b/i.test(q)) {
+    return findBy(/fr[-_ ]?k3l[-_ ]?plh[-_ ]?0?4|\bfr0?4\b|evaluasi.*(kepatuhan|peraturan)/i);
+  }
+  if (/fr-?k3l-?plh[-_ ]?0?5\b/i.test(q)) {
+    return findBy(/fr[-_ ]?k3l[-_ ]?plh[-_ ]?0?5|\bfr[-_ ]?05\b|matri[kx].*pengelolaan/i);
+  }
+  if (/fr-?k3l-?plh[-_ ]?14\b/i.test(q)) {
+    return findBy(/fr[-_ ]?k3l[-_ ]?plh[-_ ]?14|action\s*plan|program.*lingkungan|matri[kx].*pengelolaan/i);
+  }
+  if (/pr-?k3l-?plh[-_ ]?0?1\b/i.test(q)) {
+    return findBy(/pr[-_ ]?k3l[-_ ]?plh[-_ ]?0?1|prosedur.*identifikasi.*aspek/i);
+  }
+  if (/fr-?smt-?0?4\b/i.test(q)) {
+    return findBy(/fr[-_ ]?smt[-_ ]?0?4|\blks\b|ketidaksesuaian|temuan\s*audit|audit/i);
+  }
+  if (/fr-?smt-?0?5\b/i.test(q)) {
+    return findBy(/fr[-_ ]?smt[-_ ]?0?5|\blha\b|lap.*audit|audit/i);
+  }
+  if (/fr-?smt-?0?16\b/i.test(q)) {
+    return findBy(/fr[-_ ]?smt[-_ ]?0?16|komunikasi|pr-?smt-?0?5|pr-?k3l-?kam-?017/i);
+  }
+  if (/pmt-?uip3bs|panduan\s*manajemen/i.test(q)) {
+    return findBy(/pmt|panduan\s*manajemen/i);
+  }
+
+  // 2. Pencocokan kata kunci dokumen SML spesifik
+  if (/profil\s*risiko/i.test(q)) {
+    if (/notulen/i.test(q)) return findBy(/notulen.*(risiko|erm)|erm/i);
+    return findBy(/profil.*risiko|kajian.*risiko/i);
+  }
+  if (/\brjp\b/i.test(q)) {
+    return findBy(/\brjp\b/i);
+  }
+  if (/notulen.*(isu|harapan|pihak\s*berkepentingan)/i.test(q)) {
+    return findBy(/notulen|erm/i);
+  }
+  if (/notulen|rtm|p2k3|undangan\s*rtm/i.test(q)) {
+    return findBy(/\brtm\b|p2k3|notulen/i);
+  }
+  if (/kebijakan\s*lingkungan/i.test(q)) {
+    return findBy(/kebijakan.*(lingkungan|pplh|3r)/i);
+  }
+  if (/komitmen\s*lingkungan/i.test(q)) {
+    return findBy(/komitmen.*(lingkungan|pplh|5s)/i);
+  }
+  if (/sasaran\s*lingkungan/i.test(q)) {
+    return findBy(/sasaran.*lingkungan|action\s*plan/i);
+  }
+  if (/sosialisasi|workshop|kampanye/i.test(q)) {
+    return findBy(/sosialisasi|absensi|kampanye|tanda\s*terima|kebijakan.*3r/i);
+  }
+  if (/sk\s*tim.*(kedaruratan|tanggap\s*darurat)/i.test(q)) {
+    return findBy(/sk.*tim.*(darurat|kedaruratan)|tanggap\s*darurat/i);
+  }
+  if (/simulasi|ceceran|tumpahan/i.test(q)) {
+    return findBy(/simulasi|darurat.*\.mp4|ceceran|tumpahan|fr-?k3l-?plh-?09/i);
+  }
+  if (/dokumen\s*kedaruratan|program\s*kedaruratan/i.test(q)) {
+    return findBy(/kedaruratan|darurat/i);
+  }
+  if (/sarana\s*penanggulangan|ketentuan\s*teknis|layout/i.test(q)) {
+    return findBy(/layout|ketentuan\s*teknis|sarana|ceceran|msds/i);
+  }
+  if (/audit|survail|surveil|resertifikasi|\blha\b|\blks\b/i.test(q)) {
+    return findBy(/audit|survail|surveil|\blha\b|\blks\b|temuan/i);
+  }
+  if (/maturity|self\s*asses/i.test(q)) {
+    return findBy(/maturity|self.*assess|form\s*sa\b/i);
+  }
+  if (/kompetensi|pelatihan|sertifikasi/i.test(q)) {
+    return findBy(/kompetensi|sertifikasi|pelatihan|0474_klh/i);
+  }
+  if (/komunikasi/i.test(q)) {
+    return findBy(/komunikasi|pr-?k3l-?kam-?017|pr-?smt-?0?5/i);
+  }
+  if (/instansi\s*lingkungan|laporan\s*plb3|rkl-?rpl|ukl-?upl|rekaman.*(b3|lb3|pemantauan)/i.test(q)) {
+    return findBy(/rkl|rpl|plb3|logsheet|log\s*book|neraca|msds|dokumen\s*lingkungan|tps|rekomendasi|form\s*sa|penetapan\s*limbah|pihak\s*ketiga/i);
+  }
+  if (/ketersediaan\s*dokumen\s*sml|proses\s*bisnis|prosedur|pembaharuan\s*dokumen/i.test(q)) {
+    return findBy(/\bpr-?k3l|\bfr-?k3l|prosedur|daftar\s*perubahan|pmt/i);
+  }
+  if (/klausul.*rks|\brks\b/i.test(q)) {
+    return findBy(/\brks\b|pihak\s*ketiga|transporter|fr-?k3l-?plh-?12/i);
+  }
+  if (/life\s*cycle|\blca\b/i.test(q)) {
+    return findBy(/\blca\b|life\s*cycle/i);
+  }
+  if (/rkap/i.test(q)) {
+    return findBy(/rkap/i);
+  }
+  if (/survey\s*awareness/i.test(q)) {
+    return findBy(/survey|survei|awareness|kuisioner/i);
+  }
+  if (/struktur\s*organisasi|uraian\s*jabatan/i.test(q)) {
+    return findBy(/struktur|uraian\s*jabatan/i);
+  }
+  if (/\bbpm\b/i.test(q)) {
+    return findBy(/\bbpm\b/i);
+  }
+
+  return null;
+}
+
+async function scanDriveForYear(yearFolder) {
+  const result = {
+    year: yearFolder.year,
+    folderId: yearFolder.id,
+    folderUrl: yearFolder.url,
+    byMajor: {},
+    bySub: {},
+    allFiles: [],
+  };
+
+  let lvl1 = await listDriveFolder(yearFolder.id);
+  // Jika tahun dibungkus 1 folder induk (mis. 2025 -> "AUDITEE 2025"), masuk ke dalamnya
+  const hasDirectClause = lvl1.some((e) => e.kind === "folder" && extractClauseNumberFromFolder(e.title));
+  if (!hasDirectClause) {
+    const wrapper = lvl1.find((e) => e.kind === "folder");
+    if (wrapper) {
+      result.folderUrl = wrapper.url;
+      lvl1 = await listDriveFolder(wrapper.id);
+    }
+  }
+
+  const clauseFolders = [];
+  for (const entry of lvl1) {
+    if (entry.kind === "folder") {
+      const cNum = extractClauseNumberFromFolder(entry.title);
+      if (cNum) {
+        clauseFolders.push({ major: cNum, ...entry });
+        continue;
+      }
+    }
+    if (entry.kind !== "folder") {
+      result.allFiles.push({ ...entry, major: "", subCode: "", subFolder: "" });
+    }
+  }
+
+  // Ambil isi seluruh folder Klausul 4–10 secara paralel
+  const clauseContents = await Promise.all(
+    clauseFolders.map(async (cf) => {
+      const items = await listDriveFolder(cf.id);
+      return { cf, items };
+    })
+  );
+
+  // Kumpulkan semua subfolder 1 tingkat di dalam masing-masing Klausul (4.1, 5.2, RTM 2026, MSDS, 9.1, dll.)
+  const subFolderTasks = [];
+  for (const { cf, items } of clauseContents) {
+    if (!result.byMajor[cf.major]) {
+      result.byMajor[cf.major] = {
+        folderId: cf.id,
+        folderTitle: cf.title,
+        folderUrl: cf.url,
+        files: [],
+        subFolders: [],
+      };
+    }
+    for (const it of items) {
+      if (it.kind === "folder") {
+        const subCode = extractSubCodeFromFolder(it.title);
+        result.byMajor[cf.major].subFolders.push({
+          title: it.title,
+          id: it.id,
+          url: it.url,
+          subCode,
+        });
+        subFolderTasks.push({ major: cf.major, subCode, folder: it });
+      } else {
+        const rec = { ...it, major: cf.major, subCode: "", subFolder: "" };
+        result.byMajor[cf.major].files.push(rec);
+        result.allFiles.push(rec);
+      }
+    }
+  }
+
+  // Ambil isi subfolder 1 tingkat secara paralel (cepat: ~15-25 folder)
+  const subResults = await Promise.all(
+    subFolderTasks.map(async (t) => {
+      const kids = await listDriveFolder(t.folder.id);
+      return { ...t, kids };
+    })
+  );
+
+  for (const sr of subResults) {
+    const majBucket = result.byMajor[sr.major];
+    if (sr.subCode && !result.bySub[sr.subCode]) {
+      result.bySub[sr.subCode] = {
+        folderId: sr.folder.id,
+        folderTitle: sr.folder.title,
+        folderUrl: sr.folder.url,
+        files: [],
+      };
+    }
+
+    // Jika subfolder kosong di level file tapi berisi subfolder anak (mis. 9.2 -> AUDITEE 2025, 9.3 -> RTM 2026), catat subfolder anak sebagai bukti
+    for (const k of sr.kids) {
+      const rec = {
+        title: k.title,
+        url: k.url,
+        kind: k.kind,
+        id: k.id,
+        major: sr.major,
+        subCode: sr.subCode,
+        subFolder: sr.folder.title,
+      };
+      majBucket.files.push(rec);
+      result.allFiles.push(rec);
+      if (sr.subCode && result.bySub[sr.subCode]) {
+        result.bySub[sr.subCode].files.push(rec);
+      }
+    }
+  }
+
+  return result;
+}
+
+function parseSmlWithDrive(grid, driveData, selectedYear, isLatestYear) {
+  const headerIdx = grid.findIndex(
+    (r) =>
+      r.some((c) => /^klausul$/i.test(clean(c))) &&
+      r.some((c) => /kriteria/i.test(clean(c)))
   );
   if (headerIdx < 0) {
     throw new Error("Header kolom 'Klausul' & 'Kriteria' tidak ditemukan pada spreadsheet SML.");
@@ -150,6 +457,7 @@ function parseSmlGrid(grid) {
   const majorMap = new Map();
   const ensureMajor = (num, title) => {
     if (!majorMap.has(num)) {
+      const dMaj = driveData && driveData.byMajor ? driveData.byMajor[num] : null;
       majorMap.set(num, {
         klausul: num,
         judul: title || MAJOR_CLAUSE_NAMES[num] || `Klausul ${num}`,
@@ -160,9 +468,9 @@ function parseSmlGrid(grid) {
         totalBukti: 0,
         terpenuhi: 0,
         pct: 0,
+        driveFileCount: dMaj ? dMaj.files.length : 0,
+        driveFolderUrl: dMaj ? dMaj.folderUrl : (driveData ? driveData.folderUrl : ""),
       });
-    } else if (title && !MAJOR_CLAUSE_NAMES[num]) {
-      majorMap.get(num).judul = title;
     }
     return majorMap.get(num);
   };
@@ -184,7 +492,6 @@ function parseSmlGrid(grid) {
     const aktifitas = idxAktifitas >= 0 ? clean(r[idxAktifitas]) : "";
     const ketRaw = idxKet >= 0 ? String(r[idxKet] || "") : "";
 
-    // Baris header klausul utama (4, 5, 6, 7, 8, 9, 10)
     if (parts.length === 1) {
       ensureMajor(majorNum, judul || MAJOR_CLAUSE_NAMES[majorNum]);
       currentSubGroupTitle = "";
@@ -193,25 +500,57 @@ function parseSmlGrid(grid) {
 
     const maj = ensureMajor(majorNum, MAJOR_CLAUSE_NAMES[majorNum]);
 
-    // Baris sub-header tanpa kriteria & bukti (mis. 6.1, 6.2, 7.4, 7.5, 9.1, 9.2)
     const hasContent = Boolean(kriteria || clean(buktiUpRaw) || clean(buktiUiRaw) || clean(ketRaw));
     if (!hasContent) {
       currentSubGroupTitle = judul;
       continue;
     }
 
-    // Parse daftar bukti pemenuhan (prioritaskan Keterangan jika berisi rincian checklist, fallback ke Bukti UP / UI)
     const baseEvidence = parseEvidenceLines(clean(buktiUpRaw) ? buktiUpRaw : buktiUiRaw, false);
     const ketEvidence = parseEvidenceLines(ketRaw, true);
 
-    let evidence = [];
+    let rawItems = [];
     if (isWholeCellDone(ketRaw) && baseEvidence.length > 0) {
-      evidence = baseEvidence.map((item) => ({ ...item, done: true }));
+      rawItems = baseEvidence.map((item) => ({ ...item, sheetDone: true }));
     } else if (ketEvidence.length > 0) {
-      evidence = ketEvidence;
+      rawItems = ketEvidence;
     } else {
-      evidence = baseEvidence;
+      rawItems = baseEvidence;
     }
+
+    // Kumpulkan file Drive kandidat untuk sub-klausul ini pada tahun terpilih
+    const dMaj = driveData && driveData.byMajor ? driveData.byMajor[majorNum] : null;
+    const prefix2 = parts.length >= 2 ? `${parts[0]}.${parts[1]}` : "";
+    const dSub =
+      (driveData && driveData.bySub && (driveData.bySub[code] || driveData.bySub[prefix2])) || null;
+
+    const subFiles = dSub ? dSub.files : [];
+    const majFiles = dMaj ? dMaj.files : [];
+    const hasClauseDriveFiles = majFiles.length > 0;
+    const subFolderUrl = dSub ? dSub.folderUrl : (dMaj ? dMaj.folderUrl : (driveData ? driveData.folderUrl : ""));
+
+    const evidence = rawItems.map((it) => {
+      let matched = null;
+      if (hasClauseDriveFiles) {
+        matched =
+          matchEvidenceToFiles(it.text, subFiles) ||
+          matchEvidenceToFiles(it.text, majFiles);
+        // Untuk dokumen lintas klausul SML (Prosedur, PMT, SK Tim, Profil Risiko, RTM, Kebijakan) yang berada di folder klausul lain pada tahun yang sama
+        if (!matched && driveData && driveData.allFiles.length) {
+          matched = matchEvidenceToFiles(it.text, driveData.allFiles);
+        }
+      }
+      // Pada tahun checklist aktif (2026), tanda ✅ di Google Sheet juga tetap dihargai sebagai terpenuhi
+      const done = Boolean(matched) || (isLatestYear && Boolean(it.sheetDone));
+      return {
+        text: it.text,
+        done,
+        source: matched ? "drive" : (isLatestYear && it.sheetDone ? "sheet" : "missing"),
+        fileName: matched ? matched.title : "",
+        fileUrl: matched ? matched.url : "",
+        fileKind: matched ? matched.kind : "",
+      };
+    });
 
     const totalBukti = evidence.length;
     const terpenuhi = evidence.filter((x) => x.done).length;
@@ -223,7 +562,6 @@ function parseSmlGrid(grid) {
         ? "Parsial"
         : "Belum";
 
-    // Gabungkan judul sub-grup jika judul baris adalah "Umum" agar komunikatif (mis. "Umum (Komunikasi)")
     const displayJudul =
       /^umum$/i.test(judul) && parts.length === 3 && currentSubGroupTitle
         ? `${judul} — ${currentSubGroupTitle}`
@@ -240,6 +578,8 @@ function parseSmlGrid(grid) {
       belum: Math.max(0, totalBukti - terpenuhi),
       pct,
       status,
+      driveFolderUrl: subFolderUrl,
+      driveFilesCount: subFiles.length || majFiles.length,
       evidence,
     });
 
@@ -265,6 +605,7 @@ function parseSmlGrid(grid) {
 
   return {
     summary: {
+      selectedYear,
       totalClauses: clauses.length,
       totalSubClauses: subClauses.length,
       subComplete: subClauses.filter((x) => x.status === "Terpenuhi").length,
@@ -273,6 +614,7 @@ function parseSmlGrid(grid) {
       totalBukti,
       totalTerpenuhi,
       totalBelum: Math.max(0, totalBukti - totalTerpenuhi),
+      totalDriveFiles: driveData ? driveData.allFiles.length : 0,
       overallPct,
     },
     clauses,
@@ -291,19 +633,48 @@ module.exports = async (req, res) => {
 
   const sheetId = process.env.SML_SHEET_ID || DEFAULT_SHEET_ID;
   const gid = process.env.SML_SHEET_GID || DEFAULT_GID;
+  const rootDriveId = process.env.SML_DRIVE_FOLDER_ID || DEFAULT_DRIVE_ROOT_ID;
+  const reqYear = req.query && req.query.year ? String(req.query.year).trim() : "";
   const nocache = req.query && (req.query.nocache === "1" || req.query.nocache === "true");
 
   try {
-    const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/export?format=csv&gid=${encodeURIComponent(gid)}`;
-    const r = await fetch(url, { headers: FETCH_HEADERS, redirect: "follow" });
-    if (!r.ok) throw new Error(`HTTP ${r.status} saat mengambil Google Sheets SML.`);
-    const csvText = await r.text();
-    if (!csvText || /^<!doctype/i.test(csvText.trim())) {
-      throw new Error("Spreadsheet SML belum dapat diakses publik (periksa pengaturan berbagi).");
-    }
+    // 1. Ambil Checklist CSV & Root Folder Drive secara paralel
+    const sheetUrl = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/export?format=csv&gid=${encodeURIComponent(gid)}`;
+    const [sheetResp, rootEntries] = await Promise.all([
+      fetch(sheetUrl, { headers: FETCH_HEADERS, redirect: "follow" }),
+      listDriveFolder(rootDriveId),
+    ]);
 
+    if (!sheetResp.ok) throw new Error(`HTTP ${sheetResp.status} saat mengambil Google Sheets SML.`);
+    const csvText = await sheetResp.text();
+    if (!csvText || /^<!doctype/i.test(csvText.trim())) {
+      throw new Error("Spreadsheet SML belum dapat diakses publik.");
+    }
     const grid = parseCsv(csvText);
-    const parsed = parseSmlGrid(grid);
+
+    // 2. Temukan semua folder tahun di Google Drive (mis. 2026, 2025, 2024, 2023)
+    const yearFolders = [];
+    for (const e of rootEntries) {
+      if (e.kind !== "folder") continue;
+      if (/template/i.test(e.title)) continue;
+      const ym = e.title.match(/\b(20\d{2})\b/);
+      if (ym) {
+        yearFolders.push({ year: ym[1], title: e.title, id: e.id, url: e.url });
+      }
+    }
+    yearFolders.sort((a, b) => Number(b.year) - Number(a.year));
+
+    const availableYears = yearFolders.map((y) => y.year);
+    const latestYear = availableYears[0] || "2026";
+    const activeYearFolder =
+      yearFolders.find((y) => y.year === reqYear) ||
+      yearFolders[0] ||
+      null;
+    const selectedYear = activeYearFolder ? activeYearFolder.year : latestYear;
+
+    // 3. Pindai folder bukti Drive untuk tahun terpilih
+    const driveData = activeYearFolder ? await scanDriveForYear(activeYearFolder) : null;
+    const parsed = parseSmlWithDrive(grid, driveData, selectedYear, selectedYear === latestYear);
 
     if (nocache) {
       res.setHeader("Cache-Control", "no-store, max-age=0");
@@ -312,14 +683,18 @@ module.exports = async (req, res) => {
     }
 
     return res.status(200).json({
-      source: "google_sheets",
+      source: "google_drive_and_sheets",
       spreadsheetUrl: `https://docs.google.com/spreadsheets/d/${sheetId}/edit#gid=${gid}`,
+      driveRootUrl: `https://drive.google.com/drive/folders/${rootDriveId}`,
+      yearFolderUrl: driveData ? driveData.folderUrl : `https://drive.google.com/drive/folders/${rootDriveId}`,
+      selectedYear,
+      availableYears,
       updatedAt: new Date().toISOString(),
       ...parsed,
     });
   } catch (err) {
     return res.status(500).json({
-      error: "Gagal memuat data Sistem Manajemen Lingkungan dari Google Sheets.",
+      error: "Gagal memuat data Sistem Manajemen Lingkungan.",
       detail: err && err.message ? err.message : String(err),
     });
   }
