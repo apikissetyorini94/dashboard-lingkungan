@@ -1085,6 +1085,22 @@
   .dok-mini-btn:hover{ background:#E8F2FC; border-color:#93C5FD; }
   .dok-mini-btn.sec{ color:#334155; }
   .dok-mini-btn.sec:hover{ background:#F1F5F9; }
+
+  /* Checklist Pelaporan GI */
+  .chk-ok{ display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:99px; background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; font-size:10.8px; font-weight:700; white-space:nowrap; }
+  .chk-ok small{ font-family:'IBM Plex Mono',monospace; font-weight:600; opacity:.85; font-size:10px; }
+  .chk-no{ display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:99px; background:#FEF2F2; color:#B91C1C; border:1px solid #FECACA; font-size:10.8px; font-weight:700; cursor:pointer; font-family:inherit; white-space:nowrap; transition:all .14s ease; }
+  .chk-no:hover{ background:#FEE2E2; border-color:#F87171; transform:translateY(-1px); }
+  .chk-reg{ display:inline-block; padding:1.5px 6px; border-radius:99px; font-size:9.8px; font-weight:700; letter-spacing:.01em; margin-top:2px; }
+  .chk-reg.sumsel{ background:#EFF6FF; color:#1D4ED8; }
+  .chk-reg.bangka{ background:#FEF3C7; color:#B45309; }
+  .chk-reg.belitung{ background:#F3E8FF; color:#7E22CE; }
+  .chk-prog{ display:flex; align-items:center; gap:7px; min-width:86px; }
+  .chk-bar{ flex:1; height:7px; background:#E2E8F0; border-radius:99px; overflow:hidden; min-width:44px; }
+  .chk-bar-fill{ height:100%; border-radius:99px; }
+  .chk-alert{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:11px 15px; border-radius:12px; background:#FEF2F2; border:1px solid #FECACA; color:#991B1B; margin-bottom:16px; font-size:12.4px; }
+  .chk-alert.warn{ background:#FFFBEB; border-color:#FDE68A; color:#92400E; }
+  .chk-alert.ok{ background:#ECFDF5; border-color:#A7F3D0; color:#065F46; }
 </style>
 </head>
 <body>
@@ -1193,6 +1209,7 @@ const NAV = [
   { id:"sertifikasi", label:"SK Tim & Sertifikasi", icon:"award" },
   { section:"Kepatuhan & Operasional" },
   { id:"laporan", label:"Laporan Rutin", icon:"clipboard", children:[
+    { id:"lap_checklist", label:"Checklist Pelaporan GI", icon:"check" },
     { id:"lap_energi", label:"Pemakaian Sendiri", icon:"zap" },
     { id:"lap_genset", label:"Genset & Kendaraan", icon:"engine" },
     { id:"lap_air", label:"Penggunaan Air Bersih", icon:"drop" },
@@ -1244,6 +1261,7 @@ const TAB_INFO = {
   lb3_ketentuan:{label:"Ketentuan Teknis TPS LB3", crumb:"Pengelolaan Limbah B3 · Pemenuhan Izin Pihak Ketiga & Checklist TPS", icon:"shield"},
   b3_daftar:{label:"Daftar B3 UPT Palembang", crumb:"Pengelolaan B3 · Inventaris & MSDS", icon:"clipboard"},
   b3_msds:{label:"Dokumentasi MSDS & Simbol", crumb:"Pengelolaan B3 · Kepatuhan Gardu Induk", icon:"file"},
+  lap_checklist:{label:"Checklist Pelaporan GI", crumb:"Laporan Rutin · Kepatuhan Input Seluruh GI (Sumsel, Bangka & Belitung)", icon:"check"},
   lap_energi:{label:"Laporan Pemakaian Sendiri", crumb:"Laporan Rutin · Input Bulanan Pemakaian Sendiri (kWh) ke Google Sheets", icon:"zap"},
   lap_genset:{label:"Laporan Genset & Kendaraan", crumb:"Laporan Rutin · Live Google Sheets Genset & Kendaraan 2026 + Input BBM", icon:"engine"},
   lap_air:{label:"Laporan Penggunaan Air Bersih", crumb:"Laporan Rutin · Input Bacaan Meteran Air 2026 ke Google Sheets", icon:"drop"},
@@ -1320,7 +1338,8 @@ let state = {
   energiLive:{status:"idle", source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/13n5coPIwF4mOJBC3VBSKCYeh9pr33Bk-Ie2c3CdlPJg/edit#gid=1336675569", updatedAt:null, err:null, pemakaianSendiri:null, programs:null, psYear:"2026", psUltg:"Semua", psLokasi:"Semua", progYear:"2026", progTab:"ringkasan", formYear:2026, formMonth:Math.min(11, NOW_INIT.getMonth()), formUltg:"ULTG Keramasan", formLokasi:"GI Keramasan", formBusy:false, toast:null},
   lb3Live:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, rintekScope:"core", timbulanTps:"Semua", timbulanTab:"matriks", ketentuanScope:"core", ketentuanTab:"izin", previewPdfUrl:"", previewPdfTitle:""},
   dokLive:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, subTab:"matriks", filterDoc:"Semua", filterJenis:"Semua", filterWilayah:"Semua", filterKat:"Semua", previewPdfUrl:"", previewPdfTitle:""},
-  kehatiLive:{status:"idle", source:"demo", canWrite:false, updatedAt:null, err:null, data:null, selectedYear:"2026", formTahun:"2026", formSpesies:"", formJumlah:"", formMode:"add", formBusy:false, toast:null}
+  kehatiLive:{status:"idle", source:"demo", canWrite:false, updatedAt:null, err:null, data:null, selectedYear:"2026", formTahun:"2026", formSpesies:"", formJumlah:"", formMode:"add", formBusy:false, toast:null},
+  lapCheck:{ month:"all", scope:"gi", ultg:"Semua", status:"Semua" }
 };
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -3939,6 +3958,317 @@ async function submitKehatiInput(ev){
     state.kehatiLive.toast = { ok:false, msg: e.message || String(e) };
     render();
   }
+}
+
+/* ---------- CHECKLIST PELAPORAN RUTIN (SELURUH GI: SUMSEL, BANGKA & BELITUNG) ---------- */
+const CHECKLIST_MASTER_UNITS = [
+  // Kantor UPT Palembang
+  { ultg:"Kantor UPT Palembang", wilayah:"Sumatera Selatan", nama:"Kantor UPT Palembang", isKantor:true, aliases:["UPT PALEMBANG","Kantor UPT"] },
+  // ULTG Keramasan (6 GI + 1 Kantor)
+  { ultg:"ULTG Keramasan", wilayah:"Sumatera Selatan", nama:"GI Keramasan", isKantor:false },
+  { ultg:"ULTG Keramasan", wilayah:"Sumatera Selatan", nama:"GI Bungaran", isKantor:false },
+  { ultg:"ULTG Keramasan", wilayah:"Sumatera Selatan", nama:"GI New Jakabaring", isKantor:false },
+  { ultg:"ULTG Keramasan", wilayah:"Sumatera Selatan", nama:"GI Sungai Kedukan", isKantor:false },
+  { ultg:"ULTG Keramasan", wilayah:"Sumatera Selatan", nama:"GI Mariana", isKantor:false },
+  { ultg:"ULTG Keramasan", wilayah:"Sumatera Selatan", nama:"GI Kayu Agung", isKantor:false },
+  { ultg:"ULTG Keramasan", wilayah:"Sumatera Selatan", nama:"Kantor ULTG Keramasan", isKantor:true, aliases:["ULTG Keramasan"] },
+  // ULTG Boom Baru (6 GI + 1 Kantor)
+  { ultg:"ULTG Boom Baru", wilayah:"Sumatera Selatan", nama:"GI Boom Baru", isKantor:false, aliases:["GI BOOMBARU"] },
+  { ultg:"ULTG Boom Baru", wilayah:"Sumatera Selatan", nama:"GI Sungai Juaro", isKantor:false },
+  { ultg:"ULTG Boom Baru", wilayah:"Sumatera Selatan", nama:"GI Seduduk Putih", isKantor:false },
+  { ultg:"ULTG Boom Baru", wilayah:"Sumatera Selatan", nama:"GI Talang Ratu", isKantor:false },
+  { ultg:"ULTG Boom Baru", wilayah:"Sumatera Selatan", nama:"GI Bukit Siguntang", isKantor:false },
+  { ultg:"ULTG Boom Baru", wilayah:"Sumatera Selatan", nama:"GIS Kota Timur", isKantor:false },
+  { ultg:"ULTG Boom Baru", wilayah:"Sumatera Selatan", nama:"Kantor ULTG Boom Baru", isKantor:true, aliases:["ULTG BOOMBARU","Kantor ULTG BOOMBARU"] },
+  // ULTG Borang (6 GI + 1 Kantor)
+  { ultg:"ULTG Borang", wilayah:"Sumatera Selatan", nama:"GI Borang", isKantor:false },
+  { ultg:"ULTG Borang", wilayah:"Sumatera Selatan", nama:"GI Talang Kelapa", isKantor:false },
+  { ultg:"ULTG Borang", wilayah:"Sumatera Selatan", nama:"GI Kenten", isKantor:false },
+  { ultg:"ULTG Borang", wilayah:"Sumatera Selatan", nama:"GI Gandus", isKantor:false },
+  { ultg:"ULTG Borang", wilayah:"Sumatera Selatan", nama:"GI Tanjung Api-Api", isKantor:false, aliases:["GI TANJUNG API API"] },
+  { ultg:"ULTG Borang", wilayah:"Sumatera Selatan", nama:"GIS Kota Barat", isKantor:false },
+  { ultg:"ULTG Borang", wilayah:"Sumatera Selatan", nama:"Kantor ULTG Borang", isKantor:true, aliases:["ULTG Borang"] },
+  // ULTG Betung (3 GI + 1 Kantor)
+  { ultg:"ULTG Betung", wilayah:"Sumatera Selatan", nama:"GITET Betung", isKantor:false, aliases:["GI Betung","GI/TET Betung"] },
+  { ultg:"ULTG Betung", wilayah:"Sumatera Selatan", nama:"GITET Sungai Lilin", isKantor:false, aliases:["GI Sungai Lilin"] },
+  { ultg:"ULTG Betung", wilayah:"Sumatera Selatan", nama:"GI Sekayu", isKantor:false },
+  { ultg:"ULTG Betung", wilayah:"Sumatera Selatan", nama:"Kantor ULTG Betung", isKantor:true, aliases:["ULTG Betung"] },
+  // ULTG Bangka (7 GI — Pulau Bangka)
+  { ultg:"ULTG Bangka", wilayah:"Bangka", nama:"GI Pangkalpinang", isKantor:false, aliases:["GI PANGKAL PINANG"] },
+  { ultg:"ULTG Bangka", wilayah:"Bangka", nama:"GI Air Anyir", isKantor:false, aliases:["GI AIRANYIR"] },
+  { ultg:"ULTG Bangka", wilayah:"Bangka", nama:"GI Sungailiat", isKantor:false, aliases:["GI SUNGAI LIAT"] },
+  { ultg:"ULTG Bangka", wilayah:"Bangka", nama:"GI Kelapa", isKantor:false },
+  { ultg:"ULTG Bangka", wilayah:"Bangka", nama:"GI Muntok", isKantor:false, aliases:["GI MENTOK"] },
+  { ultg:"ULTG Bangka", wilayah:"Bangka", nama:"GI Koba", isKantor:false },
+  { ultg:"ULTG Bangka", wilayah:"Bangka", nama:"GI Toboali", isKantor:false },
+  // ULTG Belitung (3 GI — Pulau Belitung)
+  { ultg:"ULTG Belitung", wilayah:"Belitung", nama:"GI Suge", isKantor:false },
+  { ultg:"ULTG Belitung", wilayah:"Belitung", nama:"GI Dukong", isKantor:false },
+  { ultg:"ULTG Belitung", wilayah:"Belitung", nama:"GI Manggar", isKantor:false }
+];
+
+const CHECKLIST_REPORTS = [
+  { key:"energi", short:"Pemakaian Sendiri", label:"Pemakaian Sendiri (kWh)", icon:"zap", tab:"lap_energi" },
+  { key:"bbm", short:"BBM Genset", label:"BBM Genset & Kendaraan", icon:"engine", tab:"lap_genset" },
+  { key:"air", short:"Air Bersih", label:"Penggunaan Air Bersih", icon:"drop", tab:"lap_air" },
+  { key:"sampah", short:"Sampah", label:"Laporan Sampah", icon:"recycle", tab:"lap_sampah" },
+  { key:"sf6", short:"Gas SF6", label:"Penggunaan Gas SF6", icon:"wind", tab:"lap_sf6" },
+  { key:"b3", short:"B3 / MSDS", label:"Inventarisasi B3 & MSDS", icon:"flask", tab:"lap_b3" }
+];
+
+function normChecklistKey(raw, forceKantor){
+  const s = String(raw || "").trim();
+  if(!s) return "";
+  const low = s.toLowerCase();
+  const hasGi = /\b(gi|gis|gitet|gi\/tet)\b/i.test(low);
+  const isKantor = (typeof forceKantor === "boolean")
+    ? forceKantor
+    : (!hasGi && /\b(kantor|ultg|upt)\b/i.test(low));
+  let slug = low
+    .replace(/\b(tps|lb3|genset|gi\/tet|gitet|gis|gi|kantor|ultg|upt|baru)\b/g, (m)=> m==="baru" ? "baru" : " ")
+    .replace(/[^a-z0-9]+/g, "");
+  if(slug === "mentok") slug = "muntok";
+  if(slug === "uptpalembang" || slug === "palembang" || (isKantor && !slug && /\bupt\b/i.test(low))) slug = "palembang";
+  if(slug === "borangbaru") slug = "borang";
+  return (isKantor ? "kantor:" : "gi:") + slug;
+}
+
+function parseIsoMonthIdx(str){
+  const m = String(str || "").trim().match(/^(\d{4})-(\d{2})/);
+  if(!m) return null;
+  const yr = parseInt(m[1], 10);
+  const mo = parseInt(m[2], 10) - 1;
+  if(mo < 0 || mo > 11) return null;
+  return { yr, mo };
+}
+
+function computeLapChecklistRows(monthSel){
+  const isAll = (monthSel === "all" || monthSel === "" || monthSel === null || monthSel === undefined);
+  const mIdx = isAll ? -1 : parseInt(monthSel, 10);
+
+  // 1. Pemakaian Sendiri (2026)
+  const { pemakaianSendiri } = getEnergiLive();
+  const ps26 = (pemakaianSendiri && pemakaianSendiri.byYear && pemakaianSendiri.byYear["2026"])
+    ? (pemakaianSendiri.byYear["2026"].perLokasi || []) : [];
+  const psMap = {};
+  ps26.forEach(item=>{
+    const k = normChecklistKey(item.lokasi);
+    if(k) psMap[k] = item;
+  });
+
+  // 2. BBM Genset (GI) & Kendaraan (Kantor/ULTG)
+  const { genset, kendaraan } = getBbmData();
+  const bbmGiMap = {};
+  (genset || []).forEach(g=>{
+    const k = normChecklistKey(g.lokasi, false);
+    if(!k) return;
+    if(!bbmGiMap[k]) bbmGiMap[k] = { lokasi:g.lokasi, months:Array(12).fill(0), total:0 };
+    const arr = Array.isArray(g.months) ? g.months : [];
+    for(let i=0;i<12;i++){
+      const v = Number(arr[i]);
+      if(!isNaN(v) && v > 0) bbmGiMap[k].months[i] += v;
+    }
+    const tot = Number(g.total);
+    if(!isNaN(tot) && tot > 0) bbmGiMap[k].total += tot;
+  });
+  const bbmKantorMap = {};
+  (kendaraan || []).forEach(kn=>{
+    const k = normChecklistKey(kn.lokasi, true);
+    if(!k) return;
+    if(!bbmKantorMap[k]) bbmKantorMap[k] = { lokasi:kn.lokasi, plat:kn.plat || "", months:Array(12).fill(0), total:0 };
+    const arr = Array.isArray(kn.months) ? kn.months : [];
+    for(let i=0;i<12;i++){
+      const v = Number(arr[i]);
+      if(!isNaN(v) && v > 0) bbmKantorMap[k].months[i] += v;
+    }
+    const tot = Number(kn.total);
+    if(!isNaN(tot) && tot > 0) bbmKantorMap[k].total += tot;
+  });
+
+  // 3. Air Bersih 2026
+  const airItems = getAirBersihItems() || [];
+  const airMap = {};
+  airItems.forEach(item=>{
+    const k = normChecklistKey(item.sarana);
+    if(k) airMap[k] = item;
+  });
+
+  // 4. Laporan Sampah (Sampah Pintar)
+  const sampahRows = (state.sampah.rows && state.sampah.rows.length) ? state.sampah.rows : [];
+  const sampahMap = {};
+  sampahRows.forEach(r=>{
+    const pm = parseIsoMonthIdx(r.tanggal);
+    if(pm && pm.yr !== 2026) return;
+    if(!isAll && (!pm || pm.mo !== mIdx)) return;
+    const k = normChecklistKey(r.lokasi_nama || r.lokasi || r.lokasi_ultg);
+    if(!k) return;
+    if(!sampahMap[k]) sampahMap[k] = { count:0, kg:0 };
+    sampahMap[k].count += 1;
+    sampahMap[k].kg += (Number(r.vol_daun)||0) + (Number(r.vol_makan)||0) + (Number(r.vol_kertas)||0) + (Number(r.vol_plastik)||0) + (Number(r.vol_lain)||0);
+  });
+
+  // 5. Gas SF6
+  const sf6Rows = getData("lap_sf6", LAPORAN.sf6.rows) || [];
+  const sf6Map = {};
+  sf6Rows.forEach(r=>{
+    if(!String(r.tanggal || "").trim()) return;
+    const pm = parseIsoMonthIdx(r.tanggal);
+    if(!isAll && (!pm || pm.mo !== mIdx)) return;
+    const k = normChecklistKey(r.aset || r.lokasi);
+    if(!k) return;
+    sf6Map[k] = { tanggal:r.tanggal, jumlah:r.jumlah || "" };
+  });
+
+  // 6. Inventarisasi B3 & MSDS 2026
+  const b3Rows = getData("lap_b3", LAPORAN.b3.rows) || [];
+  const b3Map = {};
+  b3Rows.forEach(r=>{
+    if(!String(r.tanggal || "").trim()) return;
+    const pm = parseIsoMonthIdx(r.tanggal);
+    if(!isAll && (!pm || pm.mo !== mIdx)) return;
+    const k = normChecklistKey(r.lokasi || r.aset);
+    if(!k) return;
+    b3Map[k] = { source:"b3", detail:"Terdata" };
+  });
+  const msdsLive = getMsdsLive();
+  const msds26 = (msdsLive && msdsLive.years && msdsLive.years["2026"] && Array.isArray(msdsLive.years["2026"].giStatus))
+    ? msdsLive.years["2026"].giStatus : [];
+  msds26.forEach(item=>{
+    if(item.status !== "Sudah Upload") return;
+    if(!isAll){
+      const pm = parseIsoMonthIdx(item.lastTimestamp);
+      if(!pm || pm.mo !== mIdx) return;
+    }
+    const k = normChecklistKey(item.gi, false);
+    if(!k) return;
+    b3Map[k] = { source:"msds", detail: item.fileCount ? `${item.fileCount} file` : "MSDS" };
+  });
+
+  return CHECKLIST_MASTER_UNITS.map(u=>{
+    const key = normChecklistKey(u.nama, u.isKantor);
+
+    // 1) Energi
+    const psHit = psMap[key];
+    let energiCell = { ok:false, detail:"", rawTarget:u.nama };
+    if(psHit){
+      const arr = Array.isArray(psHit.months) ? psHit.months : [];
+      if(isAll){
+        const cnt = arr.filter(v=>v!==null && Number(v)>0).length || (psHit.filledCount || 0);
+        if(cnt > 0) energiCell = { ok:true, detail:`${cnt} bln`, rawTarget:psHit.lokasi };
+        else energiCell.rawTarget = psHit.lokasi;
+      } else {
+        const v = arr[mIdx];
+        if(v !== null && v !== undefined && Number(v) > 0){
+          energiCell = { ok:true, detail:`${fmt(v)} kWh`, rawTarget:psHit.lokasi };
+        } else {
+          energiCell.rawTarget = psHit.lokasi;
+        }
+      }
+    }
+
+    // 2) BBM
+    const bbmHit = u.isKantor ? bbmKantorMap[key] : bbmGiMap[key];
+    let bbmCell = { ok:false, detail:"", rawTarget:"" };
+    if(bbmHit){
+      bbmCell.rawTarget = u.isKantor ? (bbmHit.plat || "") : (bbmHit.lokasi || "");
+      if(isAll){
+        const filled = bbmHit.months.filter(v=>v > 0).length;
+        if(filled > 0 || bbmHit.total > 0){
+          bbmCell.ok = true;
+          bbmCell.detail = `${fmt1(bbmHit.total)} L`;
+        }
+      } else {
+        const v = bbmHit.months[mIdx] || 0;
+        if(v > 0){
+          bbmCell.ok = true;
+          bbmCell.detail = `${fmt1(v)} L`;
+        }
+      }
+    }
+
+    // 3) Air Bersih
+    const airHit = airMap[key];
+    let airCell = { ok:false, detail:"", rawTarget:u.nama };
+    if(airHit){
+      airCell.rawTarget = airHit.sarana;
+      if(isAll){
+        const cnt = (airHit.readings || []).filter(v=>v!==null).length || (airHit.filledMonths || 0);
+        if(cnt > 0 || airHit.hasData || Number(airHit.total2026) > 0){
+          airCell.ok = true;
+          airCell.detail = `${cnt || 1} bln`;
+        }
+      } else {
+        const rd = airHit.readings ? airHit.readings[mIdx] : null;
+        const us = airHit.usage ? airHit.usage[mIdx] : null;
+        if((rd !== null && rd !== undefined) || (us !== null && us !== undefined && Number(us) > 0)){
+          airCell.ok = true;
+          airCell.detail = (us !== null && Number(us) > 0) ? `${fmt1(us)} m³` : `Terisi`;
+        }
+      }
+    }
+
+    // 4) Sampah
+    const spHit = sampahMap[key];
+    const sampahCell = spHit
+      ? { ok:true, detail:`${spHit.count}x`, rawTarget:u.nama }
+      : { ok:false, detail:"", rawTarget:u.nama };
+
+    // 5) Gas SF6
+    const sf6Hit = sf6Map[key];
+    const sf6Cell = sf6Hit
+      ? { ok:true, detail:sf6Hit.jumlah ? `${sf6Hit.jumlah} kg` : "Terlapor", rawTarget:u.nama }
+      : { ok:false, detail:"", rawTarget:u.nama };
+
+    // 6) B3 / MSDS
+    const b3Hit = b3Map[key];
+    const b3Cell = b3Hit
+      ? { ok:true, detail:b3Hit.detail, rawTarget:u.nama }
+      : { ok:false, detail:"", rawTarget:u.nama };
+
+    const checks = { energi:energiCell, bbm:bbmCell, air:airCell, sampah:sampahCell, sf6:sf6Cell, b3:b3Cell };
+    const doneCount = CHECKLIST_REPORTS.reduce((acc, r)=>acc + (checks[r.key].ok ? 1 : 0), 0);
+    const totalReq = CHECKLIST_REPORTS.length;
+    const pct = Math.round(doneCount / totalReq * 100);
+    return { ...u, key, checks, doneCount, totalReq, pct };
+  });
+}
+
+function setLapCheckFilter(field, val){
+  state.lapCheck[field] = val;
+  render();
+}
+
+function refreshChecklistAll(){
+  loadEnergi(true, true);
+  loadBbm(true, true);
+  loadAirBersih(true, true);
+  loadSampah(true);
+  loadMsds(true, true);
+  loadSheets();
+}
+
+function jumpChecklistInput(reportKey, ultg, nama, rawTarget, isKantor){
+  const mSel = state.lapCheck.month;
+  const mIdx = (mSel !== "all" && mSel !== "") ? parseInt(mSel, 10) : null;
+  state.openGroups.laporan = true;
+  if(reportKey === "energi"){
+    openEnergiInput(ultg, rawTarget || nama, 2026, typeof mIdx==="number" ? mIdx : undefined);
+    return;
+  }
+  if(reportKey === "bbm"){
+    state.active = "lap_genset";
+    if(typeof mIdx === "number") state.bbm.formMonth = mIdx;
+    openBbmInput(isKantor ? "kendaraan" : "genset", rawTarget || "");
+    return;
+  }
+  if(reportKey === "air"){
+    if(typeof mIdx === "number") state.airBersih.formMonth = mIdx;
+    openAirInput(rawTarget || nama);
+    return;
+  }
+  if(reportKey === "sampah"){ setActive("lap_sampah"); return; }
+  if(reportKey === "sf6"){ setActive("lap_sf6"); return; }
+  if(reportKey === "b3"){ setActive("lap_b3"); return; }
 }
 
 let charts={};
@@ -9107,8 +9437,303 @@ function kehati_input(){
   return { html, draw:()=>{} };
 }
 
+function lap_checklist(){
+  if(state.energiLive.status==="idle") setTimeout(()=>loadEnergi(false, false), 15);
+  if(state.bbm.status==="idle") setTimeout(()=>loadBbm(false, false), 15);
+  if(state.airBersih.status==="idle") setTimeout(()=>loadAirBersih(false, false), 15);
+  if(state.sampah.status==="idle") setTimeout(()=>loadSampah(false), 15);
+  if(state.msds.status==="idle") setTimeout(()=>loadMsds(false, false), 15);
+
+  const lc = state.lapCheck;
+  const monthSel = lc.month || "all";
+  const scopeSel = lc.scope || "gi";
+  const ultgSel = lc.ultg || "Semua";
+  const statusSel = lc.status || "Semua";
+
+  const allUnits = computeLapChecklistRows(monthSel);
+  const scoped = scopeSel === "gi" ? allUnits.filter(u=>!u.isKantor) : allUnits;
+
+  const filtered = scoped.filter(u=>{
+    if(ultgSel === "Sumatera Selatan" && u.wilayah !== "Sumatera Selatan") return false;
+    if(ultgSel === "Bangka & Belitung" && u.wilayah === "Sumatera Selatan") return false;
+    if(ultgSel !== "Semua" && ultgSel !== "Sumatera Selatan" && ultgSel !== "Bangka & Belitung" && u.ultg !== ultgSel) return false;
+    if(statusSel === "belum0" && u.doneCount > 0) return false;
+    if(statusSel === "kurang" && u.doneCount >= u.totalReq) return false;
+    if(statusSel === "lengkap" && u.doneCount < u.totalReq) return false;
+    return true;
+  });
+
+  // Sort: unit yang belum input / progres terendah di atas agar langsung terlihat
+  const sorted = [...filtered].sort((a,b)=>{
+    if(a.doneCount !== b.doneCount) return a.doneCount - b.doneCount;
+    return a.ultg.localeCompare(b.ultg) || a.nama.localeCompare(b.nama);
+  });
+
+  const totalUnits = scoped.length;
+  const zeroInputUnits = scoped.filter(u=>u.doneCount === 0);
+  const startedUnits = scoped.filter(u=>u.doneCount > 0);
+  const fullUnits = scoped.filter(u=>u.doneCount === u.totalReq);
+  const totalSlots = totalUnits * CHECKLIST_REPORTS.length;
+  const filledSlots = scoped.reduce((s,u)=>s + u.doneCount, 0);
+  const avgPct = totalSlots ? Math.round(filledSlots / totalSlots * 100) : 0;
+
+  const babelScoped = scoped.filter(u=>u.wilayah !== "Sumatera Selatan");
+  const babelStarted = babelScoped.filter(u=>u.doneCount > 0).length;
+
+  const periodeLabel = monthSel === "all"
+    ? "Rekap 2026 (Semua Bulan)"
+    : `${MONTH_FULL[parseInt(monthSel,10)]} 2026`;
+
+  const ultgOrder = [
+    "ULTG Keramasan",
+    "ULTG Boom Baru",
+    "ULTG Borang",
+    "ULTG Betung",
+    "ULTG Bangka",
+    "ULTG Belitung"
+  ];
+  if(scopeSel === "all") ultgOrder.unshift("Kantor UPT Palembang");
+
+  const ultgStats = ultgOrder.map(ug=>{
+    const list = scoped.filter(u=>u.ultg === ug);
+    const slots = list.length * CHECKLIST_REPORTS.length;
+    const done = list.reduce((s,u)=>s + u.doneCount, 0);
+    const pct = slots ? Math.round(done / slots * 100) : 0;
+    const zeroCnt = list.filter(u=>u.doneCount === 0).length;
+    return { ultg:ug, count:list.length, done, slots, pct, zeroCnt };
+  }).filter(x=>x.count > 0);
+
+  const reportStats = CHECKLIST_REPORTS.map(rep=>{
+    const done = scoped.filter(u=>u.checks[rep.key].ok).length;
+    const missing = totalUnits - done;
+    const pct = totalUnits ? Math.round(done / totalUnits * 100) : 0;
+    return { ...rep, done, missing, pct };
+  });
+
+  let alertHtml = "";
+  if(zeroInputUnits.length > 0){
+    const previewNames = zeroInputUnits.slice(0, 6).map(u=>u.nama).join(", ");
+    const extra = zeroInputUnits.length > 6 ? ` (+${zeroInputUnits.length - 6} lainnya)` : "";
+    alertHtml = `
+      <div class="chk-alert">
+        <div style="display:flex;align-items:center;gap:9px;flex:1;min-width:240px">
+          ${icon("alert",16,2.2,"#DC2626")}
+          <div><b>${zeroInputUnits.length} dari ${totalUnits} ${scopeSel==="gi"?"Gardu Induk":"Unit"} belum input sama sekali</b> (${escapeHtml(periodeLabel)}): ${escapeHtml(previewNames)}${escapeHtml(extra)}.</div>
+        </div>
+        <button class="src-btn" style="border-color:#FCA5A5;color:#B91C1C" onclick="setLapCheckFilter('status','${statusSel==="belum0"?"Semua":"belum0"}')">
+          ${statusSel==="belum0" ? "Tampilkan Semua" : "Filter Belum Input (0/6)"}
+        </button>
+      </div>`;
+  } else if(fullUnits.length < totalUnits){
+    const incompleteCnt = totalUnits - fullUnits.length;
+    alertHtml = `
+      <div class="chk-alert warn">
+        <div style="display:flex;align-items:center;gap:9px;flex:1;min-width:240px">
+          ${icon("clock",16,2.2,"#D97706")}
+          <div>Seluruh ${totalUnits} ${scopeSel==="gi"?"GI":"unit"} sudah mulai menginput, namun <b>${incompleteCnt} ${scopeSel==="gi"?"GI":"unit"} belum melengkapi ke-6 laporan</b> (${escapeHtml(periodeLabel)}). Klik tombol merah <b>Belum</b> pada tabel untuk langsung mengisi.</div>
+        </div>
+        <button class="src-btn" style="border-color:#FCD34D;color:#92400E" onclick="setLapCheckFilter('status','${statusSel==="kurang"?"Semua":"kurang"}')">
+          ${statusSel==="kurang" ? "Tampilkan Semua" : "Filter Belum Lengkap"}
+        </button>
+      </div>`;
+  } else {
+    alertHtml = `
+      <div class="chk-alert ok">
+        <div style="display:flex;align-items:center;gap:9px">
+          ${icon("check",16,2.3,"#059669")}
+          <div><b>100% Lengkap!</b> Seluruh ${totalUnits} ${scopeSel==="gi"?"Gardu Induk":"unit"} (Sumsel, Bangka & Belitung) telah melengkapi seluruh laporan rutin (${escapeHtml(periodeLabel)}).</div>
+        </div>
+      </div>`;
+  }
+
+  const regClass = (w)=> w==="Bangka" ? "bangka" : (w==="Belitung" ? "belitung" : "sumsel");
+  const regShort = (w)=> w==="Sumatera Selatan" ? "Sumsel" : w;
+
+  const html = `
+    <div class="em-hero">
+      <div>
+        <div class="em-hero-eyebrow">${icon("check",13,2.3,"#FFD100")} Laporan Rutin · Monitoring Kepatuhan Input Seluruh Gardu Induk</div>
+        <h3>CHECKLIST PELAPORAN GARDU INDUK</h3>
+        <p>Pemantauan real-time status pengisian 6 laporan rutin pada 31 Gardu Induk (21 GI Sumsel, 7 GI Bangka & 3 GI Belitung) serta kantor UPT/ULTG.</p>
+      </div>
+      <div class="em-zones">
+        <div class="em-zone">
+          <div class="z-num">${startedUnits.length}<span style="font-size:14px;opacity:.75">/${totalUnits}</span></div>
+          <div class="z-lbl">Sudah Input (≥1)</div>
+          <div class="z-sub">Bangka–Belitung: ${babelStarted}/${babelScoped.length} GI</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num" style="color:${zeroInputUnits.length>0?'#FCA5A5':'#6EE7B7'}">${zeroInputUnits.length}</div>
+          <div class="z-lbl">Belum Input (0/6)</div>
+          <div class="z-sub">${totalUnits - fullUnits.length} belum lengkap 6/6</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${avgPct}%</div>
+          <div class="z-lbl">Kelengkapan Total</div>
+          <div class="z-sub">${filledSlots}/${totalSlots} laporan terisi</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        <select class="em-select" onchange="setLapCheckFilter('month', this.value)" title="Periode Pelaporan">
+          <option value="all" ${monthSel==="all"?"selected":""}>Rekap 2026 (Semua Bulan)</option>
+          ${MONTH_FULL.map((m,idx)=>`<option value="${idx}" ${String(monthSel)===String(idx)?"selected":""}>${m} 2026</option>`).join("")}
+        </select>
+        <select class="em-select" onchange="setLapCheckFilter('scope', this.value)" title="Cakupan Unit">
+          <option value="gi" ${scopeSel==="gi"?"selected":""}>Khusus Gardu Induk (31 GI)</option>
+          <option value="all" ${scopeSel==="all"?"selected":""}>Semua GI + Kantor UPT/ULTG (36)</option>
+        </select>
+        <select class="em-select" onchange="setLapCheckFilter('ultg', this.value)" title="Filter Wilayah / ULTG">
+          <option value="Semua" ${ultgSel==="Semua"?"selected":""}>Semua Wilayah (Sumsel, Bangka & Belitung)</option>
+          <option value="Sumatera Selatan" ${ultgSel==="Sumatera Selatan"?"selected":""}>Wilayah Sumatera Selatan (21 GI)</option>
+          <option value="Bangka & Belitung" ${ultgSel==="Bangka & Belitung"?"selected":""}>Wilayah Bangka & Belitung (10 GI)</option>
+          <option value="ULTG Keramasan" ${ultgSel==="ULTG Keramasan"?"selected":""}>ULTG Keramasan (6 GI)</option>
+          <option value="ULTG Boom Baru" ${ultgSel==="ULTG Boom Baru"?"selected":""}>ULTG Boom Baru (6 GI)</option>
+          <option value="ULTG Borang" ${ultgSel==="ULTG Borang"?"selected":""}>ULTG Borang (6 GI)</option>
+          <option value="ULTG Betung" ${ultgSel==="ULTG Betung"?"selected":""}>ULTG Betung (3 GI)</option>
+          <option value="ULTG Bangka" ${ultgSel==="ULTG Bangka"?"selected":""}>ULTG Bangka (7 GI)</option>
+          <option value="ULTG Belitung" ${ultgSel==="ULTG Belitung"?"selected":""}>ULTG Belitung (3 GI)</option>
+          ${scopeSel==="all" ? `<option value="Kantor UPT Palembang" ${ultgSel==="Kantor UPT Palembang"?"selected":""}>Kantor UPT Palembang</option>` : ""}
+        </select>
+        <select class="em-select" onchange="setLapCheckFilter('status', this.value)" title="Filter Status Input">
+          <option value="Semua" ${statusSel==="Semua"?"selected":""}>Semua Status</option>
+          <option value="belum0" ${statusSel==="belum0"?"selected":""}>Belum Input Sama Sekali (0/6)</option>
+          <option value="kurang" ${statusSel==="kurang"?"selected":""}>Belum Lengkap (&lt; 6/6)</option>
+          <option value="lengkap" ${statusSel==="lengkap"?"selected":""}>Sudah Lengkap (6/6)</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn" onclick="refreshChecklistAll()">${icon("refresh",13,2.2)} Segarkan Semua</button>
+      </div>
+    </div>
+
+    ${alertHtml}
+
+    <div class="charts-row">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Kelengkapan Input per ULTG (%)</h3>
+          </div>
+          <span class="panel-tag">${escapeHtml(periodeLabel)}</span>
+        </div>
+        <div class="chart-box" style="height:230px"><canvas id="c_chkUltg"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Kepatuhan per Jenis Laporan Rutin (%)</h3>
+          </div>
+          <span class="panel-tag">${totalUnits} ${scopeSel==="gi"?"GI":"Unit"}</span>
+        </div>
+        <div class="chart-box" style="height:230px"><canvas id="c_chkLap"></canvas></div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      ${tableToolbar(`Cari nama Gardu Induk, ULTG, Bangka, Belitung…`, sorted.length)}
+      <div class="table-scroll">
+        <table class="tbl-compact">
+          <thead>
+            <tr>
+              <th style="width:38px">No</th>
+              <th style="width:155px">ULTG / Wilayah</th>
+              <th style="min-width:165px">Gardu Induk / Unit</th>
+              ${CHECKLIST_REPORTS.map(r=>`<th style="text-align:center">${escapeHtml(r.short)}</th>`).join("")}
+              <th style="width:110px">Progres</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${sorted.length ? sorted.map((u, idx)=>{
+              const progCol = u.pct >= 80 ? "#059669" : (u.pct >= 40 ? "#D97706" : "#DC2626");
+              const cellsHtml = CHECKLIST_REPORTS.map(rep=>{
+                const c = u.checks[rep.key];
+                if(c.ok){
+                  return `<td style="text-align:center"><span class="chk-ok" title="${escapeHtml(rep.label)}: Sudah input (${escapeHtml(c.detail)})">✓ ${c.detail ? `<small>${escapeHtml(c.detail)}</small>` : ""}</span></td>`;
+                }
+                return `<td style="text-align:center"><button type="button" class="chk-no" data-rep="${rep.key}" data-ultg="${escapeHtml(u.ultg)}" data-nama="${escapeHtml(u.nama)}" data-raw="${escapeHtml(c.rawTarget||"")}" data-kantor="${u.isKantor?'1':'0'}" onclick="jumpChecklistInput(this.dataset.rep,this.dataset.ultg,this.dataset.nama,this.dataset.raw,this.dataset.kantor==='1')" title="Klik untuk langsung isi ${escapeHtml(rep.label)} bagi ${escapeHtml(u.nama)}">✗ Belum</button></td>`;
+              }).join("");
+              return `<tr>
+                <td style="font-family:'IBM Plex Mono',monospace;color:#64748B">${idx+1}</td>
+                <td>
+                  <div style="font-weight:700;color:var(--ink);font-size:12px">${escapeHtml(u.ultg)}</div>
+                  <span class="chk-reg ${regClass(u.wilayah)}">${escapeHtml(regShort(u.wilayah))}</span>
+                </td>
+                <td>
+                  <div style="font-weight:700;color:var(--navy)">${escapeHtml(u.nama)}</div>
+                </td>
+                ${cellsHtml}
+                <td>
+                  <div class="chk-prog">
+                    <div class="chk-bar"><div class="chk-bar-fill" style="width:${u.pct}%;background:${progCol}"></div></div>
+                    <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;color:${progCol}">${u.doneCount}/${u.totalReq}</span>
+                  </div>
+                </td>
+              </tr>`;
+            }).join("") : `<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--muted)">Tidak ada Gardu Induk yang sesuai dengan filter saat ini.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+
+  return {
+    html,
+    draw:()=>{
+      const el1 = document.getElementById("c_chkUltg");
+      if(el1){
+        const opts1 = barOpts(ctx=>{
+          const item = ultgStats[ctx.dataIndex];
+          return ` ${item.pct}% (${item.done}/${item.slots} laporan · ${item.count} unit)`;
+        }, false, true);
+        opts1.scales.x.max = 100;
+        opts1.scales.x.ticks = { ...(opts1.scales.x.ticks||{}), callback:v=>v+"%" };
+        charts.c_chkUltg = new Chart(el1, {
+          type:"bar",
+          data:{
+            labels: ultgStats.map(x=>`${x.ultg} (${x.count})`),
+            datasets:[{
+              label:"Kelengkapan (%)",
+              data: ultgStats.map(x=>x.pct),
+              backgroundColor: ultgStats.map(x=>x.pct>=70 ? "#059669" : (x.pct>=35 ? "#005BAA" : "#F59E0B")),
+              borderRadius:6,
+              maxBarThickness:22
+            }]
+          },
+          options: opts1
+        });
+      }
+
+      const el2 = document.getElementById("c_chkLap");
+      if(el2){
+        const opts2 = barOpts(ctx=>{
+          const item = reportStats[ctx.dataIndex];
+          return ` ${item.pct}% (${item.done}/${totalUnits} sudah input · ${item.missing} belum)`;
+        }, false, true);
+        opts2.scales.x.max = 100;
+        opts2.scales.x.ticks = { ...(opts2.scales.x.ticks||{}), callback:v=>v+"%" };
+        charts.c_chkLap = new Chart(el2, {
+          type:"bar",
+          data:{
+            labels: reportStats.map(x=>x.short),
+            datasets:[{
+              label:"Kepatuhan (%)",
+              data: reportStats.map(x=>x.pct),
+              backgroundColor: reportStats.map(x=>x.pct>=70 ? "#10B981" : (x.pct>=35 ? "#0284C7" : "#EF4444")),
+              borderRadius:6,
+              maxBarThickness:22
+            }]
+          },
+          options: opts2
+        });
+      }
+    }
+  };
+}
+
 /* ---------- MASTER RENDER ---------- */
-const VIEWS={beranda,energi,program,air,air_uji,kehati,kehati_input,sampah,sertifikasi,dokumen,medan,limbahb3,lb3_rincian,lb3_timbulan,lb3_ketentuan,b3_daftar,b3_msds,lap_energi,lap_genset,lap_air,lap_sampah,lap_sf6,lap_b3};
+const VIEWS={beranda,energi,program,air,air_uji,kehati,kehati_input,sampah,sertifikasi,dokumen,medan,limbahb3,lb3_rincian,lb3_timbulan,lb3_ketentuan,b3_daftar,b3_msds,lap_checklist,lap_energi,lap_genset,lap_air,lap_sampah,lap_sf6,lap_b3};
 function render(){
   renderNav();
   updateSyncPill();
