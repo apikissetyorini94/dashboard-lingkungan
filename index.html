@@ -1220,6 +1220,10 @@ const NAV = [
     { id:"air", label:"Penggunaan Air Bersih", icon:"trend" },
     { id:"air_uji", label:"Pengujian Air Limbah & Bersih", icon:"flask" },
   ]},
+  { id:"kehati", label:"Keanekaragaman Hayati", icon:"leaf", children:[
+    { id:"kehati", label:"Inventarisasi & Grafik", icon:"trend" },
+    { id:"kehati_input", label:"Input Penambahan Kehati", icon:"sparkles" },
+  ]},
 ];
 
 const TAB_INFO = {
@@ -1228,6 +1232,8 @@ const TAB_INFO = {
   program:{label:"Program Penghematan", crumb:"Efisiensi Energi · Optimalisasi Lampu, AC, LED & PC ke Laptop", icon:"bulb"},
   air:{label:"Penggunaan Air Bersih", crumb:"Konservasi Air · Live Google Sheets Air 2026 per GI", icon:"drop"},
   air_uji:{label:"Pengujian Air Limbah & Air Bersih", crumb:"Pengurangan Pencemaran Air · Live Google Sheets UPT Palembang", icon:"flask"},
+  kehati:{label:"Keanekaragaman Hayati", crumb:"Efisiensi & Konservasi · Program Konservasi Flora & Indeks H'", icon:"leaf"},
+  kehati_input:{label:"Input Penambahan Kehati", crumb:"Efisiensi & Konservasi · Form Penambahan Spesies & Populasi", icon:"sparkles"},
   sampah:{label:"Pengelolaan Sampah", crumb:"Analitik · Grafik Timbulan & Pengelolaan Sampah (Sampah Pintar)", icon:"recycle"},
   sertifikasi:{label:"SK Tim & Sertifikasi", crumb:"Tata Kelola · Kompetensi Pegawai", icon:"award"},
   dokumen:{label:"Dokumen Lingkungan", crumb:"Tata Kelola · Matriks Kewajiban RKL-RPL, UKL-UPL, DPLH & DELH", icon:"file"},
@@ -1298,7 +1304,7 @@ function icon(name,size,sw,color){
 const NOW_INIT = new Date();
 let state = {
   active:"beranda",
-  openGroups:{energi:false, air:false, laporan:false, limbahb3:false, b3:false},
+  openGroups:{energi:false, air:false, kehati:false, laporan:false, limbahb3:false, b3:false},
   calMonth: NOW_INIT.getMonth(),
   calYear: 2026,
   calFilter: "Semua",
@@ -1313,7 +1319,8 @@ let state = {
   msds:{status:"idle", source:"demo", canWrite:false, hasFolder2027:false, rootFolderUrl:"https://drive.google.com/drive/folders/1uuq1nrO53UdSIElmG9iV6FWcIQ8-tdcs", availableYears:["2027","2026","2025","2024"], years:{}, masterGi:[], year:"2026", ultg:"Semua", statusFilter:"Semua", subTab:"gardu", showForm:true, formUltg:"ULTG Keramasan", formGi:"GI Keramasan", formKet:"", formFiles:[], formBusy:false, initBusy:false, toast:null, updatedAt:null, err:null},
   energiLive:{status:"idle", source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/13n5coPIwF4mOJBC3VBSKCYeh9pr33Bk-Ie2c3CdlPJg/edit#gid=1336675569", updatedAt:null, err:null, pemakaianSendiri:null, programs:null, psYear:"2026", psUltg:"Semua", psLokasi:"Semua", progYear:"2026", progTab:"ringkasan", formYear:2026, formMonth:Math.min(11, NOW_INIT.getMonth()), formUltg:"ULTG Keramasan", formLokasi:"GI Keramasan", formBusy:false, toast:null},
   lb3Live:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, rintekScope:"core", timbulanTps:"Semua", timbulanTab:"matriks", ketentuanScope:"core", ketentuanTab:"izin", previewPdfUrl:"", previewPdfTitle:""},
-  dokLive:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, subTab:"matriks", filterDoc:"Semua", filterJenis:"Semua", filterWilayah:"Semua", filterKat:"Semua", previewPdfUrl:"", previewPdfTitle:""}
+  dokLive:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, subTab:"matriks", filterDoc:"Semua", filterJenis:"Semua", filterWilayah:"Semua", filterKat:"Semua", previewPdfUrl:"", previewPdfTitle:""},
+  kehatiLive:{status:"idle", source:"demo", canWrite:false, updatedAt:null, err:null, data:null, selectedYear:"2026", formTahun:"2026", formSpesies:"", formJumlah:"", formMode:"add", formBusy:false, toast:null}
 };
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -1569,7 +1576,7 @@ async function loadSheets(){
   render();
 }
 
-function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, true); loadSertifikasi(true, true); loadMsds(true, true); loadEnergi(true, true); loadLb3(true, true); loadDokumen(true, true); }
+function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, true); loadSertifikasi(true, true); loadMsds(true, true); loadEnergi(true, true); loadLb3(true, true); loadDokumen(true, true); loadKehati(true, true); }
 
 function updateSyncPill(){
   const el=document.getElementById("sync-status");
@@ -3753,6 +3760,187 @@ function exportDokumenMatriksCsv(){
   setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
 }
 
+/* ---------- LIVE KEANEKARAGAMAN HAYATI (GOOGLE SHEETS + INPUT PENAMBAHAN) ---------- */
+const KEHATI_SHEET_URL = "https://docs.google.com/spreadsheets/d/1KlPo7sgr2j1x05mi8ozqfffMgrbqzHglzvjJhNxezHI/edit#gid=1230558039";
+
+async function loadKehati(force, nocache){
+  if(state.kehatiLive.status==="loading") return;
+  if(!force && state.kehatiLive.status==="ready" && state.kehatiLive.source==="google_sheets") return;
+  state.kehatiLive = {...state.kehatiLive, status:"loading", err:null};
+  if(state.active==="kehati" || state.active==="kehati_input") render();
+  try{
+    const qs = nocache ? "?nocache=1" : "";
+    const r = await fetch(`/api/kehati${qs}`);
+    if(!r.ok){
+      let msg = "HTTP "+r.status;
+      try{ const j = await r.json(); if(j.error) msg = j.error + (j.detail ? " — "+j.detail : ""); }catch(_){}
+      throw new Error(msg);
+    }
+    const data = await r.json();
+    if(!data || !Array.isArray(data.species) || !Array.isArray(data.yearlyTrend)){
+      throw new Error("Format respons Keanekaragaman Hayati tidak dikenali.");
+    }
+    state.kehatiLive = {
+      ...state.kehatiLive,
+      status:"ready",
+      source:"google_sheets",
+      canWrite: Boolean(data.canWrite),
+      data,
+      updatedAt: data.updatedAt || new Date().toISOString(),
+      err: null
+    };
+  }catch(e){
+    state.kehatiLive = {
+      ...state.kehatiLive,
+      status:"ready",
+      source:"demo",
+      err: e.message
+    };
+  }
+  render();
+}
+
+function buildFallbackKehati(){
+  const yearlyTrend = [
+    { tahun:"Rona Awal", variasi:20, jumlah:898, indeksH:1.7256, anggaran:0 },
+    { tahun:"2023", variasi:38, jumlah:1171, indeksH:2.3259, anggaran:14012196 },
+    { tahun:"2024", variasi:44, jumlah:1369, indeksH:4.7497, anggaran:22082000 },
+    { tahun:"2025", variasi:46, jumlah:1533, indeksH:6.9705, anggaran:15282036 },
+    { tahun:"2026", variasi:46, jumlah:1785, indeksH:9.0043, anggaran:20000000 }
+  ];
+  const rawSp = [
+    [1,"Bogenvil","Bougenvillia Spectabillis","Batang",15,15,15,15,15],
+    [2,"Bunga Sepatu","Hibiscus rosa-sinensis","Batang",20,20,20,20,20],
+    [3,"Beringin Putih","Ficus benjamina L","Batang",10,10,10,10,10],
+    [4,"Cemara","Casuarinaceae","Batang",1,1,1,1,1],
+    [5,"Cemara norfolk/Bintang Pinus","Araucaria heterophylla","Batang",10,10,10,10,10],
+    [6,"Kemuning","Antidesma bunius","Batang",5,5,5,5,5],
+    [7,"Pakis haji","Cycas rumphii","Batang",1,1,1,1,1],
+    [8,"Palem Raja","Roystonea regia","Batang",21,21,21,21,21],
+    [9,"Puring","Codiaeum variegatum","Batang",30,40,50,60,70],
+    [10,"Asoka","Saraca asoca","Batang",179,189,239,289,339],
+    [11,"Rumput Gajah mini","Axonopus","m2",194,204,204,204,204],
+    [12,"Palem Merah","Cyrtostachys renda","Batang",13,13,17,17,17],
+    [13,"Palem Rotan","Ceratolobus glaucescens","Batang",0,0,0,0,0],
+    [14,"Pucuk Merah","Syzygium myrtifolium","Batang",287,357,416,426,546],
+    [15,"Cemara Kipas","Thuja Orientalis L","Batang",1,1,1,1,1],
+    [16,"Lidah Mertua","Sansevieria","Batang",59,113,116,126,136],
+    [17,"Melati jepang","Pseuderanthemum reticulatum","Batang",29,29,29,29,29],
+    [18,"Kamboja Jepang","Adenium obesum","Batang",1,1,1,1,1],
+    [19,"Brokoli Hias daun kuning","Golden false aralia","Batang",1,1,1,1,1],
+    [20,"Mangga","Mangifera Sp.","Batang",19,19,19,79,98],
+    [21,"Jambu Biji","Psidium guajava L","Batang",2,3,3,3,3],
+    [22,"Nusa Indah","Mussaenda pubescens","Batang",0,29,29,29,29],
+    [23,"Palem Putri","Veitchia merilli","Batang",0,10,10,10,10],
+    [24,"Andong Merah","Cordyline fruticosa","Batang",0,10,10,10,10],
+    [25,"Sig-sag","Euphorbia tithymaloides","Batang",0,10,10,10,10],
+    [26,"Sawo","Manilkara zapota","Batang",0,1,1,1,1],
+    [27,"Jambu Bol","Syzygium malaccense","Batang",0,1,2,2,2],
+    [28,"Kedondong","Spondias dulcis","Batang",0,1,1,1,1],
+    [29,"Manggar","Dracaena marginata","Batang",0,5,5,5,5],
+    [30,"Pinang","Areca catechu","Batang",0,4,4,4,4],
+    [31,"Alpukat","Persea americana","Batang",0,1,1,1,41],
+    [32,"Nangka","Artocarpus heterophyllus","Batang",0,1,1,1,1],
+    [33,"Janda Bolong","Monstera adansonii","Batang",0,4,4,4,4],
+    [34,"Diven Gurita","Aglonema Diven","Batang",0,18,18,18,18],
+    [35,"Philo Bergerigi","Thaumatophyllum bipinnatifidum","Batang",0,2,5,5,5],
+    [36,"Rombusa","Tabernaemontana corymbosa","Batang",0,8,8,8,8],
+    [37,"Ceri Pantai","Eugenia reinwardtiana","Batang",0,1,1,1,1],
+    [38,"Keladi Jumbo","Alocasia macrorrhizos","Batang",0,12,12,12,12],
+    [39,"Ketapang Kencana","Terminalia mantaly","Batang",0,0,5,8,11],
+    [40,"Pangkas kuning","Duranta erecta L","Batang",0,0,8,8,8],
+    [41,"Kelengkeng","Dimocarpus longan","Batang",0,0,2,2,2],
+    [42,"Durian","Durio zibethinus","Batang",0,0,1,1,1],
+    [43,"Rambutan","Nephelium lappaceum","Batang",0,0,2,2,2],
+    [44,"Jasmin","Jasminum sambac Ait.","Batang",0,0,50,50,50],
+    [45,"Matoa","Pometia pinnata","Batang",0,0,0,1,1],
+    [46,"Tebebuya","Tabebuia rosea","Batang",0,0,0,20,20]
+  ];
+  const species = rawSp.map(([no,nama,ilmiah,satuan,ra,y23,y24,y25,y26])=>({
+    no, nama, ilmiah, klasifikasi:"Flora", iucn:"LC", statusPp:"Tidak dilindungi", statusPermen:"Tidak dilindungi", satuan,
+    counts:{ "Rona Awal":ra, "2023":y23, "2024":y24, "2025":y25, "2026":y26, "2027":null, "2028":null, "2029":null },
+    latestVal:y26, latestYear:"2026"
+  }));
+  return {
+    isLive:false,
+    canWrite:false,
+    spreadsheetUrl: KEHATI_SHEET_URL,
+    years:["Rona Awal","2023","2024","2025","2026","2027","2028","2029"],
+    activeYears:["Rona Awal","2023","2024","2025","2026"],
+    summary:{ latestYear:"2026", totalSpesies:46, totalPohon:1785, indeksH:9.0043, baselinePohon:898, baselineSpesies:20, growthPohon:887, growthPct:98.8, totalAnggaran:71376232 },
+    yearlyTrend,
+    species
+  };
+}
+
+function getKehatiLive(){
+  const isLive = state.kehatiLive.source==="google_sheets" && !!state.kehatiLive.data;
+  if(!isLive) return buildFallbackKehati();
+  return { isLive:true, ...state.kehatiLive.data };
+}
+
+function setKehatiField(field, val){
+  state.kehatiLive[field] = val;
+  render();
+}
+
+function pickKehatiSpecies(nama){
+  state.kehatiLive.formSpesies = nama || "";
+  state.kehatiLive.toast = null;
+  if(state.active!=="kehati_input") state.active = "kehati_input";
+  render();
+  setTimeout(()=>{ const el = document.getElementById("kh-jumlah"); if(el) el.focus(); }, 40);
+}
+
+async function submitKehatiInput(ev){
+  if(ev) ev.preventDefault();
+  if(state.kehatiLive.formBusy) return;
+  const tahun = (document.getElementById("kh-tahun") ? document.getElementById("kh-tahun").value : state.kehatiLive.formTahun) || "2026";
+  const namaSpesies = (document.getElementById("kh-spesies") ? document.getElementById("kh-spesies").value : state.kehatiLive.formSpesies).trim();
+  const jumlahRaw = document.getElementById("kh-jumlah") ? document.getElementById("kh-jumlah").value : "";
+  const mode = (document.getElementById("kh-mode") ? document.getElementById("kh-mode").value : state.kehatiLive.formMode) || "add";
+  const jumlah = parseFloat(jumlahRaw);
+
+  state.kehatiLive.formTahun = tahun;
+  state.kehatiLive.formSpesies = namaSpesies;
+  state.kehatiLive.formMode = mode;
+
+  if(!namaSpesies){
+    state.kehatiLive.toast = { ok:false, msg:"Nama Spesies wajib diisi (pilih dari daftar atau ketik spesies baru)." };
+    render(); return;
+  }
+  if(isNaN(jumlah) || jumlah <= 0){
+    state.kehatiLive.toast = { ok:false, msg:"Jumlah penambahan harus berupa angka lebih dari 0." };
+    render(); return;
+  }
+
+  state.kehatiLive.formBusy = true;
+  state.kehatiLive.toast = null;
+  render();
+
+  try{
+    const r = await fetch("/api/kehati", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ tahun, namaSpesies, jumlah: Math.round(jumlah), mode })
+    });
+    const j = await r.json().catch(()=>({ ok:false, error:"Respons server tidak valid." }));
+    if(!r.ok || !j.ok){
+      throw new Error(j.error || "Gagal menyimpan data Keanekaragaman Hayati.");
+    }
+    state.kehatiLive.formBusy = false;
+    state.kehatiLive.formJumlah = "";
+    state.kehatiLive.selectedYear = tahun;
+    state.kehatiLive.toast = { ok:true, msg: j.message || `Penambahan ${namaSpesies} (${Math.round(jumlah)}) tahun ${tahun} berhasil disimpan ke Google Sheets!` };
+    render();
+    await loadKehati(true, true);
+  }catch(e){
+    state.kehatiLive.formBusy = false;
+    state.kehatiLive.toast = { ok:false, msg: e.message || String(e) };
+    render();
+  }
+}
+
 let charts={};
 function destroyCharts(){ Object.values(charts).forEach(c=>c&&c.destroy()); charts={}; }
 
@@ -4166,6 +4354,9 @@ function beranda(){
   const airUjiExceed = airUjiEval.filter(r=>r.status==="exceed").length;
   const airUjiPct = airUjiEval.length ? Math.round(airUjiOk / airUjiEval.length * 1000) / 10 : 100;
 
+  const kehatiLive = getKehatiLive();
+  const kehatiSum = kehatiLive.summary || { latestYear:"2026", totalSpesies:46, totalPohon:1785, indeksH:9.0 };
+
   const pillarRow = (target, ic, name, sub, val, dotColor) => `
     <button class="pillar-row" onclick="setActive('${target}')">
       <div class="pillar-row-main">
@@ -4259,6 +4450,7 @@ function beranda(){
           ${pillarRow("program","bulb",`Program Penghematan ${progActive.year}`, `${progActive.programCount} program · hemat ${fmt(progActive.totalKwh)} kWh`, rpJt(progActive.totalRp), "#059669")}
           ${pillarRow("air","drop","Penggunaan Air Bersih", `Pemakaian rutin 2026 (${airAktifGi} GI aktif)`, `${fmt1(airTotal26)} m³`, "#0284C7")}
           ${pillarRow("air_uji","flask","Pengujian Air Limbah", airUjiExceed?`${airUjiExceed} uji pH perlu perhatian`:"Seluruh parameter memenuhi PermenLHK", `${fmt1(airUjiPct)}%`, airUjiExceed?"#D97706":"#059669")}
+          ${pillarRow("kehati","leaf","Keanekaragaman Hayati", `${kehatiSum.totalSpesies} spesies · Indeks H' ${fmt1(kehatiSum.indeksH)} (${kehatiSum.latestYear})`, `${fmt(kehatiSum.totalPohon)} btg`, "#10B981")}
         </div>
       </div>
     </section>
@@ -8563,8 +8755,362 @@ function air_uji(){
   };
 }
 
+/* ---------- KEANEKARAGAMAN HAYATI (INVENTARISASI, GRAFIK & FORM INPUT) ---------- */
+function kehati(){
+  if(state.kehatiLive.status==="idle"){ setTimeout(()=>loadKehati(false, false), 15); }
+  const live = getKehatiLive();
+  const trend = live.yearlyTrend || [];
+  const species = live.species || [];
+  const sum = live.summary || { latestYear:"2026", totalSpesies:46, totalPohon:1785, indeksH:9.0043, baselinePohon:898, baselineSpesies:20, growthPohon:887, growthPct:98.8, totalAnggaran:0 };
+
+  const activeYears = (live.activeYears && live.activeYears.length) ? live.activeYears : trend.map(x=>x.tahun);
+  const selYear = activeYears.includes(state.kehatiLive.selectedYear) ? state.kehatiLive.selectedYear : (activeYears[activeYears.length-1] || "2026");
+
+  // Tahun-tahun untuk kolom tabel (Rona Awal + tahun yg punya data)
+  const tableYears = activeYears.slice(-6);
+
+  // Top 12 spesies terbanyak pada tahun terpilih
+  const ranked = species
+    .map(sp=>({ ...sp, selVal: Number(sp.counts && sp.counts[selYear]) || 0 }))
+    .filter(sp=>sp.selVal > 0)
+    .sort((a,b)=>b.selVal - a.selVal);
+  const top12 = ranked.slice(0, 12);
+
+  const curTrend = trend.find(t=>t.tahun===selYear) || trend[trend.length-1] || { tahun:selYear, variasi:ranked.length, jumlah:sum.totalPohon, indeksH:sum.indeksH, anggaran:0 };
+
+  const html = `
+    <div class="em-hero">
+      <div>
+        <div class="em-hero-eyebrow">${icon("leaf",13,2.2,"#FFD100")} Efisiensi & Konservasi · Program Keanekaragaman Hayati</div>
+        <h3>${curTrend.variasi} VARIASI SPESIES · ${fmt(curTrend.jumlah)} BATANG (${escapeHtml(selYear)})</h3>
+        <p>Program konservasi dan penghijauan lingkungan PT PLN (Persero) UPT Palembang beserta tren populasi flora dan Indeks Keanekaragaman Hayati (H').</p>
+      </div>
+      <div class="em-zones">
+        <div class="em-zone">
+          <div class="z-num">${curTrend.variasi}</div>
+          <div class="z-lbl">Variasi Spesies</div>
+          <div class="z-sub">+${Math.max(0, curTrend.variasi - sum.baselineSpesies)} dr Rona Awal</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${fmt(curTrend.jumlah)}</div>
+          <div class="z-lbl">Jumlah Pohon</div>
+          <div class="z-sub">+${fmt1(sum.growthPct)}% pertumbuhan</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${Number(curTrend.indeksH||0).toFixed(2).replace(".",",")}</div>
+          <div class="z-lbl">Indeks Kehati (H')</div>
+          <div class="z-sub">Kategori Tinggi</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        <select class="em-select" onchange="setKehatiField('selectedYear', this.value)" title="Pilih Tahun Data">
+          ${activeYears.slice().reverse().map(y=>`<option value="${escapeHtml(y)}" ${selYear===y?'selected':''}>Tahun ${escapeHtml(y)}</option>`).join("")}
+        </select>
+        <div class="em-tabs" style="margin:0">
+          <button class="em-tab active" onclick="setActive('kehati')">Inventarisasi & Grafik</button>
+          <button class="em-tab" onclick="setActive('kehati_input')">+ Input Penambahan</button>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn" onclick="loadKehati(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
+        <a class="src-btn" href="${escapeHtml(live.spreadsheetUrl || KEHATI_SHEET_URL)}" target="_blank" rel="noopener">${icon("external",12,2.2)} Data Master Kehati</a>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("leaf",15,2.2,"#059669")} Tren Jumlah Pohon & Variasi Spesies</h3>
+            <div class="panel-sub">Pertumbuhan populasi tanaman (Batang) dan jumlah variasi spesies per tahun</div>
+          </div>
+          <span class="panel-tag">${trend.length} periode</span>
+        </div>
+        <div class="chart-box" style="height:255px"><canvas id="c_kehatiPop"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>${icon("trend",15,2.2,"#005BAA")} Indeks Keanekaragaman Hayati (H') & Anggaran</h3>
+            <div class="panel-sub">Perkembangan Indeks Shannon-Wiener (H') dan realisasi anggaran konservasi (Rp juta)</div>
+          </div>
+          <span class="panel-tag">H' ${Number(sum.indeksH||0).toFixed(2).replace(".",",")}</span>
+        </div>
+        <div class="chart-box" style="height:255px"><canvas id="c_kehatiH"></canvas></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:16px">
+      <div class="panel-head">
+        <div>
+          <h3>${icon("sparkles",15,2.2,"#10B981")} Top 12 Spesies Flora Terbanyak — Tahun ${escapeHtml(selYear)}</h3>
+          <div class="panel-sub">Distribusi populasi spesies tanaman terbanyak di lingkungan PLN UPT Palembang</div>
+        </div>
+        <span class="panel-tag">${ranked.length} spesies aktif</span>
+      </div>
+      <div class="chart-box" style="height:310px"><canvas id="c_kehatiTop"></canvas></div>
+    </div>
+
+    <div class="table-wrap">
+      ${tableToolbar("Cari nama lokal, nama ilmiah, status IUCN, atau satuan…", species.length)}
+      <div class="table-scroll">
+        <table class="tbl-compact">
+          <thead>
+            <tr>
+              <th style="width:36px">No</th>
+              <th style="min-width:190px">Nama Spesies</th>
+              <th style="min-width:170px">Nama Ilmiah</th>
+              <th style="width:92px">IUCN</th>
+              <th style="width:72px">Satuan</th>
+              ${tableYears.map(y=>`<th class="num" style="${y===selYear?'background:#E8F2FC;color:#005BAA':''}">${escapeHtml(y)}</th>`).join("")}
+              <th class="num" style="width:88px">Tren</th>
+              <th style="width:84px">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${species.map(sp=>{
+              const ra = Number(sp.counts && sp.counts["Rona Awal"]) || 0;
+              const cur = Number(sp.counts && sp.counts[selYear]) || 0;
+              const diff = cur - ra;
+              return `<tr>
+                <td style="font-family:'IBM Plex Mono',monospace;color:#64748B">${sp.no}</td>
+                <td><b>${escapeHtml(sp.nama)}</b></td>
+                <td style="font-style:italic;color:#475569">${escapeHtml(sp.ilmiah || "–")}</td>
+                <td><span class="b3-tag" style="background:#E6F8F1;color:#047857">${escapeHtml(sp.iucn || "LC")}</span></td>
+                <td style="color:#64748B">${escapeHtml(sp.satuan || "Batang")}</td>
+                ${tableYears.map(y=>{
+                  const v = sp.counts ? sp.counts[y] : null;
+                  const hl = y===selYear ? "font-weight:800;color:var(--navy);background:#F8FBFF" : "color:#334155";
+                  return `<td class="num" style="font-family:'IBM Plex Mono',monospace;${hl}">${v==null ? "–" : fmt(v)}</td>`;
+                }).join("")}
+                <td class="num">${diff > 0 ? `<span class="b3-tag" style="background:#E6F8F1;color:#047857">+${fmt(diff)}</span>` : `<span style="color:#94A3B8">Tetap</span>`}</td>
+                <td><button class="dok-mini-btn" data-nama="${escapeHtml(sp.nama)}" onclick="pickKehatiSpecies(this.dataset.nama)">+ Tambah</button></td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+
+  return {
+    html,
+    draw: ()=>{
+      // 1. Tren Jumlah Pohon (Batang) & Variasi Spesies
+      const el1 = document.getElementById("c_kehatiPop");
+      if(el1 && trend.length){
+        const opts1 = barOpts(v=>fmt(v), true, false);
+        opts1.scales = {
+          x:{ grid:{display:false}, ticks:{font:{size:11,weight:"600"},color:"#5E738E"}, border:{display:false} },
+          y:{ position:"left", beginAtZero:true, title:{display:true,text:"Jumlah Pohon (Batang)",font:{size:10.5,weight:"600"},color:"#059669"}, ticks:{callback:v=>fmt(v),font:{size:10.5,family:"IBM Plex Mono"},color:"#5E738E"}, grid:{color:"#EAF0F7"}, border:{display:false} },
+          y1:{ position:"right", beginAtZero:true, title:{display:true,text:"Variasi Spesies",font:{size:10.5,weight:"600"},color:"#005BAA"}, ticks:{stepSize:10,font:{size:10.5,family:"IBM Plex Mono"},color:"#005BAA"}, grid:{display:false}, border:{display:false} }
+        };
+        charts.kehatiPop = new Chart(el1, {
+          type:"bar",
+          data:{
+            labels: trend.map(t=>t.tahun),
+            datasets:[
+              { label:"Jumlah Pohon (Batang)", data:trend.map(t=>t.jumlah), backgroundColor:"#10B981", borderRadius:6, maxBarThickness:40, yAxisID:"y" },
+              { label:"Variasi Spesies", data:trend.map(t=>t.variasi), type:"line", borderColor:"#005BAA", backgroundColor:"rgba(0,91,170,.12)", borderWidth:2.6, pointRadius:4, pointBackgroundColor:"#005BAA", tension:.3, yAxisID:"y1" }
+            ]
+          },
+          options: opts1
+        });
+      }
+
+      // 2. Indeks Kehati (H') & Anggaran Konservasi
+      const el2 = document.getElementById("c_kehatiH");
+      if(el2 && trend.length){
+        const opts2 = barOpts(v=>fmt1(v), true, false);
+        opts2.scales = {
+          x:{ grid:{display:false}, ticks:{font:{size:11,weight:"600"},color:"#5E738E"}, border:{display:false} },
+          y:{ position:"left", beginAtZero:true, title:{display:true,text:"Indeks Kehati (H')",font:{size:10.5,weight:"600"},color:"#005BAA"}, ticks:{font:{size:10.5,family:"IBM Plex Mono"},color:"#005BAA"}, grid:{color:"#EAF0F7"}, border:{display:false} },
+          y1:{ position:"right", beginAtZero:true, title:{display:true,text:"Anggaran (Rp Juta)",font:{size:10.5,weight:"600"},color:"#D97706"}, ticks:{callback:v=>v+" jt",font:{size:10.5,family:"IBM Plex Mono"},color:"#B45309"}, grid:{display:false}, border:{display:false} }
+        };
+        charts.kehatiH = new Chart(el2, {
+          type:"bar",
+          data:{
+            labels: trend.map(t=>t.tahun),
+            datasets:[
+              { label:"Anggaran (Rp Juta)", data:trend.map(t=>Number(((t.anggaran||0)/1e6).toFixed(2))), backgroundColor:"rgba(245,158,11,.35)", borderColor:"#D97706", borderWidth:1.5, borderRadius:6, maxBarThickness:38, yAxisID:"y1" },
+              { label:"Indeks Kehati (H')", data:trend.map(t=>Number((t.indeksH||0).toFixed(2))), type:"line", borderColor:"#005BAA", backgroundColor:"rgba(0,91,170,.1)", borderWidth:2.8, pointRadius:4.5, pointBackgroundColor:"#005BAA", tension:.3, yAxisID:"y" }
+            ]
+          },
+          options: opts2
+        });
+      }
+
+      // 3. Top 12 Spesies Terbanyak
+      const el3 = document.getElementById("c_kehatiTop");
+      if(el3 && top12.length){
+        const opts3 = barOpts(v=>fmt(v), false, true);
+        opts3.scales.x.beginAtZero = true;
+        charts.kehatiTop = new Chart(el3, {
+          type:"bar",
+          data:{
+            labels: top12.map(s=>`${s.nama} (${s.satuan})`),
+            datasets:[{
+              label:`Jumlah (${selYear})`,
+              data: top12.map(s=>s.selVal),
+              backgroundColor: top12.map((_,i)=>i<3 ? "#059669" : i<6 ? "#10B981" : "#34D399"),
+              borderRadius:5,
+              maxBarThickness:20
+            }]
+          },
+          options: opts3
+        });
+      }
+    }
+  };
+}
+
+function kehati_input(){
+  if(state.kehatiLive.status==="idle"){ setTimeout(()=>loadKehati(false, false), 15); }
+  const kh = state.kehatiLive;
+  const live = getKehatiLive();
+  const species = live.species || [];
+  const sum = live.summary || { latestYear:"2026", totalSpesies:46, totalPohon:1785, indeksH:9.0043 };
+  const yearChoices = ["2023","2024","2025","2026","2027","2028","2029"];
+  const fTahun = kh.formTahun || "2026";
+  const fSpesies = kh.formSpesies || "";
+  const fMode = kh.formMode || "add";
+
+  const matchedSp = species.find(s=>s.nama.toLowerCase()===fSpesies.trim().toLowerCase());
+  const curYearVal = matchedSp && matchedSp.counts ? (Number(matchedSp.counts[fTahun]) || 0) : null;
+  const spListSorted = [...species].sort((a,b)=>(Number(b.counts&&b.counts[fTahun])||0) - (Number(a.counts&&a.counts[fTahun])||0));
+
+  const toastHtml = kh.toast ? `
+    <div style="margin-top:12px;padding:11px 14px;border-radius:10px;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:8px;background:${kh.toast.ok?'#E6F8F1':'#FEF2F2'};color:${kh.toast.ok?'#047857':'#B91C1C'};border:1px solid ${kh.toast.ok?'#6EE7B7':'#FCA5A5'}">
+      ${icon(kh.toast.ok?"check":"alert",15,2.2)} <span>${escapeHtml(kh.toast.msg)}</span>
+    </div>` : "";
+
+  const setupHtml = !live.canWrite ? `
+    <div class="note" style="margin-top:12px">
+      ${icon("alert",16,2)}
+      <div>
+        <b>Aktivasi Penyimpanan Otomatis ke Spreadsheet (1 Menit):</b> Agar form langsung menulis ke Google Sheets <b>%Indeks_Absolut</b> & <b>Rekap Inventarisasi</b>, pasang skrip <code>scripts/kehati_apps_script.gs</code> sebagai <i>Web App</i> di menu <b>Ekstensi → Apps Script</b> pada spreadsheet Keanekaragaman Hayati, lalu simpan URL-nya di Vercel Environment Variable dengan nama <code>KEHATI_APPS_SCRIPT_URL</code>.
+      </div>
+    </div>` : "";
+
+  const html = `
+    <div class="em-hero">
+      <div>
+        <div class="em-hero-eyebrow">${icon("sparkles",13,2.2,"#FFD100")} Efisiensi & Konservasi · Pengisian Penambahan Keanekaragaman Hayati</div>
+        <h3>INPUT PENAMBAHAN KEANEKARAGAMAN HAYATI</h3>
+        <p>Tambahkan populasi spesies flora eksisting atau catat spesies tanaman baru langsung ke Google Sheets Keanekaragaman Hayati.</p>
+      </div>
+      <div class="em-zones">
+        <div class="em-zone">
+          <div class="z-num">${sum.totalSpesies}</div>
+          <div class="z-lbl">Spesies Tercatat</div>
+          <div class="z-sub">Tahun ${escapeHtml(sum.latestYear)}</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${fmt(sum.totalPohon)}</div>
+          <div class="z-lbl">Total Populasi</div>
+          <div class="z-sub">Batang / m²</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        <div class="em-tabs" style="margin:0">
+          <button class="em-tab" onclick="setActive('kehati')">← Inventarisasi & Grafik</button>
+          <button class="em-tab active" onclick="setActive('kehati_input')">+ Input Penambahan</button>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn" onclick="loadKehati(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
+        <a class="src-btn" href="${escapeHtml(live.spreadsheetUrl || KEHATI_SHEET_URL)}" target="_blank" rel="noopener">${icon("external",12,2.2)} Data Master Kehati</a>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:16px">
+      <div class="panel-head">
+        <div>
+          <h3>${icon("leaf",16,2.2,"#059669")} Form Pengisian Penambahan Keanekaragaman Hayati</h3>
+        </div>
+        <span class="panel-tag">${live.canWrite ? "Terhubung Otomatis" : "Siap Konfigurasi Webhook"}</span>
+      </div>
+
+      <form onsubmit="submitKehatiInput(event)">
+        <div class="bbm-form-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
+          <div>
+            <label for="kh-tahun">Tahun *</label>
+            <select id="kh-tahun" onchange="setKehatiField('formTahun', this.value)">
+              ${yearChoices.map(y=>`<option value="${y}" ${fTahun===y?'selected':''}>${y}</option>`).join("")}
+            </select>
+          </div>
+          <div>
+            <label for="kh-spesies">Nama Spesies *</label>
+            <input id="kh-spesies" list="kehati-sp-list" type="text" placeholder="Pilih atau ketik spesies baru…" value="${escapeHtml(fSpesies)}" oninput="state.kehatiLive.formSpesies=this.value" required />
+            <datalist id="kehati-sp-list">
+              ${species.map(s=>`<option value="${escapeHtml(s.nama)}"></option>`).join("")}
+            </datalist>
+            ${matchedSp ? `<div class="dok-sub" style="color:#047857;margin-top:4px">Tercatat di ${escapeHtml(fTahun)}: <b>${fmt(curYearVal)} ${escapeHtml(matchedSp.satuan||"Batang")}</b></div>` : (fSpesies.trim() ? `<div class="dok-sub" style="color:#005BAA;margin-top:4px">Akan ditambahkan sebagai <b>spesies baru</b>.</div>` : "")}
+          </div>
+          <div>
+            <label for="kh-jumlah">Jumlah *</label>
+            <input id="kh-jumlah" type="number" min="1" step="1" placeholder="Contoh: 15" value="${escapeHtml(kh.formJumlah||"")}" oninput="state.kehatiLive.formJumlah=this.value" required />
+          </div>
+          <div>
+            <label for="kh-mode">Mode Pengisian</label>
+            <select id="kh-mode" onchange="setKehatiField('formMode', this.value)">
+              <option value="add" ${fMode==='add'?'selected':''}>Tambahkan ke Populasi (+)</option>
+              <option value="set" ${fMode==='set'?'selected':''}>Tetapkan Total Tahun</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:14px">
+          <button type="submit" class="src-btn primary" ${kh.formBusy?"disabled":""} style="padding:10px 18px;font-weight:700">
+            ${icon(kh.formBusy?"clock":"check",14,2.3)} ${kh.formBusy ? "Menyimpan…" : "Simpan Penambahan Kehati"}
+          </button>
+        </div>
+      </form>
+      ${toastHtml}
+      ${setupHtml}
+    </div>
+
+    <div class="table-wrap">
+      ${tableToolbar(`Cari spesies untuk diisi cepat (Tahun ${fTahun})…`, spListSorted.length)}
+      <div class="table-scroll">
+        <table class="tbl-compact">
+          <thead>
+            <tr>
+              <th style="width:42px">No</th>
+              <th>Nama Spesies</th>
+              <th>Nama Ilmiah</th>
+              <th style="width:76px">Satuan</th>
+              <th class="num" style="width:110px">Jumlah ${escapeHtml(fTahun)}</th>
+              <th style="width:96px">Isi Cepat</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${spListSorted.map(sp=>{
+              const v = sp.counts ? sp.counts[fTahun] : null;
+              return `<tr>
+                <td style="font-family:'IBM Plex Mono',monospace;color:#64748B">${sp.no}</td>
+                <td><b>${escapeHtml(sp.nama)}</b></td>
+                <td style="font-style:italic;color:#475569">${escapeHtml(sp.ilmiah || "–")}</td>
+                <td style="color:#64748B">${escapeHtml(sp.satuan || "Batang")}</td>
+                <td class="num" style="font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--navy)">${v==null ? "0" : fmt(v)}</td>
+                <td><button class="dok-mini-btn" data-nama="${escapeHtml(sp.nama)}" onclick="pickKehatiSpecies(this.dataset.nama)">Pilih</button></td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+
+  return { html, draw:()=>{} };
+}
+
 /* ---------- MASTER RENDER ---------- */
-const VIEWS={beranda,energi,program,air,air_uji,sampah,sertifikasi,dokumen,medan,limbahb3,lb3_rincian,lb3_timbulan,lb3_ketentuan,b3_daftar,b3_msds,lap_energi,lap_genset,lap_air,lap_sampah,lap_sf6,lap_b3};
+const VIEWS={beranda,energi,program,air,air_uji,kehati,kehati_input,sampah,sertifikasi,dokumen,medan,limbahb3,lb3_rincian,lb3_timbulan,lb3_ketentuan,b3_daftar,b3_msds,lap_energi,lap_genset,lap_air,lap_sampah,lap_sf6,lap_b3};
 function render(){
   renderNav();
   updateSyncPill();
@@ -8588,7 +9134,8 @@ loadMsds(false, false);
 loadEnergi(false, false);
 loadLb3(false, false);
 loadDokumen(false, false);
-if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, false); loadSertifikasi(true, false); loadMsds(true, false); loadEnergi(true, false); loadLb3(true, false); loadDokumen(true, false); }, CONFIG.REFRESH_MINUTES*60000);
+loadKehati(false, false);
+if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, false); loadSertifikasi(true, false); loadMsds(true, false); loadEnergi(true, false); loadLb3(true, false); loadDokumen(true, false); loadKehati(true, false); }, CONFIG.REFRESH_MINUTES*60000);
 </script>
 </body>
 </html>
