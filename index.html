@@ -4492,7 +4492,6 @@ function energi(){
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <button class="src-btn primary" onclick="openEnergiInput(state.energiLive.psUltg==='Semua'?'':state.energiLive.psUltg, state.energiLive.psLokasi==='Semua'?'':state.energiLive.psLokasi, '${selYear}')">${icon("sparkles",13,2.2)} + Input Bulanan</button>
-        <button class="src-btn" onclick="exportPemakaianSendiriCsv()">${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
         <button class="src-btn" onclick="loadEnergi(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
         <a class="src-btn" href="${escapeHtml(state.energiLive.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Buka Sheets</a>
       </div>
@@ -4666,7 +4665,6 @@ function program(){
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <button class="src-btn" onclick="exportProgramEnergiCsv()">${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
         <button class="src-btn" onclick="loadEnergi(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
         <a class="src-btn" href="${escapeHtml(state.energiLive.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Buka Google Sheets</a>
       </div>
@@ -4943,7 +4941,6 @@ function air(){
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <button class="src-btn primary" onclick="openAirInput(state.airBersih.selectedGI==='Semua'?'':state.airBersih.selectedGI)">${icon("sparkles",13,2.2)} + Input Meteran</button>
-        <button class="src-btn" onclick="exportAirBersihCsv()">${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
         <button class="src-btn" onclick="loadAirBersih(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
         <a class="src-btn" href="${escapeHtml(state.airBersih.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Sheet Air 2026</a>
       </div>
@@ -5257,7 +5254,6 @@ function sampah(){
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <button class="src-btn primary" onclick="setActive('lap_sampah')">${icon("clipboard",13,2.2)} Input di Laporan Sampah</button>
-        <button class="src-btn" onclick="exportSampahCsv()">${icon("file",13,2.2)} Unduh Excel (CSV)</button>
         <button class="src-btn" onclick="loadSampah(true)">${icon("refresh",13,2.2)} Segarkan</button>
       </div>
     </div>
@@ -5600,7 +5596,6 @@ function sertifikasi(){
           </select>` : ""}
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <button class="src-btn" onclick="exportSertifikasiCsv()">${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
         <button class="src-btn" onclick="loadSertifikasi(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
         <a class="src-btn" href="${escapeHtml(state.sertif.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Buka Google Sheets</a>
       </div>
@@ -5881,7 +5876,6 @@ function dokumen(){
         ${hasFilter ? `<button class="src-btn" onclick="resetDokFilters()">${icon("close",12,2.2)} Reset</button>` : ""}
       </div>
       <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
-        <button class="src-btn" onclick="exportDokumenMatriksCsv()">${icon("clipboard",13,2.2)} Unduh Matriks CSV</button>
         <button class="src-btn" onclick="loadDokumen(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
         <a class="src-btn" href="${escapeHtml(live.folderUrl || DOK_ROOT_URL)}" target="_blank" rel="noopener">${icon("external",12,2.2)} Folder Drive</a>
         <a class="src-btn" href="${escapeHtml(live.spreadsheetUrl || DOK_SHEET_URL)}" target="_blank" rel="noopener">${icon("list",12,2.2)} Sheet Inventarisasi</a>
@@ -6340,7 +6334,6 @@ function lap_genset(){
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <button class="src-btn primary" onclick="openBbmInput(state.bbm.formType, state.bbm.formTarget)">${icon("sparkles",13,2.2)} + Input Penggunaan BBM</button>
-        <button class="src-btn" onclick="exportBbmCsv()">${icon("file",13,2.2)} Unduh Excel (CSV)</button>
         <button class="src-btn" onclick="loadBbm(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
         <a class="src-btn" href="${escapeHtml(b.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Google Sheets</a>
       </div>
@@ -6683,7 +6676,6 @@ function lap_air(){
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <button class="src-btn primary" onclick="setActive('air')">${icon("trend",13,2.2)} Lihat Grafik Air Bersih →</button>
-        <button class="src-btn" onclick="exportAirBersihCsv()">${icon("file",13,2.2)} Unduh Excel (CSV)</button>
         <button class="src-btn" onclick="loadAirBersih(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
         <a class="src-btn" href="${escapeHtml(ab.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Sheet Air 2026</a>
       </div>
@@ -7069,7 +7061,6 @@ function medan(){
           <button id="btn-medan-zip" class="src-btn primary" onclick="downloadMedanZip()" ${state.monaling.zipBusy || !rows.length ? "disabled" : ""} title="Unduh seluruh file PDF resmi FR-K3L-PLH-18 sesuai filter dalam 1 arsip ZIP">
             ${icon(state.monaling.zipBusy ? "clock" : "box",13,2.2)} ${state.monaling.zipBusy ? escapeHtml(state.monaling.zipProgress || "Membuat PDF ZIP…") : `Unduh PDF ZIP (${rows.length} file)`}
           </button>
-          <button class="src-btn" onclick="exportMedanCsv()" ${!rows.length ? "disabled" : ""}>${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
         </div>
       </div>
 
@@ -7378,7 +7369,6 @@ function lb3_timbulan(){
         </select>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <button class="src-btn" onclick="exportLb3TimbulanCsv()">${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
         <button class="src-btn" onclick="loadLb3(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
         <a class="src-btn primary" href="${escapeHtml(tb.folderUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Buka Folder Drive</a>
       </div>
@@ -7948,7 +7938,6 @@ function b3_msds(){
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <button class="src-btn primary" onclick="setMsdsFilter('showForm', !state.msds.showForm)">${icon("sparkles",13,2.2)} ${state.msds.showForm?"Tutup Form 2027":"+ Upload MSDS 2027"}</button>
-        <button class="src-btn" onclick="exportMsdsCsv()">${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
         <button class="src-btn" onclick="loadMsds(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
         <a class="src-btn" href="${escapeHtml(yData.folderUrl || state.msds.rootFolderUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Folder Drive ${activeYear}</a>
         <a class="src-btn" href="${escapeHtml(state.msds.rootFolderUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Folder Induk</a>
@@ -8409,7 +8398,6 @@ function air_uji(){
           ? `<button class="src-btn" onclick="state.airUji.ultg='Semua';state.airUji.lokasi='Semua';state.airUji.bulan='Semua';render()">Reset Filter</button>` : ""}
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <button class="src-btn primary" onclick="exportAirUjiCsv()">${icon("clipboard",13,2.2)} Unduh Excel (CSV)</button>
         <button class="src-btn" onclick="loadAirUji(true)">${icon("refresh",13,2.2)} Segarkan</button>
         <a class="src-btn" href="${escapeHtml(state.airUji.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Google Sheets</a>
       </div>
