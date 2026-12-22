@@ -1067,6 +1067,13 @@
   .pillar-val{ font-size:12.5px; font-weight:800; color:var(--navy); font-family:'IBM Plex Mono',monospace; text-align:right; }
   .pillar-dot{ width:8px; height:8px; border-radius:50%; flex-shrink:0; }
   @media (max-width:1080px){ .exec-pillars{ grid-template-columns:1fr; } }
+
+  /* Compact Dense Table (Daftar B3) */
+  .tbl-compact th{ padding:8px 10px !important; font-size:11px !important; white-space:nowrap; }
+  .tbl-compact td{ padding:7px 10px !important; font-size:12.2px !important; line-height:1.35; vertical-align:middle !important; }
+  .b3-tags{ display:flex; flex-wrap:wrap; gap:4px; max-width:210px; }
+  .b3-tag{ display:inline-block; padding:2px 7px; border-radius:99px; font-size:10.5px; font-weight:700; line-height:1.35; white-space:nowrap; }
+  .b3-clamp{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; max-width:210px; font-size:11.8px; color:#334155; }
 </style>
 </head>
 <body>
@@ -7186,32 +7193,104 @@ function lb3_ketentuan(){
 function limbahb3(){ return lb3_ketentuan(); }
 
 /* ---------- DAFTAR B3 ---------- */
+function renderB3HazardTags(sifatRaw){
+  const s = String(sifatRaw || "").trim();
+  if(!s) return `<span style="color:#94A3B8">–</span>`;
+  const parts = s
+    .replace(/\s*\([^)]*\)/g, "")
+    .split(/\s*,\s*|\s+dan\s+/i)
+    .map(x=>x.trim())
+    .filter(Boolean);
+  const styleFor = (p) => {
+    if(/sangat\s*mudah\s*menyala/i.test(p)) return ["#FEE2E2","#B91C1C"];
+    if(/mudah\s*menyala/i.test(p)) return ["#FFEDD5","#C2410C"];
+    if(/korosif/i.test(p)) return ["#F3E8FF","#7E22CE"];
+    if(/beracun/i.test(p)) return ["#FCE7F3","#BE185D"];
+    if(/lingkungan/i.test(p)) return ["#CCFBF1","#0F766E"];
+    if(/iritasi/i.test(p)) return ["#FEF3C7","#B45309"];
+    return ["#E8F2FC","#005BAA"];
+  };
+  const labelFor = (p) => {
+    if(/bahaya\s+terhadap\s+lingkungan/i.test(p)) return "Bahaya Lingkungan";
+    return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
+  };
+  return `<div class="b3-tags">${parts.map(p=>{
+    const [bg,fg] = styleFor(p);
+    return `<span class="b3-tag" style="background:${bg};color:${fg}">${escapeHtml(labelFor(p))}</span>`;
+  }).join("")}</div>`;
+}
+
 function b3_daftar(){
-  const rows=getData("daftarb3",DAFTAR_B3);
-  const totalKebutuhan=rows.reduce((s,r)=>s+toNum(r.kebutuhan||0),0);
-  const dimanifest=rows.filter(r=>/manifest/i.test(r.pengelolaan||"")).length;
-  const kpis=[
-    {ic:"flask",c:"#005BAA",bg:"#E8F2FC",v:rows.length,l:"Jenis B3 Terdaftar"},
-    {ic:"box",c:"#D97706",bg:"#FEF3C7",v:fmt1(totalKebutuhan),l:"Total Kebutuhan (ton/bulan)"},
+  const rawRows = getData("daftarb3", DAFTAR_B3);
+  // Gabungkan baris ganda untuk nama B3 yang sama (misal Tabung SF6 dengan 2 link MSDS) agar tabel padat & tidak berulang
+  const merged = [];
+  rawRows.forEach(r=>{
+    const nama = String(r.nama || "").trim();
+    if(!nama) return;
+    const url = firstUrl(r.msds);
+    const prev = merged.find(m=>m.nama.toLowerCase()===nama.toLowerCase() && String(m.produsen||"").trim().toLowerCase()===String(r.produsen||"").trim().toLowerCase());
+    if(prev){
+      if(url && !prev.msdsUrls.includes(url)) prev.msdsUrls.push(url);
+    } else {
+      merged.push({ ...r, nama, msdsUrls: url ? [url] : [] });
+    }
+  });
+
+  const totalKebutuhan = merged.reduce((s,r)=>s + toNum(r.kebutuhan||0), 0);
+  const dimanifest = merged.filter(r=>/manifest/i.test(r.pengelolaan||"")).length;
+  const penyimpanan = merged.length - dimanifest;
+  const kpis = [
+    {ic:"flask",c:"#005BAA",bg:"#E8F2FC",v:merged.length,l:"Jenis B3 Terdaftar"},
+    {ic:"box",c:"#D97706",bg:"#FEF3C7",v:fmt1(totalKebutuhan)+" ton",l:"Kebutuhan / Bulan"},
+    {ic:"shield",c:"#0284C7",bg:"#E3F6FE",v:penyimpanan,l:"Penyimpanan Khusus GI"},
     {ic:"recycle",c:"#059669",bg:"#E6F8F1",v:dimanifest,l:"Dikelola via Manifest"},
   ];
-  const html=`
+
+  const kelolaBadge = (txt) => {
+    const raw = String(txt || "").trim();
+    if(/manifest/i.test(raw)){
+      return `<span class="badge" style="background:#E6F8F1;color:#047857;font-size:11px;padding:3px 8px">${icon("check",11,2.4)}Dimanifest</span>`;
+    }
+    if(raw.length > 42){
+      return `<span class="badge" title="${escapeHtml(raw)}" style="background:#E8F2FC;color:#005BAA;font-size:11px;padding:3px 8px;cursor:help">${icon("shield",11,2.2)}Simpan Tertutup · Label · APD</span>`;
+    }
+    return `<span style="font-size:11.8px;color:var(--ink)">${escapeHtml(raw || "–")}</span>`;
+  };
+
+  const html = `
     <div class="section-head"><div class="icon-badge" style="background:#E8F2FC;color:#005BAA">${icon("flask",20,2.1)}</div>
-      <div><h2>Daftar B3 di PLN UPT Palembang</h2><p>Inventarisasi bahan berbahaya & beracun beserta sifat, produsen, penggunaan, dan MSDS-nya.</p></div></div>
+      <div><h2>Daftar B3 di PLN UPT Palembang</h2><p>Inventarisasi bahan berbahaya & beracun beserta sifat bahaya, produsen, penggunaan, pengelolaan, dan dokumen MSDS.</p></div></div>
     <div class="kpi-grid">
       ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-accent" style="background:${k.c}"></div><div class="kpi-icon" style="background:${k.bg};color:${k.c}">${icon(k.ic,17,2)}</div><div><div class="kpi-value">${k.v}</div><div class="kpi-label">${k.l}</div></div></div>`).join("")}
     </div>
-    <div class="table-wrap">${tableToolbar("Cari nama B3, sifat, atau produsen…", rows.length)}<div class="table-scroll"><table>
-      <thead><tr><th>No</th><th>Nama Dagang B3</th><th>Sifat B3 (MSDS)</th><th>Produsen</th><th>Penggunaan (proses)</th><th class="num">Kebutuhan (ton/bln)</th><th>Pengelolaan</th><th>MSDS</th></tr></thead>
-      <tbody>${rows.map((r,i)=>`<tr>
-        <td class="num">${i+1}</td>
-        <td><b>${escapeHtml(r.nama)}</b></td>
-        <td><span class="badge" style="background:#FEF3C7;color:#B45309">${escapeHtml(r.sifat)}</span></td>
-        <td>${escapeHtml(r.produsen)}</td>
-        <td style="max-width:280px">${escapeHtml(r.penggunaan)}</td>
-        <td class="num">${r.kebutuhan==null||r.kebutuhan===""?"–":escapeHtml(String(r.kebutuhan).replace(".",","))}</td>
-        <td>${escapeHtml(r.pengelolaan)}</td>
-        <td>${firstUrl(r.msds)?`<a class="link-cell" href="${escapeHtml(firstUrl(r.msds))}" target="_blank" rel="noopener">${icon("external",12,2)} Buka</a>`:"–"}</td></tr>`).join("")}</tbody>
+    <div class="table-wrap">${tableToolbar("Cari nama B3, sifat bahaya, produsen, atau penggunaan…", merged.length)}<div class="table-scroll"><table class="tbl-compact">
+      <thead><tr>
+        <th style="width:36px;text-align:center">No</th>
+        <th style="min-width:170px">Nama Dagang B3 &amp; Produsen</th>
+        <th style="min-width:175px">Sifat Bahaya</th>
+        <th style="min-width:155px">Penggunaan</th>
+        <th class="num" style="width:86px">Ton/Bln</th>
+        <th style="min-width:140px">Pengelolaan</th>
+        <th style="width:92px;text-align:center">MSDS</th>
+      </tr></thead>
+      <tbody>${merged.map((r,i)=>{
+        const kebNum = toNum(r.kebutuhan||0);
+        const kebTxt = (r.kebutuhan==null || r.kebutuhan==="" || kebNum===0) ? `<span style="color:#94A3B8">–</span>` : `<b style="font-family:'IBM Plex Mono',monospace;color:#005BAA">${escapeHtml(String(r.kebutuhan).replace(".",","))}</b>`;
+        return `<tr>
+          <td style="text-align:center;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:11.5px">${i+1}</td>
+          <td>
+            <div style="font-weight:700;color:var(--ink);font-size:12.5px">${escapeHtml(r.nama)}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:1px">${escapeHtml(r.produsen || "–")}</div>
+          </td>
+          <td>${renderB3HazardTags(r.sifat)}</td>
+          <td><div class="b3-clamp" title="${escapeHtml(r.penggunaan||"")}">${escapeHtml(r.penggunaan || "–")}</div></td>
+          <td class="num">${kebTxt}</td>
+          <td>${kelolaBadge(r.pengelolaan)}</td>
+          <td style="text-align:center;white-space:nowrap">${r.msdsUrls.length
+            ? r.msdsUrls.map((u,idx)=>`<a class="link-cell" style="font-size:11px;padding:3px 7px;margin:1px" href="${escapeHtml(u)}" target="_blank" rel="noopener">${icon("external",10,2.2)} ${r.msdsUrls.length>1?`PDF ${idx+1}`:"PDF"}</a>`).join("")
+            : `<span style="color:#94A3B8">–</span>`}</td>
+        </tr>`;
+      }).join("")}</tbody>
     </table></div></div>
     ${sourceNote("daftarb3","Daftar_B3")}`;
   return {html, draw:()=>{}};
