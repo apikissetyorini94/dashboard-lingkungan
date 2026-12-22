@@ -8222,37 +8222,6 @@ function air_uji(){
   const excParamList = [...new Set(exceedRows.map(r=>r.param))].join(", ");
   const heroTitle = exceedRows.length===0
     ? `KUALITAS AIR LIMBAH: 100% MEMENUHI BAKU MUTU PERMENLHK P.68/2016`
-  const locStats = locNames.map(lok=>{
-    const items = rows.filter(r=>r.lokasi===lok);
-    const filled = items.filter(r=>r.status!=="pending");
-    const ok = filled.filter(r=>r.status==="ok").length;
-    const exc = filled.filter(r=>r.status==="exceed");
-    const monthsFilled = [...new Set(filled.map(r=>r.bulan))].length;
-    const lastParamVal = p => {
-      const f = filled.filter(r=>r.param===p).sort((a,b)=>b.bulanIdx-a.bulanIdx);
-      return f.length ? f[0] : null;
-    };
-    return {
-      ultg: items[0] ? items[0].ultg : "UPT Palembang",
-      lokasi: lok,
-      monthsFilled,
-      totalTests: filled.length,
-      ok,
-      excCount: exc.length,
-      excSummary: [...new Set(exc.map(x=>`${x.param} (${x.bulan})`))].slice(0,3).join(", "),
-      ph: lastParamVal("pH"),
-      bod: lastParamVal("BOD"),
-      cod: lastParamVal("COD"),
-      tss: lastParamVal("TSS")
-    };
-  }).sort((a,b)=>b.excCount-a.excCount || a.ultg.localeCompare(b.ultg));
-
-  const isLive = state.airUji.source==="google_sheets";
-  const isLoading = state.airUji.status==="loading";
-  const heroCls = exceedRows.length>0 ? "warn" : "";
-  const excParamList = [...new Set(exceedRows.map(r=>r.param))].join(", ");
-  const heroTitle = exceedRows.length===0
-    ? `KUALITAS AIR LIMBAH: 100% MEMENUHI BAKU MUTU PERMENLHK P.68/2016`
     : `KUALITAS AIR LIMBAH: ${fmt1(compliancePct)}% MEMENUHI BAKU MUTU (${exceedRows.length} CATATAN ${excParamList})`;
   const heroDesc = isLoading
     ? "Sedang menarik data pengujian air limbah domestik UPT Palembang dari Google Sheets…"
