@@ -1074,6 +1074,17 @@
   .b3-tags{ display:flex; flex-wrap:wrap; gap:4px; max-width:210px; }
   .b3-tag{ display:inline-block; padding:2px 7px; border-radius:99px; font-size:10.5px; font-weight:700; line-height:1.35; white-space:nowrap; }
   .b3-clamp{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; max-width:210px; font-size:11.8px; color:#334155; }
+  /* Compact RKL-RPL Matrix */
+  .dok-matriks th{ padding:8px 9px !important; font-size:10.8px !important; white-space:nowrap; }
+  .dok-matriks td{ padding:7px 9px !important; font-size:11.8px !important; line-height:1.38; vertical-align:top !important; }
+  .dok-code{ display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:7px; background:#E8F2FC; color:#005BAA; font-family:'IBM Plex Mono',monospace; font-weight:700; font-size:11px; }
+  .dok-mono{ font-family:'IBM Plex Mono',monospace; font-size:10.8px; color:#475569; margin-top:2px; word-break:break-word; }
+  .dok-sub{ font-size:11px; color:#64748B; margin-top:2px; }
+  .dok-act{ display:flex; flex-direction:column; gap:4px; align-items:flex-start; }
+  .dok-mini-btn{ display:inline-flex; align-items:center; gap:4px; padding:3px 7px; border-radius:6px; font-size:10.8px; font-weight:600; border:1px solid #CBD5E1; background:#FFF; color:#005BAA; cursor:pointer; text-decoration:none; white-space:nowrap; }
+  .dok-mini-btn:hover{ background:#E8F2FC; border-color:#93C5FD; }
+  .dok-mini-btn.sec{ color:#334155; }
+  .dok-mini-btn.sec:hover{ background:#F1F5F9; }
 </style>
 </head>
 <body>
@@ -1221,7 +1232,7 @@ const TAB_INFO = {
   air_uji:{label:"Pengujian Air Limbah & Air Bersih", crumb:"Pengurangan Pencemaran Air · Live Google Sheets UPT Palembang", icon:"flask"},
   sampah:{label:"Pengelolaan Sampah", crumb:"Analitik · Grafik Timbulan & Pengelolaan Sampah (Sampah Pintar)", icon:"recycle"},
   sertifikasi:{label:"SK Tim & Sertifikasi", crumb:"Tata Kelola · Kompetensi Pegawai", icon:"award"},
-  dokumen:{label:"Dokumen Lingkungan", crumb:"Tata Kelola · DPLH, UKL-UPL & Persetujuan", icon:"file"},
+  dokumen:{label:"Dokumen Lingkungan", crumb:"Tata Kelola · Matriks Kewajiban RKL-RPL, UKL-UPL, DPLH & DELH", icon:"file"},
   medan:{label:"Medan Magnet & Listrik", crumb:"Pemantauan · Integrasi Monaling · Baku Mutu SNI/WHO", icon:"wave"},
   limbahb3:{label:"Pengelolaan Limbah B3", crumb:"Kepatuhan · TPS LB3, Timbulan & Perizinan", icon:"trash"},
   lb3_rincian:{label:"Rincian Teknis TPS LB3", crumb:"Pengelolaan Limbah B3 · Dokumen Rintek, Perling & SK TPS LB3", icon:"file"},
@@ -1303,7 +1314,8 @@ let state = {
   sertif:{status:"idle", source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1h5VNqfGO-kuRIc7UPWqRmqqWr4twb4wMvt23tvq51-c/edit#gid=614937486", updatedAt:null, err:null, summary:null, sertifikasi:[], nonSertifikasi:[], subUnit:"Semua", statusFilter:"Semua", subTab:"sertifikasi"},
   msds:{status:"idle", source:"demo", canWrite:false, hasFolder2027:false, rootFolderUrl:"https://drive.google.com/drive/folders/1uuq1nrO53UdSIElmG9iV6FWcIQ8-tdcs", availableYears:["2027","2026","2025","2024"], years:{}, masterGi:[], year:"2026", ultg:"Semua", statusFilter:"Semua", subTab:"gardu", showForm:true, formUltg:"ULTG Keramasan", formGi:"GI Keramasan", formKet:"", formFiles:[], formBusy:false, initBusy:false, toast:null, updatedAt:null, err:null},
   energiLive:{status:"idle", source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/13n5coPIwF4mOJBC3VBSKCYeh9pr33Bk-Ie2c3CdlPJg/edit#gid=1336675569", updatedAt:null, err:null, pemakaianSendiri:null, programs:null, psYear:"2026", psUltg:"Semua", psLokasi:"Semua", progYear:"2026", progTab:"ringkasan", formYear:2026, formMonth:Math.min(11, NOW_INIT.getMonth()), formUltg:"ULTG Keramasan", formLokasi:"GI Keramasan", formBusy:false, toast:null},
-  lb3Live:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, rintekScope:"core", timbulanTps:"Semua", timbulanTab:"matriks", ketentuanScope:"core", ketentuanTab:"izin", previewPdfUrl:"", previewPdfTitle:""}
+  lb3Live:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, rintekScope:"core", timbulanTps:"Semua", timbulanTab:"matriks", ketentuanScope:"core", ketentuanTab:"izin", previewPdfUrl:"", previewPdfTitle:""},
+  dokLive:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, subTab:"matriks", filterDoc:"Semua", filterJenis:"Semua", filterWilayah:"Semua", filterKat:"Semua", previewPdfUrl:"", previewPdfTitle:""}
 };
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -1559,7 +1571,7 @@ async function loadSheets(){
   render();
 }
 
-function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, true); loadSertifikasi(true, true); loadMsds(true, true); loadEnergi(true, true); loadLb3(true, true); }
+function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, true); loadSertifikasi(true, true); loadMsds(true, true); loadEnergi(true, true); loadLb3(true, true); loadDokumen(true, true); }
 
 function updateSyncPill(){
   const el=document.getElementById("sync-status");
@@ -3510,6 +3522,239 @@ function exportLb3TimbulanCsv(){
   setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
 }
 
+/* ---------- LIVE DOKUMEN LINGKUNGAN & MATRIKS KEWAJIBAN RKL-RPL (GOOGLE DRIVE) ---------- */
+const DOK_ROOT_URL = "https://drive.google.com/drive/folders/1BEoSD69IwG05aNI_16WQysmiCubynq1I";
+const DOK_SHEET_URL = "https://docs.google.com/spreadsheets/d/1Ing6kNWEhZNpviKE1PkJxEp22Y72as9B4MHD3O5Rg68/edit";
+
+async function loadDokumen(force, nocache){
+  if(state.dokLive.status==="loading") return;
+  if(!force && state.dokLive.status==="ready" && state.dokLive.source==="google_drive") return;
+  state.dokLive = {...state.dokLive, status:"loading", err:null};
+  if(state.active==="dokumen") render();
+  try{
+    const qs = nocache ? "?nocache=1" : "";
+    const r = await fetch(`/api/dokumen${qs}`);
+    if(!r.ok){
+      let msg = "HTTP "+r.status;
+      try{ const j = await r.json(); if(j.error) msg = j.error + (j.detail ? " — "+j.detail : ""); }catch(_){}
+      throw new Error(msg);
+    }
+    const data = await r.json();
+    if(!data || !Array.isArray(data.documents) || !Array.isArray(data.matriksKewajiban)){
+      throw new Error("Format respons Dokumen Lingkungan tidak dikenali.");
+    }
+    state.dokLive = {
+      ...state.dokLive,
+      status:"ready",
+      source:"google_drive",
+      data,
+      updatedAt: data.updatedAt || new Date().toISOString(),
+      err: null
+    };
+  }catch(e){
+    state.dokLive = {
+      ...state.dokLive,
+      status:"ready",
+      source:"demo",
+      err: e.message
+    };
+  }
+  render();
+}
+
+function buildFallbackDokumen(){
+  const rawDocs = [
+    ["01","1_FZFDq-71WKU-wrSL5kUMdhyG1y7HcIw","SUTT 70 kV Keramasan – Boom Baru","UKL-UPL SUTT 70 kV Keramasan – Bukit Siguntang – Talang Ratu – Seduduk Putih – Boom Baru","UKL-UPL","No. 06 Tahun 2016","Sumatera Selatan","Kota Palembang","DLH Kota Palembang & DLHP Sumsel","1UzFeM4tHbYB2VdCgZ6VfgSJ8WGOMLSQg","UKL-UPL 70 KV KRSAN - BKSGT- TLRTU - SDPTH - BMBRU.pdf",2,[
+      ["Medan Magnet & Listrik","Induksi Medan Magnet & Medan Listrik","Penyaluran SUTT 70 kV & GI terkait","SNI 04-6950-2003 / WHO: ML ≤ 5 kV/m, MM ≤ 0,1 mT","Jaga ROW sesuai SNI, periksa grounding tower & pasang rambu bahaya","Pengukuran medan EM berkala dengan EMF Meter di titik permukiman & GI","6 Bulan Sekali"],
+      ["Keresahan & Sosial","Keresahan & Persepsi Masyarakat","Operasional & pemeliharaan SUTT 70 kV perkotaan","Tidak ada keluhan/konflik sosial sekitar ROW","Sosialisasi keamanan SUTT & tindak lanjut aduan warga secara musyawarah","Wawancara/kuesioner masyarakat sekitar jalur & rekap log aduan","6 Bulan Sekali"],
+      ["K3 & Keselamatan ROW","Keselamatan Kerja & Keamanan Jalur","Pemeliharaan tower, isolator & pemangkasan pohon ROW","Zero accident & jarak bebas konduktor terpenuhi","Terapkan SOP pemeliharaan, APD lengkap, anti panjat tower & inspeksi ROW","Catatan inspeksi ROW, laporan K3 pemeliharaan & verifikasi rambu K3","6 Bulan Sekali"]
+    ]],
+    ["02","1V6C27YUw-TgcIn7Vf7JnTtSN8CHUX9Rr","SUTT 70 kV Seduduk Putih – Keramasan","UKL-UPL SUTT 70 kV Seduduk Putih – Sungai Juaro – Sungai Kedukan – Bungaran – Keramasan","UKL-UPL","No. 08 Tahun 2007","Sumatera Selatan","Kota Palembang","DLH Kota Palembang & DLHP Sumsel","1-yHkHHh4b-icYGVAsFJZNFUDg8ddn1ok","UKL-UPL GI SDPTH- SJARO- SKDKN- BGRAN - KRSAN.pdf",1,[
+      ["Medan Magnet & Listrik","Timbulnya Medan Magnet & Medan Listrik","Operasional SUTT 70 kV & 5 GI terkait","SNI 04-6950-2003 / WHO: ML ≤ 5 kV/m, MM ≤ 0,1 mT","Operasi sesuai SOP, pelihara grounding kaki tower & jaga jarak bebas","Pengukuran kuat medan listrik & magnet periodik di area GI & permukiman","6 Bulan Sekali"],
+      ["Keresahan & Sosial","Persepsi & Keamanan Masyarakat Sekitar Jalur","Tower & konduktor melintasi permukiman padat","Nihil keluhan warga & komunikasi kelurahan terjaga","Penyuluhan batas aman ROW, papan peringatan bahaya & koordinasi kelurahan","Pemantauan sosial melalui wawancara warga & pencatatan aduan","6 Bulan Sekali"]
+    ]],
+    ["03","1u2hKeDu-GxeKfmWE1qkB4GSqcCdE0RcG","DPLH SUTT 150 kV Sumsel – Lampung","DPLH SUTT 150 kV Tersebar Prov. Sumatera Selatan & Lampung (11 Segmen UPT Palembang)","DPLH","Nomor B-5183/Dep.I/LH/2011","Sumatera Selatan","8 Kab/Kota Sumsel (Palembang, Banyuasin, OKI, OKU, Prabumulih, Muara Enim, Lahat, Pagar Alam)","KLHK, DLHP Sumsel & DLH Kab/Kota","1mTgRkhvdQSplKDZsbPZi1umVVLakHTFd","DPLH_SUTT_Sumsel-Lampung.pdf",1,[
+      ["Medan Magnet & Listrik","Induksi Medan Listrik & Medan Elektromagnet","Penyaluran SUTT 150 kV (11 segmen UPT Palembang)","WHO/IRPA 1990 & SNI: ML ≤ 5 kV/m, MM ≤ 0,1 mT","Pemeliharaan periodik & jaga ROW bebas bangunan/pohon (Kepmen 975.K/MPE/1999)","Pemeriksaan Electromagnetic Field Radiation Tester di segmen padat penduduk","6 Bulan Sekali"],
+      ["Keresahan & Sosial","Persepsi Masyarakat Terhadap SUTT 150 kV","Pengoperasian dan pemeliharaan jaringan SUTT 150 kV","Tidak ada/berkurangnya keluhan tertulis masyarakat","Bina komunikasi aktif dengan warga, catat & selesaikan keluhan secara musyawarah","Pengumpulan informasi jumlah & jenis keluhan warga sesuai format pengaduan","6 Bulan Sekali"]
+    ]],
+    ["04","1T1g9IK20Z7EbsvyQm5rmogGizQOD7TU1","Kabel Air 70 kV Sungai Juaro – Sungai Kedukan","UKL-UPL & Izin Lingkungan Kabel Air 70 kV Sungai Juaro – Sungai Kedukan (Sungai Musi)","UKL-UPL","0313/KPTS/DPMPTSP.V/2018","Sumatera Selatan","Kota Palembang (Lintasan Sungai Musi)","DLHP Sumsel, DLH Palembang & KSOP/Hubla","1mW62WyTrq65q1Nt_31FEsE9bL91-i6i0","08. IZIN LINGKUNGAN RENCANA KEGIATAN KABEL AIR (SJARO-SKDKN).pdf",4,[
+      ["Pelayaran & Kawasan Hutan","Keselamatan Alur Pelayaran Sungai Musi","Keberadaan & pemeliharaan kabel bawah air 70 kV","Kepatuhan Izin Hubla Palembang & nihil insiden jangkar","Pasang & rawat rambu larangan lego jangkar di kedua tepi sungai & koordinasi KSOP","Inspeksi visual rambu tanda bahaya sungai & pencatatan insiden pelayaran","6 Bulan Sekali"],
+      ["Kualitas Air & Limbah","Kualitas Air Sungai & Induksi EM Kabel Air","Operasi & pemeliharaan terminasi kabel air","Baku mutu air terjaga & ML ≤ 5 kV/m, MM ≤ 0,1 mT","Jaga proteksi mekanis kabel air & cegah ceceran oli/limbah saat pemeliharaan","Pengukuran medan EM pada titik landing & pemantauan perairan lintasan kabel","6 Bulan Sekali"]
+    ]],
+    ["05","1H2NWrMIQJX_NZvNd5ewYqqhBYcPwyHkk","DELH Operasional P3B Sumatera (UPT Palembang)","DELH Kegiatan Operasional Penyaluran & Pusat Pengatur Beban Sumatera — UPT Palembang","DELH","SK.6/PKTL/PDLUK/PLA.4/2/2018 & IL SK.292/2018","Sumatera Selatan","Kantor UPT, Gudang & Lab Seduduk Putih, Boom Baru, Talang Kelapa, TPS LB3, ULTG & GI","KLHK RI & DLHP Prov. Sumsel","1EsH-18787jc4iH5Z4Do5-sVwkWuXeCP7","SK DELH PLN P3B Sumatera.pdf",2,[
+      ["Pengelolaan Limbah B3","Pengelolaan & Penyimpanan Limbah B3 Operasional","Pemeliharaan GI, trafo, lab proteksi, gudang & kantor","Diktum Kelima SK DELH: Wajib Izin/Rintek TPS LB3 & Pihak ke-3 berizin","Simpan LB3 di TPS berizin, lengkapi simbol/label & neraca, serahkan ke pihak ke-3 berizin","Logsheet/neraca LB3 bulanan, Festronik & checklist ketentuan teknis TPS LB3","Kontinu / 6 Bulan"],
+      ["Kualitas Air & Limbah","Kualitas Air Limbah Domestik & Lingkungan Kantor/GI","Aktivitas perkantoran UPT/ULTG, GI & laboratorium","Memenuhi baku mutu air limbah domestik (PermenLHK 68/2016)","Operasikan IPAL/septic tank & drainase, uji lab berkala & terapkan 3R sampah","Uji laboratorium air limbah domestik (pH, BOD, COD, TSS, Minyak, Amoniak, Coliform)","6 Bulan Sekali"],
+      ["K3 & Keselamatan ROW","Sistem Tanggap Darurat & Continuous Improvement","Operasional penyaluran, gudang B3/SF6 & potensi insiden","Diktum Kedua SK DELH: Sistem tanggap darurat teruji & zero pencemaran","Miliki, laksanakan & evaluasi periodik SOP Tanggap Darurat (spill kit, APAR, simulasi)","Evaluasi simulasi tanggap darurat, inspeksi sarana K3L & pelaporan semester ke KLHK","6 Bulan Sekali"]
+    ]],
+    ["06","1MykJOZWceneqogo019H37s6_aePtxS1j","SUTT 150 kV Mariana – Kayu Agung – Gumawang","UKL-UPL SUTT 150 kV Mariana – Kayu Agung – Gumawang dan GI Terkait","UKL-UPL","660/564/BAN.LH/I/2012 & SK Gub. 333/2013","Sumatera Selatan","Kab. Banyuasin, OKI & OKU Timur (408 Tower / 278 km)","DLHP Sumsel, DLH Banyuasin, OKI, OKU Timur & ESDM","1IEw-039emDcH1zO3v6lX_DkYE97YZnbR","4. Bab II Pelaksanaan _ Evaluasi.pdf",9,[
+      ["Medan Magnet & Listrik","Timbulnya Medan Magnet & Medan Listrik","Pengoperasian GI Mariana, Kayu Agung, Gumawang & SUTT 150 kV","WHO/SNI: MM < 0,1 mT & ML < 5 kV/m","Pasang barrier, tanda bahaya GI/tower, kabel grounding sesuai iklim petir & koordinasi Dishub","Pengukuran lapangan EM, pemeriksaan tanda bahaya & lampu aviasi di GI & tower","6 Bulan Sekali"],
+      ["Keresahan & Sosial","Keresahan Masyarakat Sekitar Jalur SUTT","Pengoperasian GI & penyaluran energi listrik (korona)","Keresahan masyarakat diminimalisir & nihil konflik","Informasi transparan operasi GI & korona serta pasang rambu bahaya di ruang bebas","Wawancara/observasi persepsi masyarakat di desa lintasan jalur SUTT","6 Bulan Sekali"],
+      ["Keresahan & Sosial","Kesempatan Kerja & Peningkatan Pendapatan","Pemeliharaan & pengawasan jaringan (±1 org/10 tower)","Terserap tenaga lokal pengawas jalur berupah ≥ UMR","Utamakan tenaga kerja lokal, kontrak kerja jelas, pembekalan K3 & bayar upah UMR tepat waktu","Verifikasi jumlah tenaga kerja lokal pemeliharaan ROW & wawancara pekerja","6 Bulan Sekali"]
+    ]],
+    ["07","1B8_FnVYe-1bQCerfrznsDY2Eoy2KHn4r","SUTT 150 kV Betung – Sekayu","UKL-UPL Jalur SUTT 150 kV Betung – Sekayu dan GI Terkait","UKL-UPL","660/1082/BAN.LH/I/2011 (13 Okt 2011)","Sumatera Selatan","Kab. Banyuasin (GI Betung) & Kab. MUBA (GI Sekayu) — 118 Tower","DLHP Sumsel, DLH Banyuasin, DLH MUBA, ESDM & Disnaker","1jx6gWzKKAOEaRWvqm4w4isUww3u4vw2N","4. Bab II Pelaksanaan _ Evaluasi.pdf",10,[
+      ["Medan Magnet & Listrik","Medan Magnet, Medan Listrik & Ruang Bebas Vertikal","Operasional penyaluran SUTT 150 kV Betung – Sekayu","SNI 04-6950-2003: ML ≤ 5 kV/m, MM ≤ 0,1 mT; SOP operasi","Operasi SOP, perbaikan grounding tower, jaring pengaman crossing jalan & anti panjat","Pengukuran EMF Meter & grounding di GI Betung, T.54, T.69 & GI Sekayu tiap 6 bln","6 Bulan Sekali"],
+      ["Keresahan & Sosial","Persepsi Negatif & Kesehatan Masyarakat","Keberadaan SUTT 150 kV & keterbatasan ruang bebas","Tidak ada persepsi negatif & keresahan masyarakat","Pasang papan bahaya di tiap tower, penyuluhan batas tanaman ROW & info hasil ukur EM","Wawancara kuesioner warga sepanjang jalur & data kesehatan Puskesmas setempat","1 Tahun Sekali"]
+    ]],
+    ["08","1MJcAxY7cQy9doC1Nvo1QMU_r-vnIH89K","SUTET 275 kV Betung – Sungai Lilin – New Aur Duri","Addendum ANDAL & RKL-RPL SUTET 275 kV Betung – Sungai Lilin – New Aur Duri & SUTT 150 kV Sei Gelam – Aur Duri","AMDAL / RKL-RPL","SKKL 0.11.10.06/2015 & IL 02.26.06/2015","Lintas Provinsi (Sumsel–Jambi)","GI Betung (Banyuasin), GITET Sungai Lilin (MUBA), GI New Aur Duri (Muaro Jambi)","KLHK RI, DLHP Sumsel, DLH Jambi, Banyuasin, MUBA, Muaro Jambi","1IzjXrJhR08c9yvFKtxbP5ad9DnBcQo4b","4. Bab II Pelaksanaan _ Evaluasi.pdf",7,[
+      ["Medan Magnet & Listrik","Timbulnya Medan Magnet & Medan Listrik SUTET 275 kV","Pengoperasian SUTET 275 kV & SUTT 150 kV terkait","SNI 04-6950-2003 / WHO: ML ≤ 5 kV/m, MM ≤ 0,1 mT","Jaga batas ROW SNI 04-6918-2002, grounding, pagar pondasi tower, rambu & tanaman perdu","Pengukuran medan magnet & listrik dengan Electromagnetic Field Meter","6 Bulan Sekali"],
+      ["Udara & Kebisingan","Peningkatan Kebisingan Operasional Gardu Induk","Pengoperasian GI 275/150 kV Betung, Sungai Lilin & Aur Duri","KepmenLH No. 48 Tahun 1996 (Baku Tingkat Kebisingan)","Pemagaran area sumber bising di GI & pengoperasian peralatan sesuai SOP/SNI","Pengukuran tingkat kebisingan di sekitar tapak GI Betung, Sungai Lilin & Aur Duri","6 Bulan Sekali"],
+      ["Pengelolaan Limbah B3","Perubahan Kualitas Tanah & Penanganan Oli Bekas","Pemeliharaan peralatan GI dan jalur transmisi","PP 150/2000 & nihil pencemaran tanah dari oli/limbah","Tidak buang limbah ke tanah, salurkan air drain & simpan oli bekas dalam drum tertutup rapat","Inspeksi berkala penyimpanan oli bekas/TPS LB3 & kondisi tanah sekitar GI","Kontinu / 6 Bulan"],
+      ["K3 & Keselamatan ROW","Gangguan Keselamatan & Kesehatan Kerja (K3)","Pemeliharaan jaringan SUTET 275 kV & Gardu Induk","Zero accident & kepatuhan UU No. 1 Tahun 1970","Terapkan UU 1/1970, APD, BPJS Ketenagakerjaan & papan nomor darurat di dekat permukiman","Audit K3 pemeliharaan & pencatatan laporan insiden kerja tiap 6 bulan","6 Bulan Sekali"],
+      ["Keresahan & Sosial","Keresahan Masyarakat, Nilai Jual Tanah & Tenaga Kerja","Operasi SUTET/GI & rekrutmen pemeliharaan jalur","Tidak ada komplain warga; serapan lokal sesuai UMR","Sosialisasi EM terbuka, kerja sama aparat desa & BPN, prioritas rekrutmen lokal UMR","Wawancara terstruktur & tabulasi keluhan warga sekitar GI & jalur SUTET","6 Bulan Sekali"]
+    ]],
+    ["09","1bwCe8Ol-Nyyzyf3tK7gmypCiiAwKXC4e","SKTT 150 kV Gandus – GIS Kota Barat – Kota Timur – Kenten","UKL-UPL SKTT 150 kV Kenten – GIS Kota Timur – GIS Kota Barat – Gandus","UKL-UPL","Rekom. 660/870/2017 & SK Gub. 603/KPTS/DLHP/2017","Sumatera Selatan","Kota Palembang & Kab. Banyuasin (59 Joint Pit / ±30,8 km)","DLHP Sumsel, DLH Kota Palembang & DLH Banyuasin","1fqOfBnpvBZ_7ah7Oxi0rjRAsGVDyLilo","4. Bab II Pelaksanaan dan Evaluasi.pdf",8,[
+      ["Medan Magnet & Listrik","Timbulnya Medan Magnet & Medan Listrik GIS/SKTT","Pengoperasian GIS 150 kV & kabel bawah tanah SKTT 150 kV","SNI 04-6950-2003: MM ≤ 0,1 mT & ML ≤ 5 kV/m","Pengoperasian sesuai SOP, APD petugas GIS & rambu larangan masuk area GIS","Pengukuran medan EM di GIS Kota Timur, Kota Barat, GI Kenten & jalur SKTT","6 Bulan Sekali"],
+      ["Pengelolaan Limbah B3","Timbulan Limbah B3 Pemeliharaan GIS & SKTT","Maintenance berkala GIS/SKTT (oli bekas, majun, TL bekas)","Seluruh LB3 terkemas kedap di TPS LB3 & Pihak ke-3 berizin","Sediakan TPS LB3 di area GI/GIS, pewadahan kedap & kerja sama Pihak III berizin","Pencatatan neraca & logsheet TPS LB3 serta verifikasi manifest tiap 6 bulan","6 Bulan Sekali"],
+      ["Keresahan & Sosial","Keresahan Masyarakat & Kesempatan Kerja Operasional","Operasi jalur SKTT ±30,8 km & petugas operasional GIS","Nihil keresahan masyarakat & prioritas tenaga lokal","Penjelasan transparan keamanan SKTT/EM, koordinasi aparat & rekrutmen objektif UMR","Wawancara/kuesioner tenaga kerja GIS & masyarakat sekitar jalur SKTT","6 Bulan Sekali"]
+    ]],
+    ["10","1Y43zeOiNDqa1ySpH-OSQShwH47T5FEIw","SUTT 150 kV Double Phi Connection Kenten","UKL-UPL SUTT 150 kV Double Phi Connection Kenten dan GI Terkait","UKL-UPL","SK Bupati Banyuasin No. 993/KPTS/BLH/2013","Sumatera Selatan","Kab. Banyuasin — Kel. Talang Keramat (GI Kenten & 3 Tower)","DLH Kab. Banyuasin, DLHP Sumsel & Dishub","1iVJf8AbQwazYi6iy2zmJax1RFWwYtcmw","02. Laporan .docx",4,[
+      ["Medan Magnet & Listrik","Medan Listrik, Medan Magnet & Kualitas Udara","Operasional SUTT 150 kV Double Phi & GI Kenten","WHO/SNI: ML ≤ 5 kV/m, MM ≤ 0,1 mT; ROW SNI 04-6918-2002","Pentanahan atap logam, halangan panjat, jaring pengaman, bola kuning aviasi & barrier","Pengukuran EMF Meter ketinggian 1,5 m di GI Kenten & Jl. Swadaya RT 22 serta udara","6 Bulan Sekali"],
+      ["Kualitas Air & Limbah","Penurunan Kualitas Air & Limbah Padat","Pengoperasian peralatan GI Kenten & aktivitas pekerja","Nihil pencemaran sungai & limbah padat sesuai SNI 19-3242-1994","Penataan drainase & settling pond, larangan buang limbah ke sungai & angkut ke TPA","Pemantauan outlet limbah GI Kenten & inspeksi saluran drainase tiap 6 bulan","6 Bulan Sekali"],
+      ["K3 & Keselamatan ROW","Bahaya Kesehatan Pekerja & Keresahan Masyarakat","Pemeliharaan GI/SUTT & jalur penerbangan sekitar GI","Pekerja sehat (MCU rutin), koordinasi Dishub & nihil keluhan","Pemeriksaan kesehatan berkala petugas, rambu bahaya, sosialisasi korona & koordinasi Dishub","Pemantauan kesehatan pekerja/warga (1 thn) & survei persepsi warga RT 03/RT 22","1 Tahun Sekali"]
+    ]],
+    ["11","16uE79kyG8iTPgRVpheGfU_JCP5XL2yCN","SUTT & Kabel Laut (USC) 150 kV Sumsel – Bangka","ANDAL & RKL-RPL SUTT 150 kV & USC/Kabel Laut Interkoneksi Sumsel – Bangka (GI Tj. Api-Api – GI Muntok)","AMDAL / RKL-RPL","SKKL SK.624/2017 & IL SK.625/Menlhk/Setjen/PLA.4/11/2017","Lintas Provinsi (Sumsel–Babel)","Kab. Banyuasin (60 Tower) – Kabel Laut 36,04 km – Kab. Bangka Barat (32 Tower)","KLHK RI, DLHP Sumsel, DLH Babel, Banyuasin, Bangka Barat & KSOP","1NGCVH-kunUmLK_CF59CDXbELlXIEncTU","4. Bab II Pembahasan _ Evaluasi.pdf",8,[
+      ["Medan Magnet & Listrik","Timbulnya Medan Magnet & Medan Listrik SUTT & USC","Pengoperasian SUTT 150 kV & Kabel Laut (USC) 150 kV","SNI 04-6950-2003 / WHO: ML ≤ 5 kV/m, MM ≤ 0,1 mT","Shielding/tapis & arde rumah atap seng, grounding tower, arrester petir & tanaman perdu","Pengukuran EMF & AC Electric Field Meter di T.7, LP Muntok, T.51 & LP Tj. Carat","6 Bulan Sekali"],
+      ["Pelayaran & Kawasan Hutan","Gangguan Alur Pelayaran Selat Bangka","Pemeliharaan kabel laut USC 150 kV (±36,04 km)","Nihil gangguan pelayaran & kepatuhan Maklumat Pelayaran","Maklumat Pelayaran 48 & 24 jam sebelum kerja, plot radar EMS, VHF & rambu bola/lampu kapal","Pengamatan lalu lintas kapal di jalur bebas pelayaran & catatan gangguan laut","6 Bulan Sekali"],
+      ["Pengelolaan Limbah B3","Timbulan Limbah B3 Pemeliharaan USC & Switch Station","Operasi & pemeliharaan kabel laut, switch station & GI","Amar Keempat IL SK.625: Wajib Izin TPS LB3 & PP 22/2021","Operasi SOP, kelola LB3 di TPS berizin, terapkan 3R & serahkan ke pihak ketiga berizin KLHK","Observasi & perhitungan timbulan LB3 lapangan serta neraca/manifest tiap 6 bln","6 Bulan Sekali"],
+      ["Keresahan & Sosial","Keresahan Masyarakat & Kesempatan Kerja Lokal","Operasional & pemeliharaan di 9 desa Banyuasin II & Muntok","Keluhan tertangani cepat, CSR/CD berjalan & lokal UMR","Tim respon cepat keluhan warga, papan nomor darurat, CSR/CD & tenaga lokal berkontrak","Wawancara/angket masyarakat di 7 desa Banyuasin II & 2 kelurahan Muntok","6 Bulan Sekali"]
+    ]],
+    ["12","1mvdCspvZ1mxfD637pT4bDs8q2Vb9mAT9","SUTT 150 kV Air Anyir – Pangkalpinang – Sungailiat","AMDAL / UKL-UPL SUTT 150 kV GI Air Anyir – GI Pangkalpinang – GI Sungailiat","AMDAL / RKL-RPL","SK Gub. Kep. Babel No. 188.44/302/BAPEDALDA/2005","Kep. Bangka Belitung","Kota Pangkalpinang & Kab. Bangka (72 Tower / 44 km)","DLH Prov. Babel, DLH Pangkalpinang & DLH Kab. Bangka","1RgTVrj4g2QWCy9jDexLk86jDPxKmQM_J","Copy of 15. LAP UKL UPL SUTT 150 KV AA-PKP-SL smt II 2025.pdf",5,[
+      ["K3 & Keselamatan ROW","Penurunan Nilai Sumber Daya Lahan & ROW","Penyaluran SUTT 150 kV (ROW 2x12 m) di kebun/permukiman","ROW aman & nihil penolakan warga atas pola tanam","Inspeksi rutin ROW, imbauan tanaman bertajuk rendah / budidaya ikan & pemberdayaan CSR","Observasi lapangan pemanfaatan lahan bawah SUTT & wawancara warga tiap 6 bln","6 Bulan Sekali"],
+      ["Keresahan & Sosial","Persepsi Masyarakat & Keamanan Keselamatan Operasi","Kekhawatiran fisik tower/konduktor & operasi switchyard GI","Zero accident & menurunnya kekhawatiran masyarakat","Patroli baut & tapak tower, pemampasan pohon, grounding, APD, rambu K3 & sosialisasi listrik","Observasi lapangan, wawancara persepsi warga & rekap keselamatan kerja","6 Bulan Sekali"],
+      ["Pengelolaan Limbah B3","Penanganan Limbah Domestik, Padat & LB3 GI","Aktivitas GI & pemeliharaan baterai, TL, majun bekas","Limbah cair domestik terolah & LB3 tertampung aman","Kolam pengendapan limbah cair domestik, pisahkan sampah ke TPA & wadah khusus LB3 GI","Inspeksi pengelolaan limbah di GI Air Anyir, GI Pangkalpinang & GI Sungailiat","6 Bulan Sekali"]
+    ]],
+    ["13","1LqRftZqsq04oLziQZo4IVREl-e9y_Ksc","SUTT 70 kV PLTU Suge – GI Dukong","UKL-UPL SUTT 70 kV PLTU Suge – GI Dukong (Pulau Belitung)","UKL-UPL","Rekom. 545/194/REKOM/Bapedalda/2008 & 660.1/12/2008","Kep. Bangka Belitung","Kab. Belitung — Kec. Badau & Tanjungpandan (83 Tower / 20,24 km)","DLH Kab. Belitung & DLH Prov. Kep. Babel","1H0x8oYCSd1to2I9UrYA8YKQCk7_wc0fX","Copy of 17. LAP UKL UPL SUTT 70 KV Suge - Dukong Sem 2 Tahun 2025.pdf",4,[
+      ["Medan Magnet & Listrik","Keamanan & Ketertiban Masyarakat (Medan EM)","Penyaluran SUTT 70 kV PLTU Suge – GI Dukong (ROW 2x7 m)","WHO: ML ≤ 5 kV/m & MM ≤ 0,1 mT; nihil gejolak warga","Jaga jarak andongan kawat, pemampasan pohon ROW, penanaman pohon rendah & penyuluhan","Pengukuran medan listrik & magnet (ME3851A) di GI Dukong, GI Suge & tower","6 Bulan Sekali"],
+      ["Udara & Kebisingan","Kualitas Udara Ambien & Kebisingan GI","Operasional GI Dukong & GI Suge","PP 22/2021 Lamp. VII & KepmenLH 48/1996 (≤ 70 dBA)","Pemeliharaan preventif peralatan GI untuk cegah bising berlebih & penghijauan area GI","Uji laboratorium terakreditasi udara ambien & kebisingan di GI Dukong & GI Suge","6 Bulan Sekali"],
+      ["Kualitas Air & Limbah","Kualitas Air Limbah Domestik & Air Tanah GI","Ruang operator GI Dukong & GI Suge serta LB3","PermenLHK 68/2016 (TSS≤30, BOD≤30, COD≤100) & Permenkes 2/2023","Kolam pengendapan limbah cair domestik serta wadah terpisah sampah domestik & LB3 GI","Uji lab air limbah domestik & air tanah (14 parameter) di GI Dukong & GI Suge","6 Bulan Sekali"]
+    ]],
+    ["14","13G5M2OXZ_c35ChdlG0jvLFFLBcg_vMkG","SUTT 150 kV PKP – Kelapa – Muntok & PKP – Koba – Toboali","UKL-UPL & Izin Lingkungan SUTT 150 kV PKP – Kelapa – Muntok & PKP – Koba – Toboali","UKL-UPL","SK DPMPTSP Babel No. 503/10/LH/PMPTSP/2017","Kep. Bangka Belitung","Pangkalpinang, Kab. Bangka Barat, Bangka Tengah & Bangka Selatan","KLHK, DLH Prov. Babel & DLH Kab/Kota terkait","1N2Kc8EsBYP_tswO6Ss-pSA2CahAI_8DI","Copy of 16. LAP UKL UPL SUTT 150 KV PKP-KLP-MTK & PKP-KB-TBL smt II 2025.pdf",4,[
+      ["Medan Magnet & Listrik","Medan Magnet, Medan Listrik & Keselamatan ROW","Operasional SUTT 150 kV koridor Barat & Selatan Bangka","SNI/WHO: ML ≤ 5 kV/m, MM ≤ 0,1 mT & ROW aman","Inspeksi & pemeliharaan jalur ROW rutin, perbaikan grounding, rambu bahaya & sosialisasi","Pengukuran medan EM berkala & dokumentasi seluruh pengelolaan lingkungan","6 Bulan Sekali"],
+      ["Pengelolaan Limbah B3","Kewajiban Izin PPLH TPS LB3 & Limbah Cair","Operasional & pemeliharaan GI terkait di Pulau Bangka","Diktum Keempat IL 503/10/2017: Wajib Izin TPS LB3 & baku mutu air","Lengkapi izin/rintek TPS LB3, kelola limbah cair sesuai baku mutu & pihak ketiga berizin","Audit pemenuhan izin PPLH, pencatatan neraca LB3 & pelaporan wajib tiap 6 bln","6 Bulan Sekali"]
+    ]],
+    ["15","1Y_ANdZJKEatLTM9M5jiK2hrElLFlII8S","SUTT 70 kV Dukong – Manggar","UKL-UPL SUTT 70 kV Dukong – Manggar dan GI Terkait (Pulau Belitung)","UKL-UPL","UKL-UPL Jan 2018 (Pembaruan Rekom. 660/319/BLHD/2011)","Kep. Bangka Belitung","Kab. Belitung (GI Dukong) & Belitung Timur (GI Manggar) — 387 Tower / 69,9 km","DLH Prov. Babel, DLH Belitung & DLH Belitung Timur","1YyKKy-qBp0WiqWSWekl57hauoCpeSIcE","Dokumen Lingkungan UKL-UPL SUTT 70 kV Dukong - Manggar dan GI Terkait.pdf",1,[
+      ["Medan Magnet & Listrik","Timbulnya Medan Magnet & Medan Listrik","Penyaluran SUTT 70 kV Dukong – Manggar (387 Tower)","Ambang batas aman: ML ≤ 5 kV/m & MM ≤ 0,1 mT","Grounding tiap tower, lampu kabel antar tower, hindari jemuran/antena logam di bawah SUTT","Pengukuran langsung EM & wawancara di GI Dukong, Desa Badau & Manggar","6 Bulan Sekali"],
+      ["Keresahan & Sosial","Keresahan Masyarakat & Kesempatan Kerja/Pendapatan","Penyaluran listrik & pemeliharaan GI/SUTT (±60 pekerja)","Nihil keresahan warga; prioritas lokal UMR & K3","Sosialisasi EM & kompensasi ROW (Permen ESDM 38/2013 & 18/2015), koordinasi Kades & UMR","Wawancara/kuesioner acak masyarakat & pengawas lapangan tiap 6 bulan","6 Bulan Sekali"],
+      ["Pengelolaan Limbah B3","Pengelolaan Limbah B3 GI & Izin PPLH TPS LB3","Operasional GI Dukong & GI Manggar (lampu TL & baterai)","Bab IV UKL-UPL: Wajib Izin TPS LB3 & pihak ke-3 berizin","Sediakan TPS LB3 sesuai PP 22/2021 & serahkan limbah TL/baterai ke pihak ketiga berizin","Pencatatan neraca penyimpanan LB3 & pelaporan kepatuhan setiap 6 bulan","6 Bulan Sekali"]
+    ]],
+    ["16","1_cMAn3627kWcnp98OdRnIgkic7cRy77P","Kabel Laut Muntok – Landing Point & IPPKH","ANDAL, RKL-RPL & IPPKH Kawasan Hutan — Segmen Muntok – Landing Point","AMDAL / RKL-RPL","SKKL SK.624/2017, IL SK.625/2017 & IPPKH SK.833/2019","Kep. Bangka Belitung","Kab. Bangka Barat — Kec. Muntok & Kawasan Hutan Lindung","KLHK RI (PKTL, Gakkum, BPKH), DLH Babel & Bangka Barat","1MDbD3Z_3RI0KSy8n3es6E_2dhz5hknj8","Copy of RKL - RPL.pdf",5,[
+      ["Pelayaran & Kawasan Hutan","Pemenuhan Kewajiban IPPKH Kawasan Hutan Lindung","Tapak tower, ROW SUTT & Switch Station di hutan lindung","Kepatuhan batas IPPKH, rehabilitasi DAS & nihil perambahan","Jaga patok batas IPPKH, penanaman rehabilitasi DAS/hutan (SK.833/2019) & cegah karhutla","Monitoring tanaman rehabilitasi, patroli patok batas & pelaporan ke KLHK/BPKH","6 Bulan Sekali"],
+      ["Medan Magnet & Listrik","Kewajiban RKL-RPL Operasional Muntok – LP","Operasional Switch Station LP Muntok, SUTT & kabel laut","ML ≤ 5 kV/m, MM ≤ 0,1 mT; zero insiden & lapor 6 bln","Laksanakan RKL-RPL (pengendalian EM, grounding, 3R, TPS LB3, CSR/CD & tanggap darurat)","Pengukuran EM di LP Muntok & jalur tower serta pelaporan terintegrasi ke KLHK & DLH","6 Bulan Sekali"]
+    ]]
+  ];
+
+  const documents = [];
+  const matriksKewajiban = [];
+  let totalFiles = 0;
+  rawDocs.forEach(d=>{
+    const [code, fid, shortName, judul, jenis, noDokumen, wilayah, lokasi, instansi, pfId, pfTitle, fCount, kws] = d;
+    totalFiles += fCount;
+    const fUrl = `https://drive.google.com/drive/folders/${fid}`;
+    const pfUrl = `https://drive.google.com/file/d/${pfId}/view`;
+    const isPdf = /\.pdf$/i.test(pfTitle);
+    documents.push({
+      code, folderId:fid, folderName:`${code}. ${shortName}`, folderUrl:fUrl, shortName, judul, jenis, noDokumen,
+      wilayah, lokasi, statusProyek:"Operasi", statusPelaporan:"Rutin / Semester", periodeLapor:"6 Bulan Sekali",
+      instansi, kewajibanCount:kws.length, fileCount:fCount,
+      primaryFile:{ id:pfId, title:pfTitle, url:pfUrl, isPdf },
+      files:[{ id:pfId, title:pfTitle, url:pfUrl, kind:"file", isPdf }]
+    });
+    kws.forEach((kw, idx)=>{
+      matriksKewajiban.push({
+        id:`${code}-${idx+1}`, docCode:code, docShort:shortName, docJudul:judul, jenisDok:jenis, noDokumen,
+        wilayah, lokasi, kategori:kw[0], dampak:kw[1], sumberDampak:kw[2], tolokUkur:kw[3],
+        upayaKelola:kw[4], upayaPantau:kw[5], periode:kw[6], instansi, statusPelaporan:"Rutin / Semester",
+        folderUrl:fUrl, primaryFileId:isPdf?pfId:"", primaryFileTitle:pfTitle, primaryFileUrl:pfUrl
+      });
+    });
+  });
+
+  const countMap = (arr, fn) => {
+    const m = {};
+    arr.forEach(x=>{ const k = fn(x)||"Lainnya"; m[k]=(m[k]||0)+1; });
+    return Object.entries(m).map(([label,count])=>({label,count})).sort((a,b)=>b.count-a.count);
+  };
+  return {
+    isLive:false,
+    folderUrl: DOK_ROOT_URL,
+    spreadsheetUrl: DOK_SHEET_URL,
+    summary:{
+      totalDokumen:documents.length,
+      totalFiles,
+      totalKewajiban:matriksKewajiban.length,
+      byJenis:countMap(documents, x=>x.jenis),
+      byWilayah:countMap(documents, x=>x.wilayah),
+      byKategori:countMap(matriksKewajiban, x=>x.kategori)
+    },
+    documents,
+    matriksKewajiban
+  };
+}
+
+function getDokumenLive(){
+  const isLive = state.dokLive.source==="google_drive" && !!state.dokLive.data;
+  if(!isLive) return buildFallbackDokumen();
+  return { isLive:true, ...state.dokLive.data };
+}
+
+function setDokFilter(field, val){
+  state.dokLive[field] = val;
+  render();
+}
+
+function resetDokFilters(){
+  state.dokLive.filterDoc = "Semua";
+  state.dokLive.filterJenis = "Semua";
+  state.dokLive.filterWilayah = "Semua";
+  state.dokLive.filterKat = "Semua";
+  render();
+}
+
+function jumpToDokMatriks(docCode){
+  state.dokLive.subTab = "matriks";
+  state.dokLive.filterDoc = docCode || "Semua";
+  state.dokLive.filterJenis = "Semua";
+  state.dokLive.filterWilayah = "Semua";
+  state.dokLive.filterKat = "Semua";
+  render();
+}
+
+function openDokPreview(id, title){
+  state.dokLive.previewPdfUrl = `https://drive.google.com/file/d/${encodeURIComponent(id)}/preview`;
+  state.dokLive.previewPdfTitle = title || "Pratinjau Dokumen Lingkungan";
+  render();
+}
+
+function closeDokPreview(){
+  state.dokLive.previewPdfUrl = "";
+  state.dokLive.previewPdfTitle = "";
+  render();
+}
+
+function exportDokumenMatriksCsv(){
+  const { matriksKewajiban } = getDokumenLive();
+  const d = state.dokLive;
+  const rows = (matriksKewajiban||[]).filter(r=>{
+    if(d.filterDoc!=="Semua" && r.docCode!==d.filterDoc) return false;
+    if(d.filterJenis!=="Semua" && r.jenisDok!==d.filterJenis) return false;
+    if(d.filterWilayah!=="Semua" && r.wilayah!==d.filterWilayah) return false;
+    if(d.filterKat!=="Semua" && r.kategori!==d.filterKat) return false;
+    return true;
+  });
+  const esc = v => `"${String(v==null?"":v).replace(/"/g,'""')}"`;
+  const h = ["Kode","Dokumen Lingkungan","Jenis Dokumen","No. Dokumen / Persetujuan","Wilayah","Aspek Lingkungan","Jenis Dampak","Sumber Dampak","Tolok Ukur / Baku Mutu","Upaya Pengelolaan (RKL/UKL)","Upaya Pemantauan (RPL/UPL)","Periode","Instansi Pelaporan","Tautan Folder Drive"];
+  const lines = [h.map(esc).join(",")].concat(rows.map(r=>[
+    r.docCode, r.docShort, r.jenisDok, r.noDokumen, r.wilayah, r.kategori, r.dampak, r.sumberDampak,
+    r.tolokUkur, r.upayaKelola, r.upayaPantau, r.periode, r.instansi, r.folderUrl
+  ].map(esc).join(",")));
+  const blob = new Blob(["\uFEFF"+lines.join("\r\n")], { type:"text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "Matriks_Kewajiban_RKL_RPL_PLN_UPT_Palembang.csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+}
+
 let charts={};
 function destroyCharts(){ Object.values(charts).forEach(c=>c&&c.destroy()); charts={}; }
 
@@ -3868,7 +4113,9 @@ function beranda(){
   const hasKebijakan = LINKS.kebijakan && LINKS.kebijakan!=="#";
 
   // 1. Tata Kelola & Legal
-  const dokRows = getData("dokumen", DOKUMEN_LINGKUNGAN);
+  const dokLive = getDokumenLive();
+  const dokCount = (dokLive.summary && dokLive.summary.totalDokumen) || 16;
+  const dokKewajibanCount = (dokLive.summary && dokLive.summary.totalKewajiban) || 43;
   const certLive = getSertifikasiLive();
   const certTotal = certLive.sertRows.length;
   const certAktif = certLive.sertRows.filter(r=>r._st==="Aktif").length;
@@ -3978,7 +4225,7 @@ function beranda(){
           <span class="badge" style="background:${certAlert===0?'#E6F8F1':'#FEF3C7'};color:${certAlert===0?'#047857':'#B45309'}">${certAlert===0?"Terkendali":certAlert+" Perlu Cek"}</span>
         </div>
         <div class="pillar-list">
-          ${pillarRow("dokumen","file","Dokumen Lingkungan","DPLH, UKL-UPL & pelaporan berkala", `${dokRows.length} aset`, "#005BAA")}
+          ${pillarRow("dokumen","file","Dokumen Lingkungan",`Matriks RKL-RPL (${dokKewajibanCount} kewajiban) · Google Drive`, `${dokCount} dok`, "#005BAA")}
           ${pillarRow("sertifikasi","award","SK Tim & Sertifikasi", `${certProses?certProses+" proses terbit · ":""}${certLive.nonRows.length} pelatihan non-sertifikasi`, `${certAktif}/${certTotal} Aktif`, certAlert>0?"#D97706":"#059669")}
         </div>
       </div>
@@ -5507,32 +5754,332 @@ function sertifikasi(){
   };
 }
 
-/* ---------- DOKUMEN LINGKUNGAN ---------- */
+/* ---------- DOKUMEN LINGKUNGAN & MATRIKS KEWAJIBAN RKL-RPL ---------- */
+function dokJenisStyle(j){
+  if(/AMDAL|RKL/i.test(j)) return ["#EEF2FF","#4338CA"];
+  if(/DELH/i.test(j)) return ["#FEF3C7","#B45309"];
+  if(/DPLH/i.test(j)) return ["#E0F2FE","#0369A1"];
+  return ["#E6F8F1","#047857"];
+}
+
+function dokKatStyle(k){
+  if(/Medan/i.test(k)) return ["#E8F2FC","#005BAA"];
+  if(/Limbah B3/i.test(k)) return ["#FEE2E2","#B91C1C"];
+  if(/Air/i.test(k)) return ["#E0F2FE","#0284C7"];
+  if(/Udara|Kebisingan/i.test(k)) return ["#FEF3C7","#B45309"];
+  if(/K3|ROW/i.test(k)) return ["#F3E8FF","#7E22CE"];
+  if(/Pelayaran|Hutan/i.test(k)) return ["#CCFBF1","#0F766E"];
+  return ["#E6F8F1","#047857"];
+}
+
 function dokumen(){
-  const rows=getData("dokumen",DOKUMEN_LINGKUNGAN);
-  const lokasi=[...new Set(rows.map(r=>r.lokasi))].length;
-  const kpis=[
-    {ic:"file",c:"#005BAA",bg:"#E8F2FC",v:rows.length,l:"Total Dokumen Lingkungan"},
-    {ic:"grid",c:"#0284C7",bg:"#E3F6FE",v:rows.length,l:"Aset Terdokumentasi"},
-    {ic:"box",c:"#059669",bg:"#E6F8F1",v:lokasi,l:"Lokasi / Kabupaten"},
+  if(state.dokLive.status==="idle"){ setTimeout(()=>loadDokumen(false, false), 15); }
+  const dl = state.dokLive;
+  const live = getDokumenLive();
+  const isLive = live.isLive;
+  const isLoading = dl.status==="loading";
+  const docs = live.documents || [];
+  const allMatriks = live.matriksKewajiban || [];
+  const sum = live.summary || { totalDokumen:docs.length, totalFiles:0, totalKewajiban:allMatriks.length, byJenis:[], byWilayah:[], byKategori:[] };
+
+  const activeSub = dl.subTab || "matriks";
+  const fDoc = dl.filterDoc || "Semua";
+  const fJenis = dl.filterJenis || "Semua";
+  const fWil = dl.filterWilayah || "Semua";
+  const fKat = dl.filterKat || "Semua";
+
+  const wilayahOpts = [...new Set(docs.map(x=>x.wilayah))].sort();
+  const katOpts = [...new Set(allMatriks.map(x=>x.kategori))].sort();
+  const jenisOpts = ["AMDAL / RKL-RPL","UKL-UPL","DPLH","DELH"].filter(j=>docs.some(x=>x.jenis===j));
+
+  const filteredMatriks = allMatriks.filter(r=>{
+    if(fDoc!=="Semua" && r.docCode!==fDoc) return false;
+    if(fJenis!=="Semua" && r.jenisDok!==fJenis) return false;
+    if(fWil!=="Semua" && r.wilayah!==fWil) return false;
+    if(fKat!=="Semua" && r.kategori!==fKat) return false;
+    return true;
+  });
+
+  const filteredDocs = docs.filter(r=>{
+    if(fJenis!=="Semua" && r.jenis!==fJenis) return false;
+    if(fWil!=="Semua" && r.wilayah!==fWil) return false;
+    return true;
+  });
+
+  const hasFilter = fDoc!=="Semua" || fJenis!=="Semua" || fWil!=="Semua" || fKat!=="Semua";
+  const syncBadge = isLoading
+    ? `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("clock",12,2.2)} Menyinkronkan Drive…</span>`
+    : isLive
+      ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)} Live Google Drive (${docs.length} folder)</span>`
+      : `<span class="badge" style="background:#E8F2FC;color:#005BAA">${icon("file",12,2.1)} Katalog ${docs.length} Dokumen Drive</span>`;
+
+  const kpis = [
+    { ic:"file", c:"#005BAA", bg:"#E8F2FC", v:sum.totalDokumen, l:"Total Dokumen Lingkungan", s:`${(sum.byJenis.find(x=>/AMDAL/i.test(x.label))||{count:0}).count} AMDAL · ${(sum.byJenis.find(x=>x.label==="UKL-UPL")||{count:0}).count} UKL-UPL · DPLH & DELH` },
+    { ic:"clipboard", c:"#059669", bg:"#E6F8F1", v:sum.totalKewajiban, l:"Kewajiban RKL-RPL / UKL-UPL", s:`Terpetakan dari seluruh ${sum.totalDokumen} dokumen` },
+    { ic:"book", c:"#0284C7", bg:"#E3F6FE", v:sum.totalFiles, l:"Berkas di Google Drive", s:"PDF, SK Izin Lingkungan & Laporan" },
+    { ic:"calendar", c:"#D97706", bg:"#FEF3C7", v:"6 Bulan", l:"Periode Pelaporan Utama", s:"Rutin Semester I & II ke KLHK / DLH" }
   ];
-  const html=`
-    <div class="section-head"><div class="icon-badge" style="background:#E8F2FC;color:#005BAA">${icon("file",20,2.1)}</div>
-      <div><h2>Dokumen Lingkungan</h2><p>Rekap dokumen & persetujuan lingkungan seluruh aset GI dan jaringan transmisi.</p></div></div>
-    <div class="kpi-grid">
-      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-accent" style="background:${k.c}"></div><div class="kpi-icon" style="background:${k.bg};color:${k.c}">${icon(k.ic,17,2)}</div><div><div class="kpi-value">${k.v}</div><div class="kpi-label">${k.l}</div></div></div>`).join("")}
+
+  const previewHtml = dl.previewPdfUrl ? `
+    <div class="panel" style="margin-bottom:14px;border:1.5px solid #93C5FD">
+      <div class="panel-head" style="margin-bottom:10px">
+        <div>
+          <h3>${icon("file",15,2.2,"#005BAA")} Pratinjau Dokumen: ${escapeHtml(dl.previewPdfTitle)}</h3>
+        </div>
+        <button class="src-btn" onclick="closeDokPreview()">${icon("close",13,2.2)} Tutup Pratinjau</button>
+      </div>
+      <iframe src="${escapeHtml(dl.previewPdfUrl)}" style="width:100%;height:500px;border:1px solid var(--border);border-radius:10px;background:#F8FAFC" allow="autoplay"></iframe>
+    </div>` : "";
+
+  const html = `
+    <div class="em-hero">
+      <div>
+        <div class="em-hero-eyebrow">${icon("shield",13,2.2,"#FFD100")} Tata Kelola & Legal Lingkungan · PLN UPT Palembang</div>
+        <h3>${sum.totalDokumen} DOKUMEN LINGKUNGAN · ${sum.totalKewajiban} KEWAJIBAN RKL-RPL</h3>
+        <p>Repositori resmi seluruh dokumen AMDAL/RKL-RPL, UKL-UPL, DPLH, DELH beserta matriks kewajiban operasional PLN UPT Palembang.</p>
+      </div>
+      <div class="em-zones">
+        <div class="em-zone">
+          <div class="z-num">${sum.totalDokumen}</div>
+          <div class="z-lbl">Dokumen Drive</div>
+          <div class="z-sub">${sum.totalFiles} berkas</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">${sum.totalKewajiban}</div>
+          <div class="z-lbl">Matriks RKL-RPL</div>
+          <div class="z-sub">Seluruh dokumen</div>
+        </div>
+        <div class="em-zone">
+          <div class="z-num">6 Bln</div>
+          <div class="z-lbl">Pelaporan Rutin</div>
+          <div class="z-sub">Semester I & II</div>
+        </div>
+      </div>
     </div>
-    <div class="table-wrap">${tableToolbar("Cari lokasi, aset GI, atau nomor dokumen…", rows.length)}<div class="table-scroll"><table>
-      <thead><tr><th>Nama Lokasi</th><th>Aset GI / Jaringan Transmisi</th><th>No. Dokumen Lingkungan</th><th>No. Persetujuan Lingkungan</th><th>Kewajiban Operasional</th></tr></thead>
-      <tbody>${rows.map(r=>`<tr>
-        <td>${escapeHtml(r.lokasi)}</td>
-        <td><b>${escapeHtml(r.aset)}</b></td>
-        <td style="font-family:'IBM Plex Mono',monospace;font-size:12px">${escapeHtml(r.no_dokumen)}</td>
-        <td style="font-family:'IBM Plex Mono',monospace;font-size:12px">${escapeHtml(r.no_persetujuan)}</td>
-        <td style="max-width:340px">${escapeHtml(r.kewajiban)}</td></tr>`).join("")}</tbody>
-    </table></div></div>
-    ${sourceNote("dokumen","Dokumen_Lingkungan")}`;
-  return {html, draw:()=>{}};
+
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        ${syncBadge}
+        ${activeSub==='matriks' ? `
+          <select class="em-select" onchange="setDokFilter('filterDoc', this.value)" style="max-width:250px" title="Filter Dokumen Lingkungan">
+            <option value="Semua">Semua Dokumen (${docs.length})</option>
+            ${docs.map(x=>`<option value="${escapeHtml(x.code)}" ${fDoc===x.code?'selected':''}>${escapeHtml(x.code)}. ${escapeHtml(x.shortName)}</option>`).join("")}
+          </select>` : ""}
+        <select class="em-select" onchange="setDokFilter('filterJenis', this.value)" title="Filter Jenis Dokumen">
+          <option value="Semua">Semua Jenis</option>
+          ${jenisOpts.map(j=>`<option value="${escapeHtml(j)}" ${fJenis===j?'selected':''}>${escapeHtml(j)}</option>`).join("")}
+        </select>
+        <select class="em-select" onchange="setDokFilter('filterWilayah', this.value)" title="Filter Wilayah">
+          <option value="Semua">Semua Wilayah</option>
+          ${wilayahOpts.map(w=>`<option value="${escapeHtml(w)}" ${fWil===w?'selected':''}>${escapeHtml(w)}</option>`).join("")}
+        </select>
+        ${activeSub==='matriks' ? `
+          <select class="em-select" onchange="setDokFilter('filterKat', this.value)" title="Filter Aspek Lingkungan">
+            <option value="Semua">Semua Aspek</option>
+            ${katOpts.map(k=>`<option value="${escapeHtml(k)}" ${fKat===k?'selected':''}>${escapeHtml(k)}</option>`).join("")}
+          </select>` : ""}
+        ${hasFilter ? `<button class="src-btn" onclick="resetDokFilters()">${icon("close",12,2.2)} Reset</button>` : ""}
+      </div>
+      <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+        <button class="src-btn" onclick="exportDokumenMatriksCsv()">${icon("clipboard",13,2.2)} Unduh Matriks CSV</button>
+        <button class="src-btn" onclick="loadDokumen(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
+        <a class="src-btn" href="${escapeHtml(live.folderUrl || DOK_ROOT_URL)}" target="_blank" rel="noopener">${icon("external",12,2.2)} Folder Drive</a>
+        <a class="src-btn" href="${escapeHtml(live.spreadsheetUrl || DOK_SHEET_URL)}" target="_blank" rel="noopener">${icon("list",12,2.2)} Sheet Inventarisasi</a>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-accent" style="background:${k.c}"></div><div class="kpi-icon" style="background:${k.bg};color:${k.c}">${icon(k.ic,17,2)}</div><div><div class="kpi-value">${k.v}</div><div class="kpi-label">${k.l}</div><div class="kpi-sub">${k.s}</div></div></div>`).join("")}
+    </div>
+
+    <div class="charts-row">
+      <div class="panel">
+        <div class="panel-head">
+          <div><h3>${icon("file",15,2.2,"#005BAA")} Komposisi Jenis Dokumen Lingkungan</h3></div>
+          <span class="panel-tag">${sum.totalDokumen} dokumen</span>
+        </div>
+        <div class="chart-box" style="height:205px"><canvas id="c_dokJenis"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div><h3>${icon("clipboard",15,2.2,"#059669")} Sebaran Kewajiban RKL-RPL per Aspek</h3></div>
+          <span class="panel-tag">${sum.totalKewajiban} kewajiban</span>
+        </div>
+        <div class="chart-box" style="height:205px"><canvas id="c_dokKat"></canvas></div>
+      </div>
+    </div>
+
+    ${previewHtml}
+
+    <div class="em-view-bar">
+      <div class="em-tabs">
+        <button class="em-tab ${activeSub==='matriks'?'active':''}" onclick="setDokFilter('subTab','matriks')">Matriks Kewajiban RKL-RPL <span class="cnt">${filteredMatriks.length}</span></button>
+        <button class="em-tab ${activeSub==='daftar'?'active':''}" onclick="setDokFilter('subTab','daftar')">Daftar Dokumen Drive <span class="cnt">${filteredDocs.length}</span></button>
+      </div>
+      <span style="font-size:12px;color:var(--muted)">Menampilkan <b>${activeSub==='matriks' ? filteredMatriks.length+' kewajiban' : filteredDocs.length+' dokumen'}</b> dari Google Drive</span>
+    </div>
+
+    ${activeSub==='matriks' ? `
+      <div class="table-wrap">
+        ${tableToolbar("Cari dokumen, nomor izin, parameter, dampak, tolok ukur, atau instansi…", filteredMatriks.length)}
+        <div class="table-scroll">
+          <table class="dok-matriks">
+            <thead>
+              <tr>
+                <th style="width:36px">No</th>
+                <th style="min-width:205px">Dokumen & No. Persetujuan</th>
+                <th style="min-width:170px">Aspek & Jenis Dampak</th>
+                <th style="min-width:160px">Tolok Ukur / Baku Mutu</th>
+                <th style="min-width:225px">Kewajiban Pengelolaan (RKL / UKL)</th>
+                <th style="min-width:210px">Kewajiban Pemantauan (RPL / UPL)</th>
+                <th style="min-width:140px">Periode & Instansi</th>
+                <th style="width:76px">Arsip</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredMatriks.length ? filteredMatriks.map(r=>{
+                const [jBg,jFg] = dokJenisStyle(r.jenisDok);
+                const [kBg,kFg] = dokKatStyle(r.kategori);
+                return `<tr>
+                  <td><span class="dok-code">${escapeHtml(r.docCode)}</span></td>
+                  <td>
+                    <div style="font-weight:700;color:var(--navy)">${escapeHtml(r.docShort)}</div>
+                    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px">
+                      <span class="b3-tag" style="background:${jBg};color:${jFg}">${escapeHtml(r.jenisDok)}</span>
+                      <span class="b3-tag" style="background:#F1F5F9;color:#475569">${escapeHtml(r.wilayah)}</span>
+                    </div>
+                    <div class="dok-mono">${escapeHtml(r.noDokumen)}</div>
+                  </td>
+                  <td>
+                    <span class="b3-tag" style="background:${kBg};color:${kFg};margin-bottom:3px">${escapeHtml(r.kategori)}</span>
+                    <div style="font-weight:700;color:#0F172A">${escapeHtml(r.dampak)}</div>
+                    <div class="dok-sub">${escapeHtml(r.sumberDampak)}</div>
+                  </td>
+                  <td style="color:#1E293B">${escapeHtml(r.tolokUkur)}</td>
+                  <td style="color:#1E293B">${escapeHtml(r.upayaKelola)}</td>
+                  <td style="color:#334155">${escapeHtml(r.upayaPantau)}</td>
+                  <td>
+                    <span class="b3-tag" style="background:#FEF3C7;color:#B45309;margin-bottom:3px">${escapeHtml(r.periode)}</span>
+                    <div class="dok-sub">${escapeHtml(r.instansi)}</div>
+                  </td>
+                  <td>
+                    <div class="dok-act">
+                      ${r.primaryFileId ? `<button class="dok-mini-btn" data-id="${escapeHtml(r.primaryFileId)}" data-title="${escapeHtml(r.docShort+' — '+r.primaryFileTitle)}" onclick="openDokPreview(this.dataset.id,this.dataset.title)">${icon("file",11,2.2)} PDF</button>` : ""}
+                      <a class="dok-mini-btn sec" href="${escapeHtml(r.folderUrl)}" target="_blank" rel="noopener">${icon("external",11,2.2)} Drive</a>
+                    </div>
+                  </td>
+                </tr>`;
+              }).join("") : `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:26px">Tidak ada baris kewajiban yang cocok dengan filter aktif.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    ` : `
+      <div class="table-wrap">
+        ${tableToolbar("Cari nama dokumen, nomor SK, lokasi, atau berkas di Google Drive…", filteredDocs.length)}
+        <div class="table-scroll">
+          <table class="dok-matriks">
+            <thead>
+              <tr>
+                <th style="width:36px">No</th>
+                <th style="min-width:240px">Judul Dokumen & Lokasi</th>
+                <th style="width:115px">Jenis</th>
+                <th style="min-width:190px">No. Dokumen / Persetujuan</th>
+                <th style="width:130px">Wilayah</th>
+                <th style="width:105px">Matriks RKL-RPL</th>
+                <th style="min-width:200px">Berkas di Google Drive</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredDocs.map(doc=>{
+                const [jBg,jFg] = dokJenisStyle(doc.jenis);
+                const pdfFiles = (doc.files||[]).filter(f=>f.kind!=="folder" && f.isPdf).slice(0,3);
+                return `<tr>
+                  <td><span class="dok-code">${escapeHtml(doc.code)}</span></td>
+                  <td>
+                    <div style="font-weight:700;color:var(--navy)">${escapeHtml(doc.shortName)}</div>
+                    <div class="dok-sub">${escapeHtml(doc.lokasi)}</div>
+                  </td>
+                  <td><span class="b3-tag" style="background:${jBg};color:${jFg}">${escapeHtml(doc.jenis)}</span></td>
+                  <td>
+                    <div class="dok-mono" style="margin-top:0;color:#0F172A;font-weight:600">${escapeHtml(doc.noDokumen)}</div>
+                    <div class="dok-sub">Lapor: ${escapeHtml(doc.periodeLapor)}</div>
+                  </td>
+                  <td><span class="b3-tag" style="background:#F1F5F9;color:#334155">${escapeHtml(doc.wilayah)}</span></td>
+                  <td>
+                    <button class="dok-mini-btn" onclick="jumpToDokMatriks('${escapeHtml(doc.code)}')">${icon("clipboard",11,2.2)} ${doc.kewajibanCount} Kewajiban</button>
+                  </td>
+                  <td>
+                    <div style="display:flex;flex-wrap:wrap;gap:4px">
+                      <a class="dok-mini-btn sec" href="${escapeHtml(doc.folderUrl)}" target="_blank" rel="noopener">${icon("external",11,2.2)} Folder (${doc.fileCount} file)</a>
+                      ${pdfFiles.map(pf=>`<button class="dok-mini-btn" data-id="${escapeHtml(pf.id)}" data-title="${escapeHtml(doc.shortName+' — '+pf.title)}" onclick="openDokPreview(this.dataset.id,this.dataset.title)" title="${escapeHtml(pf.title)}">${icon("file",11,2.2)} ${escapeHtml(pf.title.length>22 ? pf.title.slice(0,22)+"…" : pf.title)}</button>`).join("")}
+                    </div>
+                  </td>
+                </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `}
+    <div class="src-note ${isLive?'ok':''}">${icon(isLive?"check":"alert",12,2.4)} Sumber: Google Drive Dokumen Lingkungan PLN UPT Palembang</div>`;
+
+  return {
+    html,
+    draw: ()=>{
+      const el1 = document.getElementById("c_dokJenis");
+      if(el1 && sum.byJenis && sum.byJenis.length){
+        const pal = { "UKL-UPL":"#10B981", "AMDAL / RKL-RPL":"#4F46E5", "DPLH":"#0284C7", "DELH":"#F59E0B" };
+        const opts1 = barOpts(v=>`${v} dokumen`, false, true);
+        opts1.scales.x.beginAtZero = true;
+        opts1.scales.x.ticks = { ...opts1.scales.x.ticks, stepSize:1, precision:0 };
+        charts.dokJenis = new Chart(el1, {
+          type:"bar",
+          data:{
+            labels: sum.byJenis.map(x=>x.label),
+            datasets:[{
+              label:"Jumlah Dokumen",
+              data: sum.byJenis.map(x=>x.count),
+              backgroundColor: sum.byJenis.map(x=>pal[x.label] || "#005BAA"),
+              borderRadius:6,
+              maxBarThickness:26
+            }]
+          },
+          options: opts1
+        });
+      }
+
+      const el2 = document.getElementById("c_dokKat");
+      if(el2 && sum.byKategori && sum.byKategori.length){
+        const kPal = {
+          "Medan Magnet & Listrik":"#005BAA",
+          "Keresahan & Sosial":"#10B981",
+          "Pengelolaan Limbah B3":"#EF4444",
+          "K3 & Keselamatan ROW":"#8B5CF6",
+          "Kualitas Air & Limbah":"#0284C7",
+          "Pelayaran & Kawasan Hutan":"#0D9488",
+          "Udara & Kebisingan":"#F59E0B"
+        };
+        const opts2 = barOpts(v=>`${v} item kewajiban`, false, true);
+        opts2.scales.x.beginAtZero = true;
+        opts2.scales.x.ticks = { ...opts2.scales.x.ticks, stepSize:1, precision:0 };
+        charts.dokKat = new Chart(el2, {
+          type:"bar",
+          data:{
+            labels: sum.byKategori.map(x=>x.label),
+            datasets:[{
+              label:"Item Kewajiban",
+              data: sum.byKategori.map(x=>x.count),
+              backgroundColor: sum.byKategori.map(x=>kPal[x.label] || "#005BAA"),
+              borderRadius:6,
+              maxBarThickness:22
+            }]
+          },
+          options: opts2
+        });
+      }
+    }
+  };
 }
 
 /* ---------- LAPORAN RUTIN ---------- */
@@ -8103,7 +8650,8 @@ loadSertifikasi(false, false);
 loadMsds(false, false);
 loadEnergi(false, false);
 loadLb3(false, false);
-if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, false); loadSertifikasi(true, false); loadMsds(true, false); loadEnergi(true, false); loadLb3(true, false); }, CONFIG.REFRESH_MINUTES*60000);
+loadDokumen(false, false);
+if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, false); loadSertifikasi(true, false); loadMsds(true, false); loadEnergi(true, false); loadLb3(true, false); loadDokumen(true, false); }, CONFIG.REFRESH_MINUTES*60000);
 </script>
 </body>
 </html>
