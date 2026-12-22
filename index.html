@@ -5802,18 +5802,6 @@ function dokumen(){
   });
 
   const hasFilter = fDoc!=="Semua" || fJenis!=="Semua" || fWil!=="Semua" || fKat!=="Semua";
-  const syncBadge = isLoading
-    ? `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("clock",12,2.2)} Menyinkronkan Drive…</span>`
-    : isLive
-      ? `<span class="badge" style="background:#E6F8F1;color:#047857">${icon("check",12,2.4)} Live Google Drive (${docs.length} folder)</span>`
-      : `<span class="badge" style="background:#E8F2FC;color:#005BAA">${icon("file",12,2.1)} Katalog ${docs.length} Dokumen Drive</span>`;
-
-  const kpis = [
-    { ic:"file", c:"#005BAA", bg:"#E8F2FC", v:sum.totalDokumen, l:"Total Dokumen Lingkungan", s:`${(sum.byJenis.find(x=>/AMDAL/i.test(x.label))||{count:0}).count} AMDAL · ${(sum.byJenis.find(x=>x.label==="UKL-UPL")||{count:0}).count} UKL-UPL · DPLH & DELH` },
-    { ic:"clipboard", c:"#059669", bg:"#E6F8F1", v:sum.totalKewajiban, l:"Kewajiban RKL-RPL / UKL-UPL", s:`Terpetakan dari seluruh ${sum.totalDokumen} dokumen` },
-    { ic:"book", c:"#0284C7", bg:"#E3F6FE", v:sum.totalFiles, l:"Berkas di Google Drive", s:"PDF, SK Izin Lingkungan & Laporan" },
-    { ic:"calendar", c:"#D97706", bg:"#FEF3C7", v:"6 Bulan", l:"Periode Pelaporan Utama", s:"Rutin Semester I & II ke KLHK / DLH" }
-  ];
 
   const previewHtml = dl.previewPdfUrl ? `
     <div class="panel" style="margin-bottom:14px;border:1.5px solid #93C5FD">
@@ -5836,7 +5824,7 @@ function dokumen(){
       <div class="em-zones">
         <div class="em-zone">
           <div class="z-num">${sum.totalDokumen}</div>
-          <div class="z-lbl">Dokumen Drive</div>
+          <div class="z-lbl">Dokumen Lingkungan</div>
           <div class="z-sub">${sum.totalFiles} berkas</div>
         </div>
         <div class="em-zone">
@@ -5854,7 +5842,6 @@ function dokumen(){
 
     <div class="em-filter-bar">
       <div class="em-filter-group">
-        ${syncBadge}
         ${activeSub==='matriks' ? `
           <select class="em-select" onchange="setDokFilter('filterDoc', this.value)" style="max-width:250px" title="Filter Dokumen Lingkungan">
             <option value="Semua">Semua Dokumen (${docs.length})</option>
@@ -5877,30 +5864,15 @@ function dokumen(){
       </div>
       <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
         <button class="src-btn" onclick="loadDokumen(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
-        <a class="src-btn" href="${escapeHtml(live.folderUrl || DOK_ROOT_URL)}" target="_blank" rel="noopener">${icon("external",12,2.2)} Folder Drive</a>
-        <a class="src-btn" href="${escapeHtml(live.spreadsheetUrl || DOK_SHEET_URL)}" target="_blank" rel="noopener">${icon("list",12,2.2)} Sheet Inventarisasi</a>
       </div>
     </div>
 
-    <div class="kpi-grid">
-      ${kpis.map(k=>`<div class="kpi-card"><div class="kpi-accent" style="background:${k.c}"></div><div class="kpi-icon" style="background:${k.bg};color:${k.c}">${icon(k.ic,17,2)}</div><div><div class="kpi-value">${k.v}</div><div class="kpi-label">${k.l}</div><div class="kpi-sub">${k.s}</div></div></div>`).join("")}
-    </div>
-
-    <div class="charts-row">
-      <div class="panel">
-        <div class="panel-head">
-          <div><h3>${icon("file",15,2.2,"#005BAA")} Komposisi Jenis Dokumen Lingkungan</h3></div>
-          <span class="panel-tag">${sum.totalDokumen} dokumen</span>
-        </div>
-        <div class="chart-box" style="height:205px"><canvas id="c_dokJenis"></canvas></div>
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-head">
+        <div><h3>${icon("clipboard",15,2.2,"#059669")} Sebaran Kewajiban RKL-RPL per Aspek</h3></div>
+        <span class="panel-tag">${sum.totalKewajiban} kewajiban</span>
       </div>
-      <div class="panel">
-        <div class="panel-head">
-          <div><h3>${icon("clipboard",15,2.2,"#059669")} Sebaran Kewajiban RKL-RPL per Aspek</h3></div>
-          <span class="panel-tag">${sum.totalKewajiban} kewajiban</span>
-        </div>
-        <div class="chart-box" style="height:205px"><canvas id="c_dokKat"></canvas></div>
-      </div>
+      <div class="chart-box" style="height:215px"><canvas id="c_dokKat"></canvas></div>
     </div>
 
     ${previewHtml}
@@ -5908,9 +5880,9 @@ function dokumen(){
     <div class="em-view-bar">
       <div class="em-tabs">
         <button class="em-tab ${activeSub==='matriks'?'active':''}" onclick="setDokFilter('subTab','matriks')">Matriks Kewajiban RKL-RPL <span class="cnt">${filteredMatriks.length}</span></button>
-        <button class="em-tab ${activeSub==='daftar'?'active':''}" onclick="setDokFilter('subTab','daftar')">Daftar Dokumen Drive <span class="cnt">${filteredDocs.length}</span></button>
+        <button class="em-tab ${activeSub==='daftar'?'active':''}" onclick="setDokFilter('subTab','daftar')">Daftar Dokumen Lingkungan <span class="cnt">${filteredDocs.length}</span></button>
       </div>
-      <span style="font-size:12px;color:var(--muted)">Menampilkan <b>${activeSub==='matriks' ? filteredMatriks.length+' kewajiban' : filteredDocs.length+' dokumen'}</b> dari Google Drive</span>
+      <span style="font-size:12px;color:var(--muted)">Menampilkan <b>${activeSub==='matriks' ? filteredMatriks.length+' kewajiban' : filteredDocs.length+' dokumen'}</b></span>
     </div>
 
     ${activeSub==='matriks' ? `
@@ -5927,13 +5899,14 @@ function dokumen(){
                 <th style="min-width:225px">Kewajiban Pengelolaan (RKL / UKL)</th>
                 <th style="min-width:210px">Kewajiban Pemantauan (RPL / UPL)</th>
                 <th style="min-width:140px">Periode & Instansi</th>
-                <th style="width:76px">Arsip</th>
+                <th style="width:92px">Download</th>
               </tr>
             </thead>
             <tbody>
               ${filteredMatriks.length ? filteredMatriks.map(r=>{
                 const [jBg,jFg] = dokJenisStyle(r.jenisDok);
                 const [kBg,kFg] = dokKatStyle(r.kategori);
+                const dlUrl = r.primaryFileId ? `https://drive.google.com/uc?export=download&id=${encodeURIComponent(r.primaryFileId)}` : r.folderUrl;
                 return `<tr>
                   <td><span class="dok-code">${escapeHtml(r.docCode)}</span></td>
                   <td>
@@ -5958,8 +5931,8 @@ function dokumen(){
                   </td>
                   <td>
                     <div class="dok-act">
-                      ${r.primaryFileId ? `<button class="dok-mini-btn" data-id="${escapeHtml(r.primaryFileId)}" data-title="${escapeHtml(r.docShort+' — '+r.primaryFileTitle)}" onclick="openDokPreview(this.dataset.id,this.dataset.title)">${icon("file",11,2.2)} PDF</button>` : ""}
-                      <a class="dok-mini-btn sec" href="${escapeHtml(r.folderUrl)}" target="_blank" rel="noopener">${icon("external",11,2.2)} Drive</a>
+                      <a class="dok-mini-btn" href="${escapeHtml(dlUrl)}" target="_blank" rel="noopener">${icon("file",11,2.2)} Unduh</a>
+                      ${r.primaryFileId ? `<button class="dok-mini-btn sec" data-id="${escapeHtml(r.primaryFileId)}" data-title="${escapeHtml(r.docShort+' — '+r.primaryFileTitle)}" onclick="openDokPreview(this.dataset.id,this.dataset.title)">${icon("external",11,2.2)} Lihat</button>` : ""}
                     </div>
                   </td>
                 </tr>`;
@@ -5970,7 +5943,7 @@ function dokumen(){
       </div>
     ` : `
       <div class="table-wrap">
-        ${tableToolbar("Cari nama dokumen, nomor SK, lokasi, atau berkas di Google Drive…", filteredDocs.length)}
+        ${tableToolbar("Cari nama dokumen, nomor SK, lokasi, atau berkas…", filteredDocs.length)}
         <div class="table-scroll">
           <table class="dok-matriks">
             <thead>
@@ -5980,14 +5953,16 @@ function dokumen(){
                 <th style="width:115px">Jenis</th>
                 <th style="min-width:190px">No. Dokumen / Persetujuan</th>
                 <th style="width:130px">Wilayah</th>
-                <th style="width:105px">Matriks RKL-RPL</th>
-                <th style="min-width:200px">Berkas di Google Drive</th>
+                <th style="width:110px">Matriks RKL-RPL</th>
+                <th style="min-width:210px">Download Dokumen</th>
               </tr>
             </thead>
             <tbody>
               ${filteredDocs.map(doc=>{
                 const [jBg,jFg] = dokJenisStyle(doc.jenis);
-                const pdfFiles = (doc.files||[]).filter(f=>f.kind!=="folder" && f.isPdf).slice(0,3);
+                const dlFiles = (doc.files||[]).filter(f=>f.kind!=="folder" && f.id);
+                const mainFile = doc.primaryFile && doc.primaryFile.id ? doc.primaryFile : dlFiles[0];
+                const mainDlUrl = mainFile && mainFile.id ? `https://drive.google.com/uc?export=download&id=${encodeURIComponent(mainFile.id)}` : doc.folderUrl;
                 return `<tr>
                   <td><span class="dok-code">${escapeHtml(doc.code)}</span></td>
                   <td>
@@ -6005,8 +5980,9 @@ function dokumen(){
                   </td>
                   <td>
                     <div style="display:flex;flex-wrap:wrap;gap:4px">
-                      <a class="dok-mini-btn sec" href="${escapeHtml(doc.folderUrl)}" target="_blank" rel="noopener">${icon("external",11,2.2)} Folder (${doc.fileCount} file)</a>
-                      ${pdfFiles.map(pf=>`<button class="dok-mini-btn" data-id="${escapeHtml(pf.id)}" data-title="${escapeHtml(doc.shortName+' — '+pf.title)}" onclick="openDokPreview(this.dataset.id,this.dataset.title)" title="${escapeHtml(pf.title)}">${icon("file",11,2.2)} ${escapeHtml(pf.title.length>22 ? pf.title.slice(0,22)+"…" : pf.title)}</button>`).join("")}
+                      <a class="dok-mini-btn" href="${escapeHtml(mainDlUrl)}" target="_blank" rel="noopener" title="${escapeHtml(mainFile ? mainFile.title : doc.shortName)}">${icon("file",11,2.2)} Download Dokumen</a>
+                      ${mainFile && mainFile.isPdf ? `<button class="dok-mini-btn sec" data-id="${escapeHtml(mainFile.id)}" data-title="${escapeHtml(doc.shortName+' — '+mainFile.title)}" onclick="openDokPreview(this.dataset.id,this.dataset.title)">${icon("external",11,2.2)} Pratinjau</button>` : ""}
+                      ${doc.fileCount > 1 ? `<a class="dok-mini-btn sec" href="${escapeHtml(doc.folderUrl)}" target="_blank" rel="noopener">${icon("list",11,2.2)} Semua (${doc.fileCount})</a>` : ""}
                     </div>
                   </td>
                 </tr>`;
@@ -6016,33 +5992,11 @@ function dokumen(){
         </div>
       </div>
     `}
-    <div class="src-note ${isLive?'ok':''}">${icon(isLive?"check":"alert",12,2.4)} Sumber: Google Drive Dokumen Lingkungan PLN UPT Palembang</div>`;
+    <div class="src-note ${isLive?'ok':''}">${icon(isLive?"check":"alert",12,2.4)} Sumber: Dokumen Lingkungan PLN UPT Palembang</div>`;
 
   return {
     html,
     draw: ()=>{
-      const el1 = document.getElementById("c_dokJenis");
-      if(el1 && sum.byJenis && sum.byJenis.length){
-        const pal = { "UKL-UPL":"#10B981", "AMDAL / RKL-RPL":"#4F46E5", "DPLH":"#0284C7", "DELH":"#F59E0B" };
-        const opts1 = barOpts(v=>`${v} dokumen`, false, true);
-        opts1.scales.x.beginAtZero = true;
-        opts1.scales.x.ticks = { ...opts1.scales.x.ticks, stepSize:1, precision:0 };
-        charts.dokJenis = new Chart(el1, {
-          type:"bar",
-          data:{
-            labels: sum.byJenis.map(x=>x.label),
-            datasets:[{
-              label:"Jumlah Dokumen",
-              data: sum.byJenis.map(x=>x.count),
-              backgroundColor: sum.byJenis.map(x=>pal[x.label] || "#005BAA"),
-              borderRadius:6,
-              maxBarThickness:26
-            }]
-          },
-          options: opts1
-        });
-      }
-
       const el2 = document.getElementById("c_dokKat");
       if(el2 && sum.byKategori && sum.byKategori.length){
         const kPal = {
@@ -8237,6 +8191,37 @@ function air_uji(){
 
   // Agregasi per lokasi untuk Rapor Manajemen
   const locNames = [...new Set(rows.map(r=>r.lokasi))];
+  const locStats = locNames.map(lok=>{
+    const items = rows.filter(r=>r.lokasi===lok);
+    const filled = items.filter(r=>r.status!=="pending");
+    const ok = filled.filter(r=>r.status==="ok").length;
+    const exc = filled.filter(r=>r.status==="exceed");
+    const monthsFilled = [...new Set(filled.map(r=>r.bulan))].length;
+    const lastParamVal = p => {
+      const f = filled.filter(r=>r.param===p).sort((a,b)=>b.bulanIdx-a.bulanIdx);
+      return f.length ? f[0] : null;
+    };
+    return {
+      ultg: items[0] ? items[0].ultg : "UPT Palembang",
+      lokasi: lok,
+      monthsFilled,
+      totalTests: filled.length,
+      ok,
+      excCount: exc.length,
+      excSummary: [...new Set(exc.map(x=>`${x.param} (${x.bulan})`))].slice(0,3).join(", "),
+      ph: lastParamVal("pH"),
+      bod: lastParamVal("BOD"),
+      cod: lastParamVal("COD"),
+      tss: lastParamVal("TSS")
+    };
+  }).sort((a,b)=>b.excCount-a.excCount || a.ultg.localeCompare(b.ultg));
+
+  const isLive = state.airUji.source==="google_sheets";
+  const isLoading = state.airUji.status==="loading";
+  const heroCls = exceedRows.length>0 ? "warn" : "";
+  const excParamList = [...new Set(exceedRows.map(r=>r.param))].join(", ");
+  const heroTitle = exceedRows.length===0
+    ? `KUALITAS AIR LIMBAH: 100% MEMENUHI BAKU MUTU PERMENLHK P.68/2016`
   const locStats = locNames.map(lok=>{
     const items = rows.filter(r=>r.lokasi===lok);
     const filled = items.filter(r=>r.status!=="pending");
