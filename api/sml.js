@@ -435,7 +435,29 @@ async function scanDriveForYear(yearFolder) {
   return result;
 }
 
-function parseSmlWithDrive(grid, driveData, selectedYear, isLatestYear) {
+function normMatchText(s) {
+  return clean(s)
+    .toLowerCase()
+    .replace(/[✅✔☑✓]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+async function fetchLogFromAppsScript(appsScriptUrl, year) {
+  if (!appsScriptUrl) return [];
+  try {
+    const sep = appsScriptUrl.includes("?") ? "&" : "?";
+    const url = `${appsScriptUrl}${sep}action=log&year=${encodeURIComponent(year || "")}`;
+    const r = await fetch(url, { headers: FETCH_HEADERS, redirect: "follow" });
+    if (!r.ok) return [];
+    const j = await r.json();
+    return j && j.ok && Array.isArray(j.rows) ? j.rows : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function parseSmlWithDrive(grid, driveData, logRows, selectedYear, isLatestYear) {
   const headerIdx = grid.findIndex(
     (r) =>
       r.some((c) => /^klausul$/i.test(clean(c))) &&
@@ -530,8 +552,21 @@ function parseSmlWithDrive(grid, driveData, selectedYear, isLatestYear) {
     const subFolderUrl = dSub ? dSub.folderUrl : (dMaj ? dMaj.folderUrl : (driveData ? driveData.folderUrl : ""));
 
     const evidence = rawItems.map((it) => {
+      // 1. Cek log upload resmi dari Dashboard (Log_Evidence_SML) — akurasi 100%
+      const itemNorm = normMatchText(it.text);
+      let logHit = null;
+      if (Array.isArray(logRows) && logRows.length) {
+        const hits = logRows.filter((lr) => {
+          if (String(lr.klausul || "").trim() !== code) return false;
+          const lrNorm = normMatchText(lr.itemBukti);
+          return lrNorm && (lrNorm === itemNorm || lrNorm.includes(itemNorm) || itemNorm.includes(lrNorm));
+        });
+        if (hits.length) logHit = hits[hits.length - 1];
+      }
+
+      // 2. Cek file bukti aktual di Google Drive folder tahun terpilih
       let matched = null;
-      if (hasClauseDriveFiles) {
+      if (!logHit && hasClauseDriveFiles) {
         matched =
           matchEvidenceToFiles(it.text, subFiles) ||
           matchEvidenceToFiles(it.text, majFiles);
@@ -540,15 +575,16 @@ function parseSmlWithDrive(grid, driveData, selectedYear, isLatestYear) {
           matched = matchEvidenceToFiles(it.text, driveData.allFiles);
         }
       }
+
       // Pada tahun checklist aktif (2026), tanda ✅ di Google Sheet juga tetap dihargai sebagai terpenuhi
-      const done = Boolean(matched) || (isLatestYear && Boolean(it.sheetDone));
+      const done = Boolean(logHit) || Boolean(matched) || (isLatestYear && Boolean(it.sheetDone));
       return {
         text: it.text,
         done,
-        source: matched ? "drive" : (isLatestYear && it.sheetDone ? "sheet" : "missing"),
-        fileName: matched ? matched.title : "",
-        fileUrl: matched ? matched.url : "",
-        fileKind: matched ? matched.kind : "",
+        source: logHit ? "upload" : (matched ? "drive" : (isLatestYear && it.sheetDone ? "sheet" : "missing")),
+        fileName: logHit ? logHit.fileName : (matched ? matched.title : ""),
+        fileUrl: logHit ? logHit.fileUrl : (matched ? matched.url : ""),
+        fileKind: logHit ? "file" : (matched ? matched.kind : ""),
       };
     });
 
@@ -624,16 +660,74 @@ function parseSmlWithDrive(grid, driveData, selectedYear, isLatestYear) {
 
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
   if (req.method === "OPTIONS") return res.status(200).end();
-  if (req.method !== "GET") {
-    return res.status(405).json({ error: "Metode tidak diizinkan." });
-  }
 
   const sheetId = process.env.SML_SHEET_ID || DEFAULT_SHEET_ID;
   const gid = process.env.SML_SHEET_GID || DEFAULT_GID;
   const rootDriveId = process.env.SML_DRIVE_FOLDER_ID || DEFAULT_DRIVE_ROOT_ID;
+  const appsScriptUrl = (process.env.SML_APPS_SCRIPT_URL || "").trim();
+
+  // POST: Upload file evidence SML ke Google Drive & catat otomatis di Checklist SML via Apps Script
+  if (req.method === "POST") {
+    if (!appsScriptUrl) {
+      return res.status(503).json({
+        ok: false,
+        needsSetup: true,
+        error: "Webhook upload SML belum aktif. Pasang scripts/sml_apps_script.gs sebagai Web App dan simpan URL-nya pada Vercel Environment Variable SML_APPS_SCRIPT_URL.",
+      });
+    }
+    try {
+      const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
+      const year = String(body.year || "2026").trim();
+      const klausul = String(body.klausul || "").trim();
+      const itemBukti = String(body.itemBukti || "").trim();
+      const keterangan = String(body.keterangan || "").trim();
+      const files = Array.isArray(body.files) ? body.files : [];
+
+      if (!/^20\d{2}$/.test(year)) {
+        return res.status(400).json({ ok: false, error: "Tahun evidence tidak valid." });
+      }
+      if (!klausul || !itemBukti) {
+        return res.status(400).json({ ok: false, error: "Klausul dan item bukti wajib dipilih." });
+      }
+      if (!files.length || files.length > 3) {
+        return res.status(400).json({ ok: false, error: "Pilih 1 hingga 3 file bukti (PDF/Excel/Word/Foto)." });
+      }
+
+      const upstream = await fetch(appsScriptUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ year, klausul, itemBukti, keterangan, files }),
+        redirect: "follow",
+      });
+      const txt = await upstream.text();
+      let parsed;
+      try {
+        parsed = JSON.parse(txt);
+      } catch (_) {
+        return res.status(502).json({
+          ok: false,
+          error: "Respons Apps Script bukan JSON valid. Pastikan Deploy Web App diatur ke 'Anyone'.",
+          detail: txt.slice(0, 240),
+        });
+      }
+      if (!parsed.ok) return res.status(400).json(parsed);
+      return res.status(200).json(parsed);
+    } catch (err) {
+      return res.status(500).json({
+        ok: false,
+        error: "Gagal mengunggah evidence SML ke Google Drive.",
+        detail: err && err.message ? err.message : String(err),
+      });
+    }
+  }
+
+  if (req.method !== "GET") {
+    return res.status(405).json({ error: "Metode tidak diizinkan." });
+  }
+
   const reqYear = req.query && req.query.year ? String(req.query.year).trim() : "";
   const nocache = req.query && (req.query.nocache === "1" || req.query.nocache === "true");
 
@@ -668,13 +762,17 @@ module.exports = async (req, res) => {
     const latestYear = availableYears[0] || "2026";
     const activeYearFolder =
       yearFolders.find((y) => y.year === reqYear) ||
-      yearFolders[0] ||
+      (reqYear && /^20\d{2}$/.test(reqYear) ? null : yearFolders[0]) ||
       null;
-    const selectedYear = activeYearFolder ? activeYearFolder.year : latestYear;
+    const selectedYear = (reqYear && /^20\d{2}$/.test(reqYear)) ? reqYear : (activeYearFolder ? activeYearFolder.year : latestYear);
 
-    // 3. Pindai folder bukti Drive untuk tahun terpilih
-    const driveData = activeYearFolder ? await scanDriveForYear(activeYearFolder) : null;
-    const parsed = parseSmlWithDrive(grid, driveData, selectedYear, selectedYear === latestYear);
+    // 3. Pindai folder bukti Drive & log upload resmi Apps Script secara paralel
+    const [driveData, logRows] = await Promise.all([
+      activeYearFolder ? scanDriveForYear(activeYearFolder) : Promise.resolve(null),
+      fetchLogFromAppsScript(appsScriptUrl, selectedYear),
+    ]);
+
+    const parsed = parseSmlWithDrive(grid, driveData, logRows, selectedYear, selectedYear === latestYear);
 
     if (nocache) {
       res.setHeader("Cache-Control", "no-store, max-age=0");
@@ -684,6 +782,7 @@ module.exports = async (req, res) => {
 
     return res.status(200).json({
       source: "google_drive_and_sheets",
+      canWrite: Boolean(appsScriptUrl),
       spreadsheetUrl: `https://docs.google.com/spreadsheets/d/${sheetId}/edit#gid=${gid}`,
       driveRootUrl: `https://drive.google.com/drive/folders/${rootDriveId}`,
       yearFolderUrl: driveData ? driveData.folderUrl : `https://drive.google.com/drive/folders/${rootDriveId}`,

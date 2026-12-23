@@ -1361,7 +1361,7 @@ let state = {
   lb3Live:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, rintekScope:"core", timbulanTps:"Semua", timbulanTab:"matriks", ketentuanScope:"core", ketentuanTab:"izin", previewPdfUrl:"", previewPdfTitle:""},
   dokLive:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, subTab:"matriks", filterDoc:"Semua", filterJenis:"Semua", filterWilayah:"Semua", filterKat:"Semua", previewPdfUrl:"", previewPdfTitle:""},
   kehatiLive:{status:"idle", source:"demo", canWrite:false, updatedAt:null, err:null, data:null, selectedYear:"2026", formTahun:"2026", formSpesies:"", formJumlah:"", formMode:"add", formBusy:false, toast:null},
-  smlLive:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, selectedYear:"2026", availableYears:["2026","2025","2024","2023"], byYear:{}, filterClause:"Semua", filterStatus:"Semua", expanded:""},
+  smlLive:{status:"idle", source:"demo", canWrite:false, updatedAt:null, err:null, data:null, selectedYear:"2026", availableYears:["2026","2025","2024","2023"], byYear:{}, subTab:"matriks", filterClause:"Semua", filterStatus:"Semua", expanded:"", formYear:"2026", formKlausul:"5.2", formItem:"", formKet:"", formFiles:[], formBusy:false, toast:null},
   lapCheck:{ month:"all", scope:"gi", ultg:"Semua", status:"Semua" }
 };
 
@@ -4330,6 +4330,7 @@ async function loadSml(force, nocache, yearOverride){
       ...state.smlLive,
       status:"ready",
       source:"google_sheets",
+      canWrite: Boolean(data.canWrite),
       selectedYear: yr,
       availableYears: (Array.isArray(data.availableYears) && data.availableYears.length) ? data.availableYears : state.smlLive.availableYears,
       byYear: nextByYear,
@@ -4456,6 +4457,143 @@ function toggleSmlClause(clauseNum){
 function toggleSmlExpand(code){
   state.smlLive.expanded = (state.smlLive.expanded === code) ? "" : code;
   render();
+}
+
+function setSmlSubTab(tab){
+  state.smlLive.subTab = tab || "matriks";
+  state.smlLive.toast = null;
+  if(tab === "upload"){
+    state.smlLive.formYear = state.smlLive.selectedYear || "2026";
+    ensureSmlFormSelection();
+  }
+  render();
+}
+
+function ensureSmlFormSelection(){
+  const live = getSmlLive();
+  const subs = live.subClauses || [];
+  if(!subs.length) return;
+  let sub = subs.find(s=>s.klausul === state.smlLive.formKlausul);
+  if(!sub){
+    sub = subs.find(s=>s.belum > 0) || subs[0];
+    state.smlLive.formKlausul = sub.klausul;
+  }
+  const evs = sub.evidence || [];
+  if(!evs.some(e=>e.text === state.smlLive.formItem)){
+    const miss = evs.find(e=>!e.done);
+    state.smlLive.formItem = miss ? miss.text : (evs[0] ? evs[0].text : "");
+  }
+}
+
+function openSmlUpload(klausul, itemBukti){
+  state.smlLive.subTab = "upload";
+  state.smlLive.formYear = state.smlLive.selectedYear || "2026";
+  if(klausul) state.smlLive.formKlausul = klausul;
+  if(itemBukti) state.smlLive.formItem = itemBukti;
+  else {
+    state.smlLive.formItem = "";
+    ensureSmlFormSelection();
+  }
+  state.smlLive.toast = null;
+  render();
+  setTimeout(()=>{
+    const el = document.getElementById("sml-upload-card");
+    if(el) el.scrollIntoView({ behavior:"smooth", block:"start" });
+  }, 50);
+}
+
+function onSmlFormKlausulChange(klausul){
+  state.smlLive.formKlausul = klausul;
+  state.smlLive.formItem = "";
+  ensureSmlFormSelection();
+  render();
+}
+
+async function onSmlFilesSelected(inputEl){
+  const list = Array.from(inputEl.files || []);
+  if(!list.length) return;
+  const maxAllowed = 3 - (state.smlLive.formFiles || []).length;
+  if(maxAllowed <= 0){
+    state.smlLive.toast = { ok:false, msg:"Maksimal 3 file dalam sekali upload." };
+    render(); return;
+  }
+  const picked = list.slice(0, maxAllowed);
+  state.smlLive.toast = null;
+  try{
+    const processed = [];
+    for(const f of picked){
+      processed.push(await compressImageForUpload(f));
+    }
+    state.smlLive.formFiles = [...(state.smlLive.formFiles || []), ...processed];
+  }catch(err){
+    state.smlLive.toast = { ok:false, msg: err.message || "Gagal membaca file." };
+  }
+  render();
+}
+
+function removeSmlFile(idx){
+  state.smlLive.formFiles = (state.smlLive.formFiles || []).filter((_,i)=>i!==idx);
+  render();
+}
+
+async function submitSmlUpload(ev){
+  if(ev) ev.preventDefault();
+  if(state.smlLive.formBusy) return;
+  const year = (document.getElementById("sml-f-year") ? document.getElementById("sml-f-year").value : state.smlLive.formYear) || "2026";
+  const klausul = (document.getElementById("sml-f-klausul") ? document.getElementById("sml-f-klausul").value : state.smlLive.formKlausul) || "";
+  const itemBukti = (document.getElementById("sml-f-item") ? document.getElementById("sml-f-item").value : state.smlLive.formItem) || "";
+  const keterangan = (document.getElementById("sml-f-ket") ? document.getElementById("sml-f-ket").value : state.smlLive.formKet || "").trim();
+  const files = state.smlLive.formFiles || [];
+
+  state.smlLive.formYear = year;
+  state.smlLive.formKlausul = klausul;
+  state.smlLive.formItem = itemBukti;
+  state.smlLive.formKet = keterangan;
+
+  if(!klausul || !itemBukti){
+    state.smlLive.toast = { ok:false, msg:"Pilih Sub-Klausul dan Item Bukti Pemenuhan terlebih dahulu." };
+    render(); return;
+  }
+  if(!files.length){
+    state.smlLive.toast = { ok:false, msg:"Pilih minimal 1 file bukti (PDF, Excel, Word, atau Foto)." };
+    render(); return;
+  }
+
+  state.smlLive.formBusy = true;
+  state.smlLive.toast = null;
+  render();
+
+  try{
+    const r = await fetch("/api/sml", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({
+        year,
+        klausul,
+        itemBukti,
+        keterangan,
+        files: files.map(f=>({ name:f.name, mimeType:f.mimeType, dataBase64:f.dataBase64 }))
+      })
+    });
+    const j = await r.json().catch(()=>({ ok:false, error:"Respons server tidak valid." }));
+    if(!r.ok || !j.ok){
+      throw new Error(j.error || "Gagal mengunggah evidence SML ke Google Drive.");
+    }
+    state.smlLive.formBusy = false;
+    state.smlLive.formFiles = [];
+    state.smlLive.formKet = "";
+    state.smlLive.selectedYear = year;
+    state.smlLive.toast = {
+      ok:true,
+      msg: j.message || `Evidence Klausul ${klausul} berhasil disimpan ke Google Drive (${year})!`,
+      link: (j.files && j.files[0] && j.files[0].url) || j.folderUrl || ""
+    };
+    await loadSml(true, true, year);
+  }catch(err){
+    state.smlLive.formBusy = false;
+    state.smlLive.toast = { ok:false, msg: err.message || String(err) };
+    render();
+  }
 }
 
 let charts={};
@@ -9928,11 +10066,13 @@ function sml(){
   if(sl.status==="idle") setTimeout(()=>loadSml(false, false, selYear), 15);
   const live = getSmlLive();
   const isLoading = sl.status==="loading";
+  const canWrite = Boolean(live.canWrite || sl.canWrite);
   const years = (sl.availableYears && sl.availableYears.length) ? sl.availableYears : ["2026","2025","2024","2023"];
   const sum = live.summary || { totalClauses:7, totalSubClauses:32, subComplete:4, subPartial:4, subMissing:24, totalBukti:110, totalTerpenuhi:25, totalBelum:85, totalDriveFiles:0, overallPct:23 };
   const clauses = live.clauses || [];
   const allSubs = live.subClauses || [];
 
+  const subTab = sl.subTab || "matriks";
   const fClause = sl.filterClause || "Semua";
   const fStatus = sl.filterStatus || "Semua";
   const expanded = sl.expanded || "";
@@ -9943,12 +10083,227 @@ function sml(){
     return true;
   });
 
+  // Daftar kekurangan (Gap Audit) — semua item bukti yang belum terpenuhi
+  const allGaps = [];
+  allSubs.forEach(s=>{
+    (s.evidence || []).forEach(ev=>{
+      if(!ev.done){
+        allGaps.push({
+          klausul: s.klausul,
+          major: s.major,
+          majorJudul: s.majorJudul,
+          judul: s.judul,
+          item: ev.text,
+          folderUrl: s.driveFolderUrl || live.yearFolderUrl || SML_DRIVE_URL
+        });
+      }
+    });
+  });
+  const filteredGaps = fClause === "Semua" ? allGaps : allGaps.filter(g=>g.major === fClause);
+
   const pctColor = (p)=> p >= 80 ? "#059669" : (p >= 30 ? "#005BAA" : (p > 0 ? "#D97706" : "#94A3B8"));
   const statusBadge = (st)=> st==="Terpenuhi"
     ? `<span class="badge" style="background:#ECFDF5;color:#047857">${icon("check",11,2.4)} Terpenuhi</span>`
     : st==="Parsial"
       ? `<span class="badge" style="background:#FFFBEB;color:#B45309">${icon("clock",11,2.2)} Parsial</span>`
       : `<span class="badge" style="background:#FEF2F2;color:#B91C1C">${icon("xcircle",11,2.2)} Belum</span>`;
+
+  // Siapkan pilihan form upload
+  const formYearChoices = [...new Set(["2027","2026","2025","2024","2023", ...years])].sort((a,b)=>Number(b)-Number(a));
+  const fYear = sl.formYear || selYear;
+  const fSubObj = allSubs.find(s=>s.klausul === sl.formKlausul) || allSubs.find(s=>s.belum > 0) || allSubs[0] || null;
+  const fKlausulVal = fSubObj ? fSubObj.klausul : "";
+  const fEvOptions = fSubObj ? (fSubObj.evidence || []) : [];
+  const fItemVal = fEvOptions.some(e=>e.text === sl.formItem) ? sl.formItem : ((fEvOptions.find(e=>!e.done) || fEvOptions[0] || {}).text || "");
+
+  const toastHtml = sl.toast ? `
+    <div style="margin-top:12px;padding:11px 14px;border-radius:10px;font-size:12.5px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:${sl.toast.ok?'#E6F8F1':'#FEF2F2'};color:${sl.toast.ok?'#047857':'#B91C1C'};border:1px solid ${sl.toast.ok?'#6EE7B7':'#FCA5A5'}">
+      <div style="display:flex;align-items:center;gap:8px">${icon(sl.toast.ok?"check":"alert",15,2.2)} <span>${escapeHtml(sl.toast.msg)}</span></div>
+      ${sl.toast.link ? `<a class="dok-mini-btn" href="${escapeHtml(sl.toast.link)}" target="_blank" rel="noopener">${icon("external",11,2.2)} Buka di Drive</a>` : ""}
+    </div>` : "";
+
+  const setupHtml = !canWrite ? `
+    <div class="note" style="margin-top:12px">
+      ${icon("alert",16,2)}
+      <div>
+        <b>Aktivasi Upload Otomatis ke Google Drive (1 Menit):</b> Pasang skrip <code>scripts/sml_apps_script.gs</code> sebagai <i>Web App</i> melalui menu <b>Ekstensi → Apps Script</b> pada spreadsheet Checklist SML, lalu simpan URL-nya di Vercel Environment Variable dengan nama <code>SML_APPS_SCRIPT_URL</code> dan redeploy.
+      </div>
+    </div>` : "";
+
+  let bodyTabHtml = "";
+  if(subTab === "upload"){
+    bodyTabHtml = `
+      <div class="bbm-form-card" id="sml-upload-card">
+        <div class="bbm-form-head">
+          <h3>${icon("shield",16,2.2,"#005BAA")} Upload Evidence Sistem Manajemen Lingkungan (ISO 14001:2015)</h3>
+          <span class="panel-tag">${canWrite ? "Terhubung Otomatis ke Drive" : "Siap Konfigurasi Webhook"}</span>
+        </div>
+
+        <form onsubmit="submitSmlUpload(event)">
+          <div class="bbm-form-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+            <div class="bbm-field">
+              <label for="sml-f-year">Tahun Evidence *</label>
+              <select id="sml-f-year" onchange="state.smlLive.formYear=this.value">
+                ${formYearChoices.map(y=>`<option value="${escapeHtml(y)}" ${fYear===y?'selected':''}>${escapeHtml(y)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="bbm-field">
+              <label for="sml-f-klausul">Sub-Klausul ISO 14001:2015 *</label>
+              <select id="sml-f-klausul" onchange="onSmlFormKlausulChange(this.value)">
+                ${allSubs.map(s=>`<option value="${escapeHtml(s.klausul)}" ${fKlausulVal===s.klausul?'selected':''}>${escapeHtml(s.klausul)} · ${escapeHtml(s.judul)} (${s.terpenuhi}/${s.totalBukti})</option>`).join("")}
+              </select>
+            </div>
+            <div class="bbm-field" style="grid-column:1 / -1">
+              <label for="sml-f-item">Item Bukti Pemenuhan *</label>
+              <select id="sml-f-item" onchange="state.smlLive.formItem=this.value">
+                ${fEvOptions.map(e=>`<option value="${escapeHtml(e.text)}" ${fItemVal===e.text?'selected':''}>${e.done ? "[Sudah] " : "[Belum] "}${escapeHtml(e.text)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="bbm-field" style="grid-column:1 / -1">
+              <label for="sml-f-ket">Keterangan (Opsional)</label>
+              <input id="sml-f-ket" type="text" placeholder="Contoh: Dokumen final ditandatangani Manager UPT Palembang" value="${escapeHtml(sl.formKet||"")}" oninput="state.smlLive.formKet=this.value" />
+            </div>
+          </div>
+
+          <div style="margin-top:12px;padding:13px 15px;border:1.5px dashed #93C5FD;border-radius:12px;background:#F8FAFC">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+              <div>
+                <div style="font-size:12.8px;font-weight:700;color:var(--ink)">File Evidence (PDF, Excel, Word, atau Foto — maks. 3 file, ≤3,5 MB/file) *</div>
+                <div style="font-size:11.3px;color:var(--muted);margin-top:2px">File otomatis dinamai standar (<code>${escapeHtml(fKlausulVal)}_..._${escapeHtml(fYear)}</code>) dan disimpan ke folder Drive Klausul ${escapeHtml(fKlausulVal.split(".")[0] || "")} Tahun ${escapeHtml(fYear)}.</div>
+              </div>
+              <label class="src-btn primary" style="cursor:pointer;margin:0">
+                ${icon("file",13,2.2)} Pilih File
+                <input type="file" accept=".pdf,.xlsx,.xls,.docx,.doc,image/*" multiple onchange="onSmlFilesSelected(this)" style="display:none">
+              </label>
+            </div>
+            ${(sl.formFiles && sl.formFiles.length) ? `
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+                ${sl.formFiles.map((f,idx)=>`
+                  <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;background:#E8F2FC;color:#00264D;font-size:12px;font-weight:600">
+                    ${icon("file",12,2,"#005BAA")} ${escapeHtml(f.name)} <span style="color:#64748B;font-weight:500">(${f.sizeKb} KB)</span>
+                    <button type="button" onclick="removeSmlFile(${idx})" style="border:none;background:none;color:#DC2626;cursor:pointer;font-weight:700;padding:0 2px" title="Hapus file">×</button>
+                  </span>`).join("")}
+              </div>` : `<div style="margin-top:8px;font-size:11.8px;color:#94A3B8">Belum ada file dipilih.</div>`}
+          </div>
+
+          <div class="bbm-form-foot">
+            <button type="submit" class="src-btn primary" ${sl.formBusy?"disabled":""} style="padding:10px 18px;font-weight:700">
+              ${icon(sl.formBusy?"clock":"check",14,2.3)} ${sl.formBusy ? "Mengunggah ke Google Drive…" : "Simpan & Upload ke Google Drive"}
+            </button>
+          </div>
+        </form>
+        ${toastHtml}
+        ${setupHtml}
+      </div>`;
+  } else if(subTab === "gap"){
+    bodyTabHtml = filteredGaps.length ? `
+      <div class="table-wrap">
+        ${tableToolbar(`Cari kekurangan evidence tahun ${selYear}…`, filteredGaps.length)}
+        <div class="table-scroll">
+          <table class="tbl-compact">
+            <thead>
+              <tr>
+                <th style="width:72px">Klausul</th>
+                <th style="width:220px">Persyaratan</th>
+                <th>Bukti yang Belum Terpenuhi (${escapeHtml(selYear)})</th>
+                <th style="width:110px;text-align:right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredGaps.map(g=>`<tr>
+                <td><span class="dok-code" style="width:auto;padding:0 7px">${escapeHtml(g.klausul)}</span></td>
+                <td>
+                  <div style="font-weight:700;color:var(--navy);font-size:12px">${escapeHtml(g.judul)}</div>
+                  <div class="dok-sub">Klausul ${escapeHtml(g.major)} · ${escapeHtml(g.majorJudul)}</div>
+                </td>
+                <td style="color:#991B1B;font-weight:600">${escapeHtml(g.item)}</td>
+                <td style="text-align:right">
+                  <button type="button" class="dok-mini-btn" data-kl="${escapeHtml(g.klausul)}" data-it="${escapeHtml(g.item)}" onclick="openSmlUpload(this.dataset.kl, this.dataset.it)">Upload →</button>
+                </td>
+              </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>` : `
+      <div class="chk-alert ok">
+        <div style="display:flex;align-items:center;gap:9px">
+          ${icon("check",16,2.3,"#059669")}
+          <div><b>100% Terpenuhi!</b> Tidak ada kekurangan bukti SML untuk ${fClause==="Semua"?"seluruh klausul":"Klausul "+escapeHtml(fClause)} pada tahun ${escapeHtml(selYear)}.</div>
+        </div>
+      </div>`;
+  } else {
+    bodyTabHtml = `
+      <div class="table-wrap">
+        ${tableToolbar(`Cari klausul atau bukti pemenuhan tahun ${selYear}…`, filteredSubs.length)}
+        <div class="table-scroll">
+          <table class="tbl-compact">
+            <thead>
+              <tr>
+                <th style="width:72px">Klausul</th>
+                <th>Persyaratan ISO 14001:2015</th>
+                <th class="num" style="width:82px">Bukti</th>
+                <th style="width:150px">Pemenuhan</th>
+                <th style="width:150px">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredSubs.length ? filteredSubs.map(s=>{
+                const col = pctColor(s.pct);
+                const isOpen = expanded === s.klausul;
+                const evList = s.evidence || [];
+                const folderHref = s.driveFolderUrl || live.yearFolderUrl || SML_DRIVE_URL;
+                return `<tr>
+                  <td><span class="dok-code" style="width:auto;padding:0 7px">${escapeHtml(s.klausul)}</span></td>
+                  <td>
+                    <div style="font-weight:700;color:var(--navy)">${escapeHtml(s.judul)}</div>
+                    <div class="dok-sub">Klausul ${escapeHtml(s.major)} · ${escapeHtml(s.majorJudul)}</div>
+                  </td>
+                  <td class="num" style="font-family:'IBM Plex Mono',monospace;font-weight:700;color:${col}">${s.terpenuhi}/${s.totalBukti}</td>
+                  <td>
+                    <div class="chk-prog">
+                      <div class="chk-bar"><div class="chk-bar-fill" style="width:${s.pct}%;background:${col}"></div></div>
+                      <span style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;font-weight:700;color:${col};min-width:34px;text-align:right">${s.pct}%</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:6px;justify-content:space-between">
+                      ${statusBadge(s.status)}
+                      <button type="button" class="dok-mini-btn sec" data-code="${escapeHtml(s.klausul)}" onclick="toggleSmlExpand(this.dataset.code)">${isOpen ? "Tutup" : "Bukti"}</button>
+                    </div>
+                  </td>
+                </tr>
+                ${isOpen ? `<tr>
+                  <td colspan="5" style="background:#FAFBFD;padding:8px 14px 12px !important">
+                    <div class="sml-ev-box">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                        <div style="font-size:11.2px;font-weight:700;color:#475569">Bukti Pemenuhan Klausul ${escapeHtml(s.klausul)} — Tahun ${escapeHtml(selYear)} (${s.terpenuhi}/${s.totalBukti} terpenuhi)</div>
+                        <div style="display:flex;align-items:center;gap:6px">
+                          <button type="button" class="dok-mini-btn" data-kl="${escapeHtml(s.klausul)}" onclick="openSmlUpload(this.dataset.kl, '')">+ Upload Bukti</button>
+                          <a class="dok-mini-btn sec" href="${escapeHtml(folderHref)}" target="_blank" rel="noopener">${icon("external",11,2.2)} Folder Drive</a>
+                        </div>
+                      </div>
+                      <ul class="sml-ev-list">
+                        ${evList.map(ev=>`<li class="sml-ev-item ${ev.done?'done':''}">
+                          <span style="flex-shrink:0;margin-top:2px">${ev.done ? icon("check",13,2.6,"#059669") : icon("xcircle",13,2,"#DC2626")}</span>
+                          <div style="min-width:0">
+                            <div>${escapeHtml(ev.text)}</div>
+                            ${ev.fileUrl
+                              ? `<a class="sml-file-link" href="${escapeHtml(ev.fileUrl)}" target="_blank" rel="noopener" title="${escapeHtml(ev.fileName)}">${icon("file",10.5,2.2)} ${escapeHtml(ev.fileName)} ${icon("external",10,2.2)}</a>`
+                              : (ev.done
+                                  ? `<span style="font-size:10.3px;color:#047857;font-weight:600">Terverifikasi pada Checklist SML</span>`
+                                  : `<div style="margin-top:3px"><button type="button" class="dok-mini-btn" data-kl="${escapeHtml(s.klausul)}" data-it="${escapeHtml(ev.text)}" onclick="openSmlUpload(this.dataset.kl, this.dataset.it)">Upload Bukti →</button></div>`)}
+                          </div>
+                        </li>`).join("")}
+                      </ul>
+                    </div>
+                  </td>
+                </tr>` : ""}`;
+              }).join("") : `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--muted)">Tidak ada klausul yang sesuai dengan filter saat ini.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
 
   const html = `
     <div class="em-hero">
@@ -9967,34 +10322,11 @@ function sml(){
           <div class="z-lbl">Sub-Klausul 100%</div>
           <div class="z-sub">${sum.subPartial} parsial · ${sum.subMissing} belum</div>
         </div>
-        <div class="em-zone">
-          <div class="z-num">${sum.totalDriveFiles != null ? sum.totalDriveFiles : "–"}</div>
-          <div class="z-lbl">File Evidence Drive</div>
-          <div class="z-sub">Folder Tahun ${escapeHtml(selYear)}</div>
+        <div class="em-zone" style="cursor:pointer" onclick="setSmlSubTab('gap')" title="Klik untuk melihat daftar bukti yang belum terpenuhi">
+          <div class="z-num" style="color:${allGaps.length>0?'#FDE68A':'#6EE7B7'}">${allGaps.length}</div>
+          <div class="z-lbl">Gap Belum Terpenuhi</div>
+          <div class="z-sub">${sum.totalDriveFiles != null ? sum.totalDriveFiles+" file di Drive" : "Klik lihat daftar"}</div>
         </div>
-      </div>
-    </div>
-
-    <div class="em-filter-bar">
-      <div class="em-filter-group">
-        <div class="em-tabs" style="margin:0">
-          ${years.map(y=>`<button type="button" class="em-tab ${selYear===y?'active':''}" onclick="setSmlYear('${escapeHtml(y)}')">${escapeHtml(y)}</button>`).join("")}
-        </div>
-        <select class="em-select" onchange="setSmlFilter('filterClause', this.value)" title="Filter Klausul Utama">
-          <option value="Semua" ${fClause==="Semua"?"selected":""}>Semua Klausul (4–10)</option>
-          ${clauses.map(c=>`<option value="${escapeHtml(c.klausul)}" ${fClause===c.klausul?"selected":""}>Klausul ${escapeHtml(c.klausul)} · ${escapeHtml(c.judul)} (${c.pct}%)</option>`).join("")}
-        </select>
-        <select class="em-select" onchange="setSmlFilter('filterStatus', this.value)" title="Filter Status Pemenuhan">
-          <option value="Semua" ${fStatus==="Semua"?"selected":""}>Semua Status</option>
-          <option value="Terpenuhi" ${fStatus==="Terpenuhi"?"selected":""}>Terpenuhi (100%)</option>
-          <option value="Parsial" ${fStatus==="Parsial"?"selected":""}>Parsial</option>
-          <option value="Belum" ${fStatus==="Belum"?"selected":""}>Belum Terpenuhi (0%)</option>
-        </select>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <button class="src-btn" onclick="loadSml(true, true, '${escapeHtml(selYear)}')" ${isLoading?"disabled":""}>${icon("refresh",13,2.2)} ${isLoading ? "Memuat…" : "Segarkan"}</button>
-        <a class="src-btn" href="${escapeHtml(live.yearFolderUrl || SML_DRIVE_URL)}" target="_blank" rel="noopener">${icon("external",12,2.2)} Folder Evidence ${escapeHtml(selYear)}</a>
-        <a class="src-btn" href="${escapeHtml(live.spreadsheetUrl || SML_SHEET_URL)}" target="_blank" rel="noopener">${icon("external",12,2.2)} Checklist Audit</a>
       </div>
     </div>
 
@@ -10022,74 +10354,35 @@ function sml(){
         </div>
         <span class="panel-tag">ISO 14001:2015 · Klausul 4–10</span>
       </div>
-      <div class="chart-box" style="height:220px"><canvas id="c_smlKlausul"></canvas></div>
+      <div class="chart-box" style="height:215px"><canvas id="c_smlKlausul"></canvas></div>
     </div>
 
-    <div class="table-wrap">
-      ${tableToolbar(`Cari klausul atau bukti pemenuhan tahun ${selYear}…`, filteredSubs.length)}
-      <div class="table-scroll">
-        <table class="tbl-compact">
-          <thead>
-            <tr>
-              <th style="width:72px">Klausul</th>
-              <th>Persyaratan ISO 14001:2015</th>
-              <th class="num" style="width:82px">Bukti</th>
-              <th style="width:150px">Pemenuhan</th>
-              <th style="width:150px">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${filteredSubs.length ? filteredSubs.map(s=>{
-              const col = pctColor(s.pct);
-              const isOpen = expanded === s.klausul;
-              const evList = s.evidence || [];
-              const folderHref = s.driveFolderUrl || live.yearFolderUrl || SML_DRIVE_URL;
-              return `<tr>
-                <td><span class="dok-code" style="width:auto;padding:0 7px">${escapeHtml(s.klausul)}</span></td>
-                <td>
-                  <div style="font-weight:700;color:var(--navy)">${escapeHtml(s.judul)}</div>
-                  <div class="dok-sub">Klausul ${escapeHtml(s.major)} · ${escapeHtml(s.majorJudul)}</div>
-                </td>
-                <td class="num" style="font-family:'IBM Plex Mono',monospace;font-weight:700;color:${col}">${s.terpenuhi}/${s.totalBukti}</td>
-                <td>
-                  <div class="chk-prog">
-                    <div class="chk-bar"><div class="chk-bar-fill" style="width:${s.pct}%;background:${col}"></div></div>
-                    <span style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;font-weight:700;color:${col};min-width:34px;text-align:right">${s.pct}%</span>
-                  </div>
-                </td>
-                <td>
-                  <div style="display:flex;align-items:center;gap:6px;justify-content:space-between">
-                    ${statusBadge(s.status)}
-                    <button type="button" class="dok-mini-btn sec" data-code="${escapeHtml(s.klausul)}" onclick="toggleSmlExpand(this.dataset.code)">${isOpen ? "Tutup" : "Bukti"}</button>
-                  </div>
-                </td>
-              </tr>
-              ${isOpen ? `<tr>
-                <td colspan="5" style="background:#FAFBFD;padding:8px 14px 12px !important">
-                  <div class="sml-ev-box">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-                      <div style="font-size:11.2px;font-weight:700;color:#475569">Bukti Pemenuhan Klausul ${escapeHtml(s.klausul)} — Tahun ${escapeHtml(selYear)} (${s.terpenuhi}/${s.totalBukti} terpenuhi)</div>
-                      <a class="dok-mini-btn" href="${escapeHtml(folderHref)}" target="_blank" rel="noopener">${icon("external",11,2.2)} Buka Folder Drive</a>
-                    </div>
-                    <ul class="sml-ev-list">
-                      ${evList.map(ev=>`<li class="sml-ev-item ${ev.done?'done':''}">
-                        <span style="flex-shrink:0;margin-top:2px">${ev.done ? icon("check",13,2.6,"#059669") : icon("xcircle",13,2,"#DC2626")}</span>
-                        <div style="min-width:0">
-                          <div>${escapeHtml(ev.text)}</div>
-                          ${ev.fileUrl
-                            ? `<a class="sml-file-link" href="${escapeHtml(ev.fileUrl)}" target="_blank" rel="noopener" title="${escapeHtml(ev.fileName)}">${icon("file",10.5,2.2)} ${escapeHtml(ev.fileName)} ${icon("external",10,2.2)}</a>`
-                            : (ev.done ? `<span style="font-size:10.3px;color:#047857;font-weight:600">Terverifikasi pada Checklist SML</span>` : `<span style="font-size:10.3px;color:#94A3B8">Belum ditemukan pada folder ${escapeHtml(selYear)}</span>`)}
-                        </div>
-                      </li>`).join("")}
-                    </ul>
-                  </div>
-                </td>
-              </tr>` : ""}`;
-            }).join("") : `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--muted)">Tidak ada klausul yang sesuai dengan filter saat ini.</td></tr>`}
-          </tbody>
-        </table>
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        <div class="em-tabs" style="margin:0">
+          ${years.map(y=>`<button type="button" class="em-tab ${selYear===y?'active':''}" onclick="setSmlYear('${escapeHtml(y)}')">${escapeHtml(y)}</button>`).join("")}
+        </div>
+        <div class="em-tabs" style="margin:0">
+          <button type="button" class="em-tab ${subTab==='matriks'?'active':''}" onclick="setSmlSubTab('matriks')">Matriks Klausul</button>
+          <button type="button" class="em-tab ${subTab==='gap'?'active':''}" onclick="setSmlSubTab('gap')">Gap Audit <span class="cnt">${filteredGaps.length}</span></button>
+          <button type="button" class="em-tab ${subTab==='upload'?'active':''}" onclick="setSmlSubTab('upload')">+ Upload Evidence</button>
+        </div>
+        ${subTab==="matriks" ? `
+          <select class="em-select" onchange="setSmlFilter('filterStatus', this.value)" title="Filter Status Pemenuhan">
+            <option value="Semua" ${fStatus==="Semua"?"selected":""}>Semua Status</option>
+            <option value="Terpenuhi" ${fStatus==="Terpenuhi"?"selected":""}>Terpenuhi (100%)</option>
+            <option value="Parsial" ${fStatus==="Parsial"?"selected":""}>Parsial</option>
+            <option value="Belum" ${fStatus==="Belum"?"selected":""}>Belum Terpenuhi (0%)</option>
+          </select>` : ""}
       </div>
-    </div>`;
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn" onclick="loadSml(true, true, '${escapeHtml(selYear)}')" ${isLoading?"disabled":""}>${icon("refresh",13,2.2)} ${isLoading ? "Memuat…" : "Segarkan"}</button>
+        <a class="src-btn" href="${escapeHtml(live.yearFolderUrl || SML_DRIVE_URL)}" target="_blank" rel="noopener">${icon("external",12,2.2)} Folder ${escapeHtml(selYear)}</a>
+        <a class="src-btn" href="${escapeHtml(live.spreadsheetUrl || SML_SHEET_URL)}" target="_blank" rel="noopener">${icon("external",12,2.2)} Checklist SML</a>
+      </div>
+    </div>
+
+    ${bodyTabHtml}`;
 
   return {
     html,
