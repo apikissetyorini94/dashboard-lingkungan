@@ -1361,7 +1361,7 @@ let state = {
   lb3Live:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, rintekScope:"core", timbulanTps:"Semua", timbulanTab:"matriks", ketentuanScope:"core", ketentuanTab:"izin", previewPdfUrl:"", previewPdfTitle:""},
   dokLive:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, subTab:"matriks", filterDoc:"Semua", filterJenis:"Semua", filterWilayah:"Semua", filterKat:"Semua", previewPdfUrl:"", previewPdfTitle:""},
   kehatiLive:{status:"idle", source:"demo", canWrite:false, updatedAt:null, err:null, data:null, selectedYear:"2026", formTahun:"2026", formSpesies:"", formJumlah:"", formMode:"add", formBusy:false, toast:null},
-  smlLive:{status:"idle", source:"demo", canWrite:false, updatedAt:null, err:null, data:null, selectedYear:"2026", availableYears:["2026","2025","2024","2023"], byYear:{}, subTab:"matriks", filterClause:"Semua", filterStatus:"Semua", expanded:"", formYear:"2026", formKlausul:"5.2", formItem:"", formKet:"", formFiles:[], formBusy:false, toast:null},
+  smlLive:{status:"idle", source:"demo", canWrite:false, hasFolder2027:false, initBusy:false, updatedAt:null, err:null, data:null, selectedYear:"2026", availableYears:["2027","2026","2025","2024","2023"], byYear:{}, subTab:"matriks", filterClause:"Semua", filterStatus:"Semua", expanded:"", formYear:"2026", formKlausul:"5.2", formItem:"", formKet:"", formFiles:[], formBusy:false, toast:null},
   lapCheck:{ month:"all", scope:"gi", ultg:"Semua", status:"Semua" }
 };
 
@@ -4331,6 +4331,7 @@ async function loadSml(force, nocache, yearOverride){
       status:"ready",
       source:"google_sheets",
       canWrite: Boolean(data.canWrite),
+      hasFolder2027: Boolean(data.hasFolder2027),
       selectedYear: yr,
       availableYears: (Array.isArray(data.availableYears) && data.availableYears.length) ? data.availableYears : state.smlLive.availableYears,
       byYear: nextByYear,
@@ -4534,6 +4535,38 @@ async function onSmlFilesSelected(inputEl){
 function removeSmlFile(idx){
   state.smlLive.formFiles = (state.smlLive.formFiles || []).filter((_,i)=>i!==idx);
   render();
+}
+
+async function initSmlFolder2027(){
+  if(state.smlLive.initBusy) return;
+  state.smlLive.initBusy = true;
+  state.smlLive.toast = null;
+  render();
+  try{
+    const r = await fetch("/api/sml", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ action:"init2027", year:"2027" })
+    });
+    const j = await r.json().catch(()=>({ ok:false, error:"Respons server tidak valid." }));
+    if(!r.ok || !j.ok){
+      throw new Error(j.error || "Gagal membuat folder SML 2027 di Google Drive.");
+    }
+    state.smlLive.initBusy = false;
+    state.smlLive.hasFolder2027 = true;
+    state.smlLive.selectedYear = "2027";
+    state.smlLive.formYear = "2027";
+    state.smlLive.toast = {
+      ok:true,
+      msg: j.message || 'Folder "SML 2027" beserta 7 Klausul & 32 sub-folder kriteria berhasil dibuat di Google Drive!',
+      link: j.folderUrl || ""
+    };
+    await loadSml(true, true, "2027");
+  }catch(err){
+    state.smlLive.initBusy = false;
+    state.smlLive.toast = { ok:false, msg: err.message || String(err) };
+    render();
+  }
 }
 
 async function submitSmlUpload(ev){
@@ -10067,7 +10100,8 @@ function sml(){
   const live = getSmlLive();
   const isLoading = sl.status==="loading";
   const canWrite = Boolean(live.canWrite || sl.canWrite);
-  const years = (sl.availableYears && sl.availableYears.length) ? sl.availableYears : ["2026","2025","2024","2023"];
+  const hasFolder2027 = Boolean(live.hasFolder2027 || sl.hasFolder2027);
+  const years = (sl.availableYears && sl.availableYears.length) ? sl.availableYears : ["2027","2026","2025","2024","2023"];
   const sum = live.summary || { totalClauses:7, totalSubClauses:32, subComplete:4, subPartial:4, subMissing:24, totalBukti:110, totalTerpenuhi:25, totalBelum:85, totalDriveFiles:0, overallPct:23 };
   const clauses = live.clauses || [];
   const allSubs = live.subClauses || [];
@@ -10126,8 +10160,19 @@ function sml(){
     <div class="note" style="margin-top:12px">
       ${icon("alert",16,2)}
       <div>
-        <b>Aktivasi Upload Otomatis ke Google Drive (1 Menit):</b> Pasang skrip <code>scripts/sml_apps_script.gs</code> sebagai <i>Web App</i> melalui menu <b>Ekstensi → Apps Script</b> pada spreadsheet Checklist SML, lalu simpan URL-nya di Vercel Environment Variable dengan nama <code>SML_APPS_SCRIPT_URL</code> dan redeploy.
+        <b>Aktivasi Upload & Buat Folder 2027 Otomatis (1 Menit):</b> Pasang skrip <code>scripts/sml_apps_script.gs</code> sebagai <i>Web App</i> melalui menu <b>Ekstensi → Apps Script</b> pada spreadsheet Checklist SML, lalu simpan URL-nya di Vercel Environment Variable dengan nama <code>SML_APPS_SCRIPT_URL</code> dan redeploy.
       </div>
+    </div>` : "";
+
+  const folder2027Banner = (!hasFolder2027 && (selYear === "2027" || (subTab === "upload" && fYear === "2027"))) ? `
+    <div class="chk-alert warn" style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:9px;flex:1;min-width:240px">
+        ${icon("alert",16,2.2,"#D97706")}
+        <div><b>Folder SML 2027 belum dibuat di Google Drive.</b> Klik tombol di kanan untuk otomatis membuat folder <b>SML 2027</b> lengkap dengan <b>7 folder Klausul Utama (4–10)</b> dan <b>32 sub-folder kriteria</b> sesuai ISO 14001:2015.</div>
+      </div>
+      <button type="button" class="src-btn primary" onclick="initSmlFolder2027()" ${sl.initBusy?"disabled":""}>
+        ${icon(sl.initBusy?"clock":"sparkles",13,2.2)} ${sl.initBusy ? "Membuat Folder 2027…" : "+ Buat Folder SML 2027 (7 Klausul · 32 Sub-Folder)"}
+      </button>
     </div>` : "";
 
   let bodyTabHtml = "";
@@ -10382,6 +10427,8 @@ function sml(){
       </div>
     </div>
 
+    ${folder2027Banner}
+    ${subTab !== "upload" && toastHtml ? `<div style="margin-bottom:14px">${toastHtml}</div>` : ""}
     ${bodyTabHtml}`;
 
   return {

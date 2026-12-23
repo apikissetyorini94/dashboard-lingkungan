@@ -1,6 +1,8 @@
 /**
  * Google Apps Script — Web App untuk Dashboard Lingkungan PLN UPT Palembang
- * Modul: Sistem Manajemen Lingkungan (ISO 14001:2015) — Upload Evidence Otomatis per Tahun & Klausul
+ * Modul: Sistem Manajemen Lingkungan (ISO 14001:2015)
+ *        - Pembuatan Otomatis Folder "SML 2027" + 7 Klausul Utama + 32 Sub-Folder Kriteria
+ *        - Upload Evidence Otomatis per Tahun & Sub-Klausul
  *
  * Folder Induk Google Drive Evidence SML:
  * https://drive.google.com/drive/folders/1ae5CVif4KhE7Ehgf83psbhiCzW4sa2OI
@@ -8,16 +10,16 @@
  * Spreadsheet Checklist Audit SML:
  * https://docs.google.com/spreadsheets/d/1qWBj-Eg8TTWrMKnwKkkJmFYAeGZiaW9jhrJPdayIMME/edit#gid=572850963
  *
- * Cara Pasang (1–2 menit):
- * 1. Buka Spreadsheet Checklist SML di atas -> menu "Ekstensi" -> "Apps Script"
- *    (atau buka https://script.google.com/ dengan akun Google pemilik/editor folder Drive di atas).
+ * Cara Pasang / Update (1–2 menit):
+ * 1. Buka Spreadsheet Checklist SML di atas -> menu "Ekstensi" -> "Apps Script".
  * 2. Hapus isi editor, paste SELURUH kode ini, lalu tekan Ctrl+S untuk menyimpan.
- * 3. Klik tombol biru "Deploy" -> "New deployment" -> ikon gerigi -> pilih "Web app":
- *    - Description    : Upload Evidence SML ISO 14001:2015
+ * 3. (Opsional) Pilih fungsi "setupFolder2027" di toolbar atas lalu klik "Run"
+ *    untuk langsung membuat folder "SML 2027" beserta 7 folder Klausul & 32 sub-folder kriteria.
+ * 4. Klik "Deploy" -> "New deployment" (atau "Manage deployments" -> edit -> "New version") -> "Web app":
  *    - Execute as     : Me (email Anda)
  *    - Who has access : Anyone
- *    Klik "Deploy" lalu izinkan akses Google Drive & Sheets ("Advanced" -> "Go to ... (unsafe)" -> "Allow").
- * 4. Salin "Web app URL" (berakhiran /exec), lalu tambahkan di Vercel Environment Variables:
+ *    Klik "Deploy" & izinkan akses Google Drive & Sheets.
+ * 5. Salin "Web app URL" (/exec) ke Vercel Environment Variables:
  *    - Key   : SML_APPS_SCRIPT_URL
  *    - Value : https://script.google.com/macros/s/.../exec
  *    Lalu Redeploy di Vercel.
@@ -26,6 +28,149 @@
 var ROOT_DRIVE_ID = "1ae5CVif4KhE7Ehgf83psbhiCzW4sa2OI";
 var CHECKLIST_SHEET_ID = "1qWBj-Eg8TTWrMKnwKkkJmFYAeGZiaW9jhrJPdayIMME";
 var LOG_TAB_NAME = "Log_Evidence_SML";
+
+// Struktur baku ISO 14001:2015 — 7 Klausul Utama & 32 Sub-Folder Kriteria
+var SML_FOLDER_BLUEPRINT = [
+  {
+    major: "4",
+    folderName: "Klausul 4 - Konteks Organisasi",
+    subs: [
+      { code: "4.1", name: "4.1 Memahami organisasi dan konteksnya" },
+      { code: "4.2", name: "4.2 Kebutuhan & harapan pihak berkepentingan" },
+      { code: "4.3", name: "4.3 Menentukan lingkup SML" },
+      { code: "4.4", name: "4.4 Sistem manajemen lingkungan" }
+    ]
+  },
+  {
+    major: "5",
+    folderName: "Klausul 5 - Kepemimpinan",
+    subs: [
+      { code: "5.1", name: "5.1 Kepemimpinan dan komitmen" },
+      { code: "5.2", name: "5.2 Kebijakan lingkungan" },
+      { code: "5.3", name: "5.3 Peran, tanggung jawab & kewenangan" }
+    ]
+  },
+  {
+    major: "6",
+    folderName: "Klausul 6 - Perencanaan",
+    subs: [
+      { code: "6.1.1", name: "6.1.1 Peluang & risiko (Umum)" },
+      { code: "6.1.2", name: "6.1.2 Aspek lingkungan" },
+      { code: "6.1.3", name: "6.1.3 Kewajiban penaatan" },
+      { code: "6.1.4", name: "6.1.4 Tindakan perencanaan" },
+      { code: "6.2.1", name: "6.2.1 Sasaran lingkungan" },
+      { code: "6.2.2", name: "6.2.2 Perencanaan pencapaian sasaran" }
+    ]
+  },
+  {
+    major: "7",
+    folderName: "Klausul 7 - Dukungan",
+    subs: [
+      { code: "7.1", name: "7.1 Sumber daya" },
+      { code: "7.2", name: "7.2 Kompetensi" },
+      { code: "7.3", name: "7.3 Kepedulian" },
+      { code: "7.4.1", name: "7.4.1 Komunikasi (Umum)" },
+      { code: "7.4.2", name: "7.4.2 Komunikasi internal" },
+      { code: "7.4.3", name: "7.4.3 Komunikasi eksternal" },
+      { code: "7.5.1", name: "7.5.1 Informasi terdokumentasi (Umum)" },
+      { code: "7.5.2", name: "7.5.2 Pembuatan & pemutakhiran" },
+      { code: "7.5.3", name: "7.5.3 Pengendalian informasi terdokumentasi" }
+    ]
+  },
+  {
+    major: "8",
+    folderName: "Klausul 8 - Operasi",
+    subs: [
+      { code: "8.1", name: "8.1 Perencanaan & pengendalian operasional" },
+      { code: "8.2", name: "8.2 Kesiagaan & tanggap darurat" }
+    ]
+  },
+  {
+    major: "9",
+    folderName: "Klausul 9 - Evaluasi Kinerja",
+    subs: [
+      { code: "9.1.1", name: "9.1.1 Pemantauan, pengukuran & evaluasi" },
+      { code: "9.1.2", name: "9.1.2 Evaluasi penaatan" },
+      { code: "9.2.1", name: "9.2.1 Audit internal (Umum)" },
+      { code: "9.2.2", name: "9.2.2 Program audit internal" },
+      { code: "9.3", name: "9.3 Tinjauan manajemen" }
+    ]
+  },
+  {
+    major: "10",
+    folderName: "Klausul 10 - Perbaikan",
+    subs: [
+      { code: "10.1", name: "10.1 Umum" },
+      { code: "10.2", name: "10.2 Ketidaksesuaian & tindakan korektif" },
+      { code: "10.3", name: "10.3 Perbaikan berkelanjutan" }
+    ]
+  }
+];
+
+/**
+ * Jalankan fungsi ini sekali (atau otomatis via tombol di Dashboard) untuk membuat:
+ * - Folder "SML 2027" di dalam folder induk Evidence SML
+ * - 7 folder Klausul Utama (Klausul 4 s.d. Klausul 10)
+ * - 32 sub-folder kriteria per sub-klausul (4.1 s.d. 10.3)
+ * Aman dijalankan berulang (idempotent — tidak menduplikasi folder yang sudah ada).
+ */
+function setupFolder2027() {
+  return setupFolderYear("2027");
+}
+
+function setupFolderYear(year) {
+  var yr = String(year || "2027").trim();
+  var root = DriveApp.getFolderById(ROOT_DRIVE_ID);
+  var yearFolder = findFolderByRegex(root, new RegExp("\\b" + yr + "\\b"));
+  if (!yearFolder) {
+    yearFolder = root.createFolder("SML " + yr);
+  }
+  setPublicViewSafe(yearFolder);
+
+  var createdClauses = 0;
+  var createdSubs = 0;
+  var totalSubs = 0;
+
+  for (var i = 0; i < SML_FOLDER_BLUEPRINT.length; i++) {
+    var bp = SML_FOLDER_BLUEPRINT[i];
+    var clauseFolder = findFolderByRegex(
+      yearFolder,
+      new RegExp("kl?asul\\s*" + bp.major + "\\b", "i")
+    );
+    if (!clauseFolder) {
+      clauseFolder = yearFolder.createFolder(bp.folderName);
+      createdClauses++;
+    }
+    setPublicViewSafe(clauseFolder);
+
+    for (var j = 0; j < bp.subs.length; j++) {
+      totalSubs++;
+      var subSpec = bp.subs[j];
+      var existingSub = findFolderByRegex(
+        clauseFolder,
+        new RegExp("^" + escapeRegex(subSpec.code) + "(?:\\b|\\s|$)")
+      );
+      if (!existingSub) {
+        existingSub = clauseFolder.createFolder(subSpec.name);
+        createdSubs++;
+      }
+      setPublicViewSafe(existingSub);
+    }
+  }
+
+  getOrCreateLogSheet();
+
+  return {
+    year: yr,
+    folderId: yearFolder.getId(),
+    folderName: yearFolder.getName(),
+    folderUrl: yearFolder.getUrl(),
+    totalClauses: SML_FOLDER_BLUEPRINT.length,
+    totalSubs: totalSubs,
+    createdClauses: createdClauses,
+    createdSubs: createdSubs
+  };
+}
 
 function doGet(e) {
   try {
@@ -65,6 +210,27 @@ function doGet(e) {
 function doPost(e) {
   try {
     var data = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : "{}");
+    var action = String(data.action || "upload").trim();
+
+    if (action === "init2027" || action === "initYear") {
+      var targetYr = String(data.year || "2027").trim();
+      if (!/^20\d{2}$/.test(targetYr)) {
+        return jsonOut({ ok: false, error: "Tahun folder tidak valid." });
+      }
+      var res = setupFolderYear(targetYr);
+      return jsonOut({
+        ok: true,
+        year: res.year,
+        folderId: res.folderId,
+        folderUrl: res.folderUrl,
+        totalClauses: res.totalClauses,
+        totalSubs: res.totalSubs,
+        createdClauses: res.createdClauses,
+        createdSubs: res.createdSubs,
+        message: 'Folder "' + res.folderName + '" siap digunakan (' + res.totalClauses + ' Klausul Utama & ' + res.totalSubs + ' sub-folder kriteria ISO 14001:2015)!'
+      });
+    }
+
     var year = String(data.year || "2026").trim();
     var klausul = String(data.klausul || "").trim().replace(/,/g, ".");
     var itemBukti = String(data.itemBukti || "").trim();
@@ -72,7 +238,7 @@ function doPost(e) {
     var files = Array.isArray(data.files) ? data.files : [];
 
     if (!/^20\d{2}$/.test(year)) {
-      return jsonOut({ ok: false, error: "Tahun evidence tidak valid (contoh: 2026)." });
+      return jsonOut({ ok: false, error: "Tahun evidence tidak valid (contoh: 2026 atau 2027)." });
     }
     if (!/^\d+(?:\.\d+)*$/.test(klausul)) {
       return jsonOut({ ok: false, error: "Nomor klausul wajib dipilih." });
@@ -152,11 +318,27 @@ function doPost(e) {
   }
 }
 
+function getBlueprintClause(major) {
+  for (var i = 0; i < SML_FOLDER_BLUEPRINT.length; i++) {
+    if (SML_FOLDER_BLUEPRINT[i].major === String(major)) return SML_FOLDER_BLUEPRINT[i];
+  }
+  return null;
+}
+
+function getBlueprintSub(major, klausul) {
+  var bp = getBlueprintClause(major);
+  if (!bp) return null;
+  for (var j = 0; j < bp.subs.length; j++) {
+    if (bp.subs[j].code === klausul) return bp.subs[j];
+  }
+  return null;
+}
+
 /**
  * Cari atau buat folder tujuan:
- * Root -> Tahun (mis. "SML 2026" atau "2025/AUDITEE 2025" atau "SML 2027")
- *      -> Klausul X (cocokkan "Klausul X" / "Klasul X" / "klausul X")
- *      -> Sub-klausul jika sudah ada folder spesifik (mis. "4.1", "5.2", "7.2 Kompetensi", "9.1")
+ * Root -> Tahun (mis. "SML 2027", "SML 2026", atau "2025/AUDITEE 2025")
+ *      -> Klausul X
+ *      -> Sub-folder kriteria (otomatis dibuat jika tahun >= 2027 atau jika sudah ada)
  */
 function resolveTargetDriveFolder(year, major, klausul) {
   var root = DriveApp.getFolderById(ROOT_DRIVE_ID);
@@ -179,21 +361,27 @@ function resolveTargetDriveFolder(year, major, klausul) {
     }
   }
 
+  var bpClause = getBlueprintClause(major);
   var clauseFolder = findFolderByRegex(
     baseForClause,
     new RegExp("kl?asul\\s*" + major + "\\b", "i")
   );
   if (!clauseFolder) {
-    clauseFolder = baseForClause.createFolder("Klausul " + major);
+    clauseFolder = baseForClause.createFolder(bpClause ? bpClause.folderName : ("Klausul " + major));
     setPublicViewSafe(clauseFolder);
   }
 
-  // Jika sudah ada subfolder spesifik untuk sub-klausul ini (mis. "4.1", "5.2", "7.2 Kompetensi", "9.1")
   var parts = klausul.split(".");
   var prefix2 = parts.length >= 2 ? (parts[0] + "." + parts[1]) : klausul;
   var subFolder =
     findFolderByRegex(clauseFolder, new RegExp("^" + escapeRegex(klausul) + "(?:\\b|\\s|$)")) ||
     findFolderByRegex(clauseFolder, new RegExp("^" + escapeRegex(prefix2) + "(?:\\b|\\s|$)"));
+
+  if (!subFolder && Number(year) >= 2027) {
+    var bpSub = getBlueprintSub(major, klausul);
+    subFolder = clauseFolder.createFolder(bpSub ? bpSub.name : klausul);
+    setPublicViewSafe(subFolder);
+  }
 
   return subFolder || clauseFolder;
 }
@@ -256,9 +444,7 @@ function tryTickChecklistSheet(klausul, itemBukti) {
         return true;
       }
     }
-  } catch (e) {
-    // Abaikan jika Sheet1 berbeda format; data utama tetap aman di Log_Evidence_SML & Google Drive
-  }
+  } catch (e) {}
   return false;
 }
 

@@ -669,7 +669,7 @@ module.exports = async (req, res) => {
   const rootDriveId = process.env.SML_DRIVE_FOLDER_ID || DEFAULT_DRIVE_ROOT_ID;
   const appsScriptUrl = (process.env.SML_APPS_SCRIPT_URL || "").trim();
 
-  // POST: Upload file evidence SML ke Google Drive & catat otomatis di Checklist SML via Apps Script
+  // POST: Inisialisasi folder 2027 (7 Klausul + 32 sub-folder kriteria) ATAU upload file evidence SML ke Google Drive
   if (req.method === "POST") {
     if (!appsScriptUrl) {
       return res.status(503).json({
@@ -680,6 +680,34 @@ module.exports = async (req, res) => {
     }
     try {
       const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
+      const action = String(body.action || "upload").trim();
+
+      if (action === "init2027" || action === "initYear") {
+        const year = String(body.year || "2027").trim();
+        if (!/^20\d{2}$/.test(year)) {
+          return res.status(400).json({ ok: false, error: "Tahun folder tidak valid." });
+        }
+        const upstream = await fetch(appsScriptUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "initYear", year }),
+          redirect: "follow",
+        });
+        const txt = await upstream.text();
+        let parsed;
+        try {
+          parsed = JSON.parse(txt);
+        } catch (_) {
+          return res.status(502).json({
+            ok: false,
+            error: "Respons Apps Script bukan JSON valid. Pastikan Deploy Web App diatur ke 'Anyone'.",
+            detail: txt.slice(0, 240),
+          });
+        }
+        if (!parsed.ok) return res.status(400).json(parsed);
+        return res.status(200).json(parsed);
+      }
+
       const year = String(body.year || "2026").trim();
       const klausul = String(body.klausul || "").trim();
       const itemBukti = String(body.itemBukti || "").trim();
@@ -699,7 +727,7 @@ module.exports = async (req, res) => {
       const upstream = await fetch(appsScriptUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ year, klausul, itemBukti, keterangan, files }),
+        body: JSON.stringify({ action: "upload", year, klausul, itemBukti, keterangan, files }),
         redirect: "follow",
       });
       const txt = await upstream.text();
@@ -718,7 +746,7 @@ module.exports = async (req, res) => {
     } catch (err) {
       return res.status(500).json({
         ok: false,
-        error: "Gagal mengunggah evidence SML ke Google Drive.",
+        error: "Gagal menghubungi Google Drive SML.",
         detail: err && err.message ? err.message : String(err),
       });
     }
@@ -758,13 +786,15 @@ module.exports = async (req, res) => {
     }
     yearFolders.sort((a, b) => Number(b.year) - Number(a.year));
 
-    const availableYears = yearFolders.map((y) => y.year);
-    const latestYear = availableYears[0] || "2026";
+    const hasFolder2027 = yearFolders.some((y) => y.year === "2027");
+    const detectedYears = yearFolders.map((y) => y.year);
+    const availableYears = [...new Set(["2027", ...detectedYears])].sort((a, b) => Number(b) - Number(a));
+    const latestExistingYear = detectedYears[0] || "2026";
     const activeYearFolder =
       yearFolders.find((y) => y.year === reqYear) ||
       (reqYear && /^20\d{2}$/.test(reqYear) ? null : yearFolders[0]) ||
       null;
-    const selectedYear = (reqYear && /^20\d{2}$/.test(reqYear)) ? reqYear : (activeYearFolder ? activeYearFolder.year : latestYear);
+    const selectedYear = (reqYear && /^20\d{2}$/.test(reqYear)) ? reqYear : (activeYearFolder ? activeYearFolder.year : latestExistingYear);
 
     // 3. Pindai folder bukti Drive & log upload resmi Apps Script secara paralel
     const [driveData, logRows] = await Promise.all([
@@ -772,7 +802,7 @@ module.exports = async (req, res) => {
       fetchLogFromAppsScript(appsScriptUrl, selectedYear),
     ]);
 
-    const parsed = parseSmlWithDrive(grid, driveData, logRows, selectedYear, selectedYear === latestYear);
+    const parsed = parseSmlWithDrive(grid, driveData, logRows, selectedYear, selectedYear === "2026");
 
     if (nocache) {
       res.setHeader("Cache-Control", "no-store, max-age=0");
@@ -783,6 +813,8 @@ module.exports = async (req, res) => {
     return res.status(200).json({
       source: "google_drive_and_sheets",
       canWrite: Boolean(appsScriptUrl),
+      hasFolder2027,
+      yearExists: Boolean(activeYearFolder),
       spreadsheetUrl: `https://docs.google.com/spreadsheets/d/${sheetId}/edit#gid=${gid}`,
       driveRootUrl: `https://drive.google.com/drive/folders/${rootDriveId}`,
       yearFolderUrl: driveData ? driveData.folderUrl : `https://drive.google.com/drive/folders/${rootDriveId}`,
