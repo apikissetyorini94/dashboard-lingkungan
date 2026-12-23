@@ -708,6 +708,72 @@ module.exports = async (req, res) => {
         return res.status(200).json(parsed);
       }
 
+      if (action === "initResumableUpload") {
+        const year = String(body.year || "2026").trim();
+        const klausul = String(body.klausul || "").trim();
+        const itemBukti = String(body.itemBukti || "").trim();
+        const fileName = String(body.fileName || "evidence.pdf").trim();
+        const mimeType = String(body.mimeType || "application/octet-stream").trim();
+        const fileSize = Number(body.fileSize || 0);
+        const origin = String(body.origin || (req.headers && req.headers.origin) || "https://dashboard-lingkungan.vercel.app").trim();
+
+        if (!/^20\d{2}$/.test(year)) return res.status(400).json({ ok: false, error: "Tahun evidence tidak valid." });
+        if (!klausul || !itemBukti) return res.status(400).json({ ok: false, error: "Klausul dan item bukti wajib dipilih." });
+        if (!fileSize || fileSize > 50 * 1024 * 1024) {
+          return res.status(400).json({ ok: false, error: "Ukuran file maksimal 50 MB per file." });
+        }
+
+        const upstream = await fetch(appsScriptUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "initResumableUpload", year, klausul, itemBukti, fileName, mimeType, fileSize, origin }),
+          redirect: "follow",
+        });
+        const txt = await upstream.text();
+        let parsed;
+        try {
+          parsed = JSON.parse(txt);
+        } catch (_) {
+          return res.status(502).json({
+            ok: false,
+            error: "Respons Apps Script bukan JSON valid. Pastikan kode sml_apps_script.gs sudah diperbarui & di-redeploy.",
+            detail: txt.slice(0, 240),
+          });
+        }
+        if (!parsed.ok) return res.status(400).json(parsed);
+        return res.status(200).json(parsed);
+      }
+
+      if (action === "finalizeUpload") {
+        const year = String(body.year || "2026").trim();
+        const klausul = String(body.klausul || "").trim();
+        const itemBukti = String(body.itemBukti || "").trim();
+        const keterangan = String(body.keterangan || "").trim();
+        const uploadedFiles = Array.isArray(body.uploadedFiles) ? body.uploadedFiles : [];
+        if (!uploadedFiles.length) {
+          return res.status(400).json({ ok: false, error: "Daftar file hasil upload kosong." });
+        }
+        const upstream = await fetch(appsScriptUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "finalizeUpload", year, klausul, itemBukti, keterangan, uploadedFiles }),
+          redirect: "follow",
+        });
+        const txt = await upstream.text();
+        let parsed;
+        try {
+          parsed = JSON.parse(txt);
+        } catch (_) {
+          return res.status(502).json({
+            ok: false,
+            error: "Respons Apps Script saat finalisasi upload tidak valid.",
+            detail: txt.slice(0, 240),
+          });
+        }
+        if (!parsed.ok) return res.status(400).json(parsed);
+        return res.status(200).json(parsed);
+      }
+
       const year = String(body.year || "2026").trim();
       const klausul = String(body.klausul || "").trim();
       const itemBukti = String(body.itemBukti || "").trim();

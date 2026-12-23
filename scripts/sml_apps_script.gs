@@ -231,6 +231,115 @@ function doPost(e) {
       });
     }
 
+    // Mode Resumable Upload (untuk file besar hingga 50 MB langsung dari browser ke Google Drive)
+    if (action === "initResumableUpload") {
+      var rYear = String(data.year || "2026").trim();
+      var rKlausul = String(data.klausul || "").trim().replace(/,/g, ".");
+      var rItem = String(data.itemBukti || "").trim();
+      var rOrigName = sanitizeFileName(data.fileName || "evidence.pdf");
+      var rMime = String(data.mimeType || "application/octet-stream").trim();
+      var rSize = Number(data.fileSize || 0);
+      var rOrigin = String(data.origin || "https://dashboard-lingkungan.vercel.app").trim();
+
+      if (!/^20\d{2}$/.test(rYear)) return jsonOut({ ok: false, error: "Tahun evidence tidak valid." });
+      if (!/^\d+(?:\.\d+)*$/.test(rKlausul) || !rItem) return jsonOut({ ok: false, error: "Klausul & item bukti wajib dipilih." });
+      if (!rSize || rSize > 50 * 1024 * 1024) return jsonOut({ ok: false, error: "Ukuran file melebihi batas maksimal 50 MB." });
+
+      var rMajor = rKlausul.split(".")[0];
+      var rFolder = resolveTargetDriveFolder(rYear, rMajor, rKlausul);
+      var rCleanItem = sanitizeFileName(rItem).slice(0, 48);
+      var rFinalName = rKlausul + "_" + rCleanItem + "_" + rYear + "_" + rOrigName;
+
+      var initHeaders = {
+        Authorization: "Bearer " + ScriptApp.getOAuthToken(),
+        "X-Upload-Content-Type": rMime,
+        "X-Upload-Content-Length": String(Math.round(rSize))
+      };
+      if (rOrigin) initHeaders.Origin = rOrigin;
+
+      var initResp = UrlFetchApp.fetch(
+        "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name",
+        {
+          method: "post",
+          contentType: "application/json; charset=UTF-8",
+          headers: initHeaders,
+          payload: JSON.stringify({
+            name: rFinalName,
+            parents: [rFolder.getId()]
+          }),
+          muteHttpExceptions: true
+        }
+      );
+
+      var initCode = initResp.getResponseCode();
+      var respHeaders = initResp.getAllHeaders();
+      var uploadUrl = respHeaders.Location || respHeaders.location || "";
+      if (initCode < 200 || initCode >= 300 || !uploadUrl) {
+        return jsonOut({
+          ok: false,
+          error: "Gagal membuat sesi upload Google Drive (HTTP " + initCode + "). Pastikan Apps Script sudah di-redeploy & diizinkan akses penuh.",
+          detail: String(initResp.getContentText() || "").slice(0, 240)
+        });
+      }
+
+      return jsonOut({
+        ok: true,
+        uploadUrl: uploadUrl,
+        finalName: rFinalName,
+        folderUrl: rFolder.getUrl()
+      });
+    }
+
+    if (action === "finalizeUpload") {
+      var fYear = String(data.year || "2026").trim();
+      var fKlausul = String(data.klausul || "").trim().replace(/,/g, ".");
+      var fItem = String(data.itemBukti || "").trim();
+      var fKet = String(data.keterangan || "").trim();
+      var fIds = Array.isArray(data.uploadedFiles) ? data.uploadedFiles : [];
+      if (!fIds.length) return jsonOut({ ok: false, error: "Data file hasil upload kosong." });
+
+      var fStamp = Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyy-MM-dd HH:mm:ss");
+      var fLogSh = getOrCreateLogSheet();
+      var finalized = [];
+
+      for (var fi = 0; fi < fIds.length; fi++) {
+        var entry = fIds[fi];
+        if (!entry || !entry.id) continue;
+        try {
+          var driveFile = DriveApp.getFileById(entry.id);
+          setPublicViewSafe(driveFile);
+        } catch (e) {}
+        var fUrl = "https://drive.google.com/file/d/" + entry.id + "/view";
+        var fName = String(entry.name || "evidence").trim();
+        fLogSh.appendRow([
+          fStamp,
+          fYear,
+          fKlausul,
+          fItem,
+          fName,
+          fUrl,
+          fKet || "Upload via Dashboard Lingkungan"
+        ]);
+        finalized.push({ id: entry.id, name: fName, url: fUrl });
+      }
+
+      var fTicked = false;
+      if (fYear === "2026") {
+        fTicked = tryTickChecklistSheet(fKlausul, fItem);
+      }
+
+      return jsonOut({
+        ok: true,
+        year: fYear,
+        klausul: fKlausul,
+        itemBukti: fItem,
+        fileCount: finalized.length,
+        files: finalized,
+        sheetTicked: fTicked,
+        message: "Evidence Klausul " + fKlausul + " (" + finalized.length + " file) berhasil diunggah ke folder Google Drive Tahun " + fYear + "!"
+      });
+    }
+
     var year = String(data.year || "2026").trim();
     var klausul = String(data.klausul || "").trim().replace(/,/g, ".");
     var itemBukti = String(data.itemBukti || "").trim();
