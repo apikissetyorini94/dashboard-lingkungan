@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard Lingkungan, Energi & Air — PLN UPT Palembang · UIP3B Sumatera</title>
+<title>NADI — Navigasi Data dan Informasi Lingkungan · PLN UPT Palembang</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -1130,8 +1130,8 @@
     <div class="brand">
       <div class="logo" id="brand-logo"></div>
       <div>
-        <div class="name">PLN UPT Palembang</div>
-        <div class="sub">UIP3B Sumatera · Eco-Portal</div>
+        <div class="name">NADI</div>
+        <div class="sub">Navigasi Data &amp; Informasi Lingkungan</div>
       </div>
       <button class="close-mob" onclick="toggleSidebar(false)" aria-label="Tutup menu" id="close-mob-btn"></button>
     </div>
@@ -1265,7 +1265,7 @@ const NAV = [
 ];
 
 const TAB_INFO = {
-  beranda:{label:"Dashboard Eksekutif", crumb:"PLN UPT Palembang · UIP3B Sumatera", icon:"home"},
+  beranda:{label:"NADI — Navigasi Data dan Informasi Lingkungan", crumb:"PT PLN (Persero) UPT Palembang · UIP3B Sumatera", icon:"home"},
   energi:{label:"Pemakaian Sendiri", crumb:"Efisiensi Energi · Live Google Sheets Pemakaian Sendiri (PS)", icon:"zap"},
   program:{label:"Program Penghematan", crumb:"Efisiensi Energi · Optimalisasi Lampu, AC, LED & PC ke Laptop", icon:"bulb"},
   air:{label:"Penggunaan Air Bersih", crumb:"Konservasi Air · Live Google Sheets Air 2026 per GI", icon:"drop"},
@@ -5420,7 +5420,7 @@ function renderNav(){
   }).join("");
   document.getElementById("navlist").innerHTML = html;
   document.getElementById("brand-logo").innerHTML=icon("zap",21,2.4);
-  document.getElementById("sidebar-foot").innerHTML=icon("shield",14,2,"#FFD100")+"<span>PT PLN (Persero) UIP3B Sumatera</span>";
+  document.getElementById("sidebar-foot").innerHTML=icon("shield",14,2,"#FFD100")+"<span>PLN UPT Palembang · UIP3B Sumatera</span>";
   document.getElementById("open-mob-btn").innerHTML=icon("menu",18,2.1);
   document.getElementById("close-mob-btn").innerHTML=icon("close",16,2.2);
   document.getElementById("btn-qsearch").innerHTML=icon("search",14,2.1)+"<span>Cari cepat…</span><kbd>Ctrl+K</kbd>";
@@ -5733,7 +5733,7 @@ function beranda(){
     <section class="hero-exec" style="margin-bottom:18px">
       <div>
         <div class="hero-eyebrow">${icon("zap",13,2.3)} PT PLN (Persero) UPT Palembang · UIP3B Sumatera</div>
-        <h2>Ringkasan Kinerja Lingkungan</h2>
+        <h2>NADI — Navigasi Data &amp; Informasi Lingkungan</h2>
         <p class="hero-desc">Gambaran singkat seluruh kegiatan tata kelola, kepatuhan lingkungan, serta efisiensi energi & air di PLN UPT Palembang. Klik item mana saja untuk melihat detailnya.</p>
         <div class="hero-actions">
           <button class="hero-btn gold" onclick="jumpToCalendar()">${icon("calendar",15,2.2)} Kalender Lingkungan</button>
