@@ -1363,6 +1363,7 @@ let state = {
   kehatiLive:{status:"idle", source:"demo", canWrite:false, updatedAt:null, err:null, data:null, selectedYear:"2026", formTahun:"2026", formSpesies:"", formJumlah:"", formMode:"add", formBusy:false, toast:null},
   smlLive:{status:"idle", source:"demo", canWrite:false, hasFolder2027:false, initBusy:false, updatedAt:null, err:null, data:null, selectedYear:"2026", availableYears:["2027","2026","2025","2024","2023"], byYear:{}, subTab:"matriks", filterClause:"Semua", filterStatus:"Semua", expanded:"", formYear:"2026", formKlausul:"5.2", formItem:"", formKet:"", formFiles:[], formBusy:false, uploadProgress:"", toast:null},
   b3Inv:{status:"idle", source:"demo", canWrite:false, updatedAt:null, err:null, data:null, subTab:"penyimpanan", year:"2026", month:Math.min(11, NOW_INIT.getMonth()), unit:"ton", formBusy:false, toast:null},
+  sf6Live:{status:"idle", source:"demo", canWrite:false, updatedAt:null, err:null, data:null, subTab:"rekap", filterUltg:"Semua", filterTahun:"Semua", secTab:"bocor", formUltg:"ULTG Keramasan", formBagian:"bocor", formBusy:false, toast:null},
   lapCheck:{ month:"all", scope:"gi", ultg:"Semua", status:"Semua" }
 };
 
@@ -1619,7 +1620,7 @@ async function loadSheets(){
   render();
 }
 
-function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, true); loadSertifikasi(true, true); loadMsds(true, true); loadEnergi(true, true); loadLb3(true, true); loadDokumen(true, true); loadKehati(true, true); loadSml(true, true); loadB3Inv(true, true); }
+function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, true); loadSertifikasi(true, true); loadMsds(true, true); loadEnergi(true, true); loadLb3(true, true); loadDokumen(true, true); loadKehati(true, true); loadSml(true, true); loadB3Inv(true, true); loadSf6(true, true); }
 
 function updateSyncPill(){
   const el=document.getElementById("sync-status");
@@ -4241,6 +4242,9 @@ function normChecklistKey(raw, forceKantor){
     .replace(/\b(tps|lb3|genset|gi\/tet|gitet|gis|gi|kantor|ultg|upt|baru)\b/g, (m)=> m==="baru" ? "baru" : " ")
     .replace(/[^a-z0-9]+/g, "");
   if(slug === "mentok") slug = "muntok";
+  if(slug === "kobar") slug = "kotabarat";
+  if(slug === "gndus") slug = "gandus";
+  if(slug === "tjapi") slug = "tanjungapiapi";
   if(slug === "uptpalembang" || slug === "palembang" || (isKantor && !slug && /\bupt\b/i.test(low))) slug = "palembang";
   if(slug === "borangbaru") slug = "borang";
   return (isKantor ? "kantor:" : "gi:") + slug;
@@ -4320,16 +4324,20 @@ function computeLapChecklistRows(monthSel){
     sampahMap[k].kg += (Number(r.vol_daun)||0) + (Number(r.vol_makan)||0) + (Number(r.vol_kertas)||0) + (Number(r.vol_plastik)||0) + (Number(r.vol_lain)||0);
   });
 
-  // 5. Gas SF6
-  const sf6Rows = getData("lap_sf6", LAPORAN.sf6.rows) || [];
+  // 5. Gas SF6 (dari Live Google Sheets 6 ULTG)
+  const sf6LiveData = getSf6Live();
   const sf6Map = {};
-  sf6Rows.forEach(r=>{
-    if(!String(r.tanggal || "").trim()) return;
-    const pm = parseIsoMonthIdx(r.tanggal);
-    if(!isAll && (!pm || pm.mo !== mIdx)) return;
-    const k = normChecklistKey(r.aset || r.lokasi);
+  const idMonths = ["januari","februari","maret","april","mei","juni","juli","agustus","september","oktober","november","desember"];
+  (sf6LiveData.bocor || []).forEach(r=>{
+    if(r.tahun && r.tahun !== "2026") return;
+    if(!isAll){
+      const wLow = String(r.waktu || "").toLowerCase();
+      const foundMo = idMonths.findIndex(m=>wLow.includes(m));
+      if(foundMo !== mIdx) return;
+    }
+    const k = normChecklistKey(r.lokasi, false);
     if(!k) return;
-    sf6Map[k] = { tanggal:r.tanggal, jumlah:r.jumlah || "" };
+    sf6Map[k] = { tanggal:r.waktu, jumlah:r.selisih != null ? `${fmt1(r.selisih)} Bar` : "Terlapor" };
   });
 
   // 6. Inventarisasi B3 & MSDS 2026
@@ -5117,6 +5125,175 @@ async function submitB3InvTable(ev){
   }catch(err){
     state.b3Inv.formBusy = false;
     state.b3Inv.toast = { ok:false, msg: err.message || String(err) };
+    render();
+  }
+}
+
+/* ---------- LIVE PENGGUNAAN GAS SF6 (6 TAB ULTG GOOGLE SHEETS) ---------- */
+const SF6_SHEET_URL = "https://docs.google.com/spreadsheets/d/17LeOkQ-0G2BCLw92e5y6y4tpiELoHS55AC23Xb5ENx0/edit#gid=1874881744";
+const SF6_ULTG_SHEETS = [
+  { ultg:"ULTG Keramasan", sheet:"Keramasan" },
+  { ultg:"ULTG Borang", sheet:"Borang" },
+  { ultg:"ULTG Boom Baru", sheet:"Boombaru" },
+  { ultg:"ULTG Betung", sheet:"Betung" },
+  { ultg:"ULTG Bangka", sheet:"Bangka" },
+  { ultg:"ULTG Belitung", sheet:"Belitung" }
+];
+
+async function loadSf6(force, nocache){
+  if(state.sf6Live.status==="loading") return;
+  if(!force && state.sf6Live.status==="ready" && state.sf6Live.source==="google_sheets") return;
+  state.sf6Live = { ...state.sf6Live, status:"loading", err:null };
+  if(state.active==="lap_sf6") render();
+  try{
+    const qs = nocache ? "&nocache=1" : "";
+    const r = await fetch(`/api/msds?mode=sf6${qs}`);
+    if(!r.ok){
+      let msg = "HTTP "+r.status;
+      try{ const j = await r.json(); if(j.error) msg = j.error + (j.detail ? " — "+j.detail : ""); }catch(_){}
+      throw new Error(msg);
+    }
+    const data = await r.json();
+    if(!data || !Array.isArray(data.bocor)){
+      throw new Error("Format respons Penggunaan Gas SF6 tidak dikenali.");
+    }
+    state.sf6Live = {
+      ...state.sf6Live,
+      status:"ready",
+      source:"google_sheets",
+      canWrite: Boolean(data.canWrite),
+      data,
+      updatedAt: data.updatedAt || new Date().toISOString(),
+      err: null
+    };
+  }catch(e){
+    state.sf6Live = {
+      ...state.sf6Live,
+      status:"ready",
+      source:"demo",
+      err: e.message
+    };
+  }
+  render();
+}
+
+function buildFallbackSf6(){
+  const bocor = [
+    { ultg:"ULTG Boom Baru", sheet:"Boombaru", no:8, lokasi:"GI Seduduk Putih", waktu:"20 Januari 2026", tahun:"2026", noSeri:"70010511", jenisAlat:"PMT Bay Kopel 70 kV", tekSebelum:6.3, tekSesudah:7.3, selisih:1.0, keterangan:"Pengisian PMT Bocor" },
+    { ultg:"ULTG Keramasan", sheet:"Keramasan", no:3, lokasi:"GI Keramasan", waktu:"10 Februari 2026", tahun:"2026", noSeri:"", jenisAlat:"PMT Bay Kopel 70kV", tekSebelum:6.2, tekSesudah:7.0, selisih:0.8, keterangan:"" },
+    { ultg:"ULTG Borang", sheet:"Borang", no:21, lokasi:"GIS KOBAR", waktu:"29 Agustus 2025", tahun:"2025", noSeri:"", jenisAlat:"BAY KOPEL 150 KV", tekSebelum:5.52, tekSesudah:6.0, selisih:0.48, keterangan:"" },
+    { ultg:"ULTG Betung", sheet:"Betung", no:1, lokasi:"GITET Betung", waktu:"November 2021", tahun:"2021", noSeri:"15313006001", jenisAlat:"PMT Bay IBT#1", tekSebelum:6.1, tekSesudah:6.4, selisih:0.3, keterangan:"" }
+  ];
+  return {
+    isLive:false,
+    canWrite:false,
+    spreadsheetUrl: SF6_SHEET_URL,
+    tabs: SF6_ULTG_SHEETS,
+    availableYears:["2026","2025","2024","2023","2022","2021"],
+    perUltg: SF6_ULTG_SHEETS.map(u=>({ ultg:u.ultg, sheet:u.sheet, tabungCount:0, bocorCount:bocor.filter(x=>x.ultg===u.ultg).length, bocor2026Count:bocor.filter(x=>x.ultg===u.ultg && x.tahun==="2026").length, gudangCount:0, pembelianCount:0, totalSelisihBar:0 })),
+    tabung:[],
+    bocor,
+    gudang:[],
+    pembelian:[]
+  };
+}
+
+function getSf6Live(){
+  const isLive = state.sf6Live.source==="google_sheets" && !!state.sf6Live.data;
+  if(!isLive) return buildFallbackSf6();
+  return { isLive:true, ...state.sf6Live.data };
+}
+
+function setSf6Field(field, val){
+  state.sf6Live[field] = val;
+  state.sf6Live.toast = null;
+  render();
+}
+
+function formatDateIdLong(isoStr){
+  const m = String(isoStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(!m) return String(isoStr || "").trim();
+  const d = parseInt(m[3], 10);
+  const mo = parseInt(m[2], 10) - 1;
+  return `${String(d).padStart(2,"0")} ${MONTH_FULL[mo] || m[2]} ${m[1]}`;
+}
+
+async function submitSf6Form(ev){
+  if(ev) ev.preventDefault();
+  if(state.sf6Live.formBusy) return;
+  const form = ev.target;
+  const fd = new FormData(form);
+  const ultg = String(fd.get("ultg") || state.sf6Live.formUltg || "ULTG Keramasan");
+  const tabMeta = SF6_ULTG_SHEETS.find(u=>u.ultg===ultg) || SF6_ULTG_SHEETS[0];
+  const bagian = String(fd.get("bagian") || state.sf6Live.formBagian || "bocor");
+
+  const payload = { ultg, sheet: tabMeta.sheet, bagian };
+  if(bagian === "bocor"){
+    payload.lokasi = String(fd.get("lokasi") || "").trim();
+    const rawDate = String(fd.get("waktu") || "").trim();
+    payload.waktu = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? formatDateIdLong(rawDate) : rawDate;
+    payload.noSeri = String(fd.get("noSeri") || "").trim();
+    payload.jenisAlat = String(fd.get("jenisAlat") || "").trim();
+    payload.tekSebelum = String(fd.get("tekSebelum") || "").trim();
+    payload.tekSesudah = String(fd.get("tekSesudah") || "").trim();
+    payload.tinggi = String(fd.get("tinggi") || "").trim();
+    payload.diameter = String(fd.get("diameter") || "").trim();
+    payload.berat = String(fd.get("berat") || "").trim();
+    payload.keterangan = String(fd.get("keterangan") || "").trim();
+    if(!payload.lokasi || !payload.jenisAlat){
+      state.sf6Live.toast = { ok:false, msg:"Lokasi GI dan Jenis Alat / Bay yang bocor wajib diisi." };
+      render(); return;
+    }
+  } else if(bagian === "tabung"){
+    payload.lokasi = String(fd.get("lokasi") || "").trim();
+    payload.noSeri = String(fd.get("noSeri") || "").trim();
+    payload.noId = String(fd.get("noId") || "").trim();
+    payload.tekanan = String(fd.get("tekanan") || "").trim();
+    payload.tinggi = String(fd.get("tinggi") || "").trim();
+    payload.diameter = String(fd.get("diameter") || "").trim();
+    payload.berat = String(fd.get("berat") || "").trim();
+    payload.keterangan = String(fd.get("keterangan") || "").trim();
+    if(!payload.lokasi){
+      state.sf6Live.toast = { ok:false, msg:"Lokasi tabung SF6 wajib diisi." };
+      render(); return;
+    }
+  } else if(bagian === "gudang"){
+    payload.lokasi = String(fd.get("lokasi") || "").trim();
+    payload.noSeri = String(fd.get("noSeri") || "").trim();
+    payload.jenisAlat = String(fd.get("jenisAlat") || "").trim();
+    payload.mengandung = String(fd.get("mengandung") || "Ya").trim();
+    if(!payload.lokasi || !payload.jenisAlat){
+      state.sf6Live.toast = { ok:false, msg:"Lokasi dan Jenis Alat wajib diisi." };
+      render(); return;
+    }
+  } else if(bagian === "pembelian"){
+    payload.jumlah = String(fd.get("jumlah") || "").trim();
+    const rawDate = String(fd.get("waktu") || "").trim();
+    payload.waktu = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? formatDateIdLong(rawDate) : rawDate;
+    if(!payload.jumlah || !payload.waktu){
+      state.sf6Live.toast = { ok:false, msg:"Jumlah (Bar/Kg) dan Waktu Pembelian wajib diisi." };
+      render(); return;
+    }
+  }
+
+  state.sf6Live.formBusy = true;
+  state.sf6Live.toast = null;
+  render();
+
+  try{
+    const r = await fetch("/api/msds?mode=sf6", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify(payload)
+    });
+    const j = await r.json().catch(()=>({ ok:false, error:"Respons server tidak valid." }));
+    if(!r.ok || !j.ok) throw new Error(j.error || "Gagal menyimpan data SF6 ke Google Sheets.");
+    state.sf6Live.formBusy = false;
+    state.sf6Live.toast = { ok:true, msg: j.message || `Data SF6 berhasil disimpan ke tab ${tabMeta.sheet}!` };
+    await loadSf6(true, true);
+  }catch(err){
+    state.sf6Live.formBusy = false;
+    state.sf6Live.toast = { ok:false, msg: err.message || String(err) };
     render();
   }
 }
@@ -8076,7 +8253,425 @@ function lap_air(){
 
   return { html, draw:()=>{} };
 }
-function lap_sf6(){ return laporanView("sf6"); }
+function lap_sf6(){
+  if(state.sf6Live.status==="idle") setTimeout(()=>loadSf6(false, false), 15);
+  const st = state.sf6Live;
+  const live = getSf6Live();
+  const isLoading = st.status === "loading";
+  const canWrite = Boolean(live.canWrite || st.canWrite);
+  const subTab = st.subTab || "rekap";
+  const fUltg = st.filterUltg || "Semua";
+  const fTahun = st.filterTahun || "Semua";
+  const secTab = st.secTab || "bocor";
+
+  const years = (live.availableYears && live.availableYears.length) ? live.availableYears : ["2026","2025","2024","2023","2022","2021"];
+  const bocorAll = live.bocor || [];
+  const tabungAll = live.tabung || [];
+  const gudangAll = live.gudang || [];
+  const beliAll = live.pembelian || [];
+
+  const filterFn = (x) => {
+    if(fUltg !== "Semua" && x.ultg !== fUltg) return false;
+    if(fTahun !== "Semua" && x.tahun && x.tahun !== fTahun) return false;
+    if(fTahun !== "Semua" && !x.tahun) return false;
+    return true;
+  };
+  const bocorFilt = bocorAll.filter(filterFn);
+  const tabungFilt = tabungAll.filter(x=>fUltg==="Semua" || x.ultg===fUltg);
+  const gudangFilt = gudangAll.filter(x=>fUltg==="Semua" || x.ultg===fUltg);
+  const beliFilt = beliAll.filter(filterFn);
+
+  // Agregasi untuk 2 grafik ringkas
+  const ultgChartData = SF6_ULTG_SHEETS.map(u=>{
+    const items = bocorAll.filter(x=>x.ultg===u.ultg && (fTahun==="Semua" || x.tahun===fTahun));
+    const totalBar = Number(items.reduce((s,x)=>s+(x.selisih||0),0).toFixed(2));
+    return { ultg:u.ultg, short:u.ultg.replace(/^ULTG\s+/,""), count:items.length, totalBar };
+  });
+  const yearAsc = [...years].sort((a,b)=>Number(a)-Number(b));
+  const yearChartData = yearAsc.map(yr=>{
+    const items = bocorAll.filter(x=>x.tahun===yr && (fUltg==="Semua" || x.ultg===fUltg));
+    return { year:yr, count:items.length, totalBar:Number(items.reduce((s,x)=>s+(x.selisih||0),0).toFixed(2)) };
+  });
+
+  // Daftar GI sesuai formUltg untuk datalist lokasi
+  const giSuggestions = CHECKLIST_MASTER_UNITS.filter(u=>!u.isKantor && u.ultg === st.formUltg).map(u=>u.nama);
+  const todayIso = new Date().toISOString().slice(0,10);
+
+  const toastHtml = st.toast ? `
+    <div style="margin-top:12px;padding:10px 14px;border-radius:10px;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:8px;background:${st.toast.ok?'#E6F8F1':'#FEF2F2'};color:${st.toast.ok?'#047857':'#B91C1C'};border:1px solid ${st.toast.ok?'#6EE7B7':'#FCA5A5'}">
+      ${icon(st.toast.ok?"check":"alert",15,2.2)} <span>${escapeHtml(st.toast.msg)}</span>
+    </div>` : "";
+
+  const setupHtml = !canWrite ? `
+    <div class="note" style="margin-top:12px">
+      ${icon("alert",15,2)}
+      <div><b>Aktivasi Simpan Otomatis ke Google Sheets SF6 (1 Menit):</b> Pasang skrip <code>scripts/sf6_apps_script.gs</code> di <i>Ekstensi → Apps Script</i> pada spreadsheet SF6 → <b>Deploy → Web app (Anyone)</b> → simpan URL <code>/exec</code> pada Vercel Environment Variable <code>SF6_APPS_SCRIPT_URL</code> lalu Redeploy.</div>
+    </div>` : "";
+
+  let bodyHtml = "";
+  if(subTab === "input"){
+    const bag = st.formBagian || "bocor";
+    let fieldsHtml = "";
+    if(bag === "bocor"){
+      fieldsHtml = `
+        <div class="bbm-field">
+          <label>Lokasi / Gardu Induk *</label>
+          <input name="lokasi" list="sf6-gi-list" type="text" required placeholder="Contoh: ${escapeHtml(giSuggestions[0] || "GI Keramasan")}" />
+        </div>
+        <div class="bbm-field">
+          <label>Waktu Pengisian SF6 *</label>
+          <input name="waktu" type="date" value="${todayIso}" required />
+        </div>
+        <div class="bbm-field">
+          <label>No Seri Alat</label>
+          <input name="noSeri" type="text" placeholder="Contoh: 70010511 (opsional)" />
+        </div>
+        <div class="bbm-field">
+          <label>Jenis Alat / Bay yang Bocor *</label>
+          <input name="jenisAlat" type="text" required placeholder="Contoh: PMT Bay Kopel 70 kV" />
+        </div>
+        <div class="bbm-field">
+          <label>Tekanan Sebelum Pengisian (Bar) *</label>
+          <input name="tekSebelum" type="number" step="0.01" min="0" required placeholder="Contoh: 6.2" />
+        </div>
+        <div class="bbm-field">
+          <label>Tekanan Sesudah Pengisian (Bar) *</label>
+          <input name="tekSesudah" type="number" step="0.01" min="0" required placeholder="Contoh: 7.0" />
+          <div class="bbm-cur-hint">Selisih tekanan / kebocoran (Bar) dihitung otomatis.</div>
+        </div>
+        <div class="bbm-field">
+          <label>Tinggi (m) — Opsional</label>
+          <input name="tinggi" type="number" step="0.01" min="0" placeholder="Opsional" />
+        </div>
+        <div class="bbm-field">
+          <label>Diameter (m) — Opsional</label>
+          <input name="diameter" type="number" step="0.01" min="0" placeholder="Opsional" />
+        </div>
+        <div class="bbm-field">
+          <label>Berat SF6 (kg) — Opsional</label>
+          <input name="berat" type="number" step="0.01" min="0" placeholder="Opsional" />
+        </div>
+        <div class="bbm-field">
+          <label>Keterangan</label>
+          <input name="keterangan" type="text" placeholder="Contoh: Pengisian PMT Bocor" />
+        </div>`;
+    } else if(bag === "tabung"){
+      fieldsHtml = `
+        <div class="bbm-field">
+          <label>Lokasi Tabung / GI *</label>
+          <input name="lokasi" list="sf6-gi-list" type="text" required placeholder="Contoh: ${escapeHtml(giSuggestions[0] || "GI Keramasan")}" />
+        </div>
+        <div class="bbm-field">
+          <label>No Seri Tabung</label>
+          <input name="noSeri" type="text" placeholder="Boleh dikosongkan jika tidak terbaca" />
+        </div>
+        <div class="bbm-field">
+          <label>No Identitas Tabung</label>
+          <input name="noId" type="text" placeholder="Opsional" />
+        </div>
+        <div class="bbm-field">
+          <label>Tekanan pada Tabung (Bar)</label>
+          <input name="tekanan" type="number" step="0.01" min="0" placeholder="Contoh: 6.5" />
+        </div>
+        <div class="bbm-field">
+          <label>Tinggi Tabung (m)</label>
+          <input name="tinggi" type="number" step="0.01" min="0" placeholder="Opsional" />
+        </div>
+        <div class="bbm-field">
+          <label>Diameter Tabung (m)</label>
+          <input name="diameter" type="number" step="0.01" min="0" placeholder="Opsional" />
+        </div>
+        <div class="bbm-field">
+          <label>Berat SF6 (kg)</label>
+          <input name="berat" type="number" step="0.01" min="0" placeholder="Opsional" />
+        </div>
+        <div class="bbm-field">
+          <label>Keterangan</label>
+          <input name="keterangan" type="text" placeholder="Contoh: Kondisi tabung baik" />
+        </div>`;
+    } else if(bag === "gudang"){
+      fieldsHtml = `
+        <div class="bbm-field">
+          <label>Lokasi / GI *</label>
+          <input name="lokasi" list="sf6-gi-list" type="text" required placeholder="Contoh: ${escapeHtml(giSuggestions[0] || "Gudang ULTG")}" />
+        </div>
+        <div class="bbm-field">
+          <label>No Seri Alat</label>
+          <input name="noSeri" type="text" placeholder="Opsional" />
+        </div>
+        <div class="bbm-field">
+          <label>Jenis Alat *</label>
+          <input name="jenisAlat" type="text" required placeholder="Contoh: PMT 150 kV (Baru / Rusak)" />
+        </div>
+        <div class="bbm-field">
+          <label>Mengandung SF6? *</label>
+          <select name="mengandung">
+            <option value="Ya">Ya</option>
+            <option value="Tidak">Tidak</option>
+          </select>
+        </div>`;
+    } else {
+      fieldsHtml = `
+        <div class="bbm-field">
+          <label>Jumlah Pembelian / Refill (Bar / Kg) *</label>
+          <input name="jumlah" type="text" required placeholder="Contoh: 50 kg (1 tabung)" />
+        </div>
+        <div class="bbm-field">
+          <label>Waktu Pembelian *</label>
+          <input name="waktu" type="date" value="${todayIso}" required />
+        </div>`;
+    }
+
+    bodyHtml = `
+      <div class="bbm-form-card" id="sf6-input-card">
+        <div class="bbm-form-head">
+          <h3>${icon("wind",16,2.2,"#005BAA")} Form Pengisian Data Gas SF6 (Langsung ke Google Sheets ULTG)</h3>
+          <span class="panel-tag">${canWrite ? "Terhubung Otomatis" : "Siap Konfigurasi Webhook"}</span>
+        </div>
+
+        <form onsubmit="submitSf6Form(event)">
+          <datalist id="sf6-gi-list">
+            ${giSuggestions.map(g=>`<option value="${escapeHtml(g)}"></option>`).join("")}
+          </datalist>
+          <div class="bbm-form-grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
+            <div class="bbm-field">
+              <label>ULTG Tujuan *</label>
+              <select name="ultg" onchange="setSf6Field('formUltg', this.value)">
+                ${SF6_ULTG_SHEETS.map(u=>`<option value="${escapeHtml(u.ultg)}" ${st.formUltg===u.ultg?'selected':''}>${escapeHtml(u.ultg)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="bbm-field">
+              <label>Bagian Tabel *</label>
+              <select name="bagian" onchange="setSf6Field('formBagian', this.value)">
+                <option value="bocor" ${bag==='bocor'?'selected':''}>2. Alat SF6 Bocor / Pengisian (Wajib)</option>
+                <option value="tabung" ${bag==='tabung'?'selected':''}>1. Tabung SF6 Eksisting (Wajib)</option>
+                <option value="gudang" ${bag==='gudang'?'selected':''}>3. Alat SF6 Masuk Gudang</option>
+                <option value="pembelian" ${bag==='pembelian'?'selected':''}>4. Pembelian / Refill SF6</option>
+              </select>
+            </div>
+            ${fieldsHtml}
+          </div>
+
+          <div class="bbm-form-foot">
+            <span style="font-size:12px;color:var(--muted)">Data otomatis masuk ke baris kosong pertama pada tab <b>${escapeHtml((SF6_ULTG_SHEETS.find(u=>u.ultg===st.formUltg)||SF6_ULTG_SHEETS[0]).sheet)}</b>.</span>
+            <button type="submit" class="src-btn primary" style="padding:9px 20px;font-weight:700" ${st.formBusy?"disabled":""}>
+              ${icon(st.formBusy?"clock":"check",14,2.3)} ${st.formBusy ? "Menyimpan…" : "Simpan"}
+            </button>
+          </div>
+        </form>
+        ${toastHtml}
+        ${setupHtml}
+      </div>`;
+  } else {
+    let tblHtml = "";
+    if(secTab === "bocor"){
+      tblHtml = `
+        <div class="table-wrap">
+          ${tableToolbar("Cari ULTG, lokasi GI, bay/alat, atau waktu pengisian…", bocorFilt.length)}
+          <div class="table-scroll">
+            <table class="tbl-compact">
+              <thead>
+                <tr>
+                  <th style="width:130px">ULTG</th>
+                  <th>Lokasi GI</th>
+                  <th>Waktu Pengisian</th>
+                  <th>Jenis Alat / Bay</th>
+                  <th class="num">Sblm (Bar)</th>
+                  <th class="num">Ssdh (Bar)</th>
+                  <th class="num">Selisih (Bar)</th>
+                  <th>Keterangan</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${bocorFilt.length ? bocorFilt.map(r=>`<tr>
+                  <td><span class="badge" style="background:#E8F2FC;color:#005BAA">${escapeHtml(r.ultg.replace(/^ULTG\s+/,""))}</span></td>
+                  <td><b>${escapeHtml(r.lokasi)}</b></td>
+                  <td style="white-space:nowrap;color:#475569">${escapeHtml(r.waktu || "–")}</td>
+                  <td>${escapeHtml(r.jenisAlat)}${r.noSeri ? `<div class="dok-sub">SN: ${escapeHtml(r.noSeri)}</div>` : ""}</td>
+                  <td class="num" style="font-family:'IBM Plex Mono',monospace">${r.tekSebelum!=null ? fmt1(r.tekSebelum) : "–"}</td>
+                  <td class="num" style="font-family:'IBM Plex Mono',monospace">${r.tekSesudah!=null ? fmt1(r.tekSesudah) : "–"}</td>
+                  <td class="num" style="font-family:'IBM Plex Mono',monospace;font-weight:700;color:${(r.selisih||0)>=0.8?'#B91C1C':'#005BAA'}">${r.selisih!=null ? "+"+fmt1(r.selisih) : "–"}</td>
+                  <td style="color:#475569">${escapeHtml(r.keterangan || "–")}</td>
+                </tr>`).join("") : `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--muted)">Belum ada data pengisian/kebocoran SF6 pada filter ini.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    } else if(secTab === "tabung"){
+      tblHtml = `
+        <div class="table-wrap">
+          ${tableToolbar("Cari ULTG, lokasi, atau nomor seri tabung…", tabungFilt.length)}
+          <div class="table-scroll">
+            <table class="tbl-compact">
+              <thead>
+                <tr><th>ULTG</th><th>Lokasi</th><th>No Seri Tabung</th><th>No Identitas</th><th class="num">Tekanan (Bar)</th><th class="num">Berat (kg)</th><th>Keterangan</th></tr>
+              </thead>
+              <tbody>
+                ${tabungFilt.length ? tabungFilt.map(r=>`<tr>
+                  <td><span class="badge" style="background:#E8F2FC;color:#005BAA">${escapeHtml(r.ultg.replace(/^ULTG\s+/,""))}</span></td>
+                  <td><b>${escapeHtml(r.lokasi)}</b></td>
+                  <td>${escapeHtml(r.noSeri || "–")}</td>
+                  <td>${escapeHtml(r.noId || "–")}</td>
+                  <td class="num" style="font-family:'IBM Plex Mono',monospace">${r.tekanan!=null ? fmt1(r.tekanan) : "–"}</td>
+                  <td class="num" style="font-family:'IBM Plex Mono',monospace;font-weight:700">${r.berat!=null ? fmt1(r.berat) : "–"}</td>
+                  <td>${escapeHtml(r.keterangan || "–")}</td>
+                </tr>`).join("") : `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--muted)">Belum ada data tabung SF6 eksisting pada filter ini.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    } else if(secTab === "gudang"){
+      tblHtml = `
+        <div class="table-wrap">
+          ${tableToolbar("Cari ULTG, lokasi, atau jenis alat…", gudangFilt.length)}
+          <div class="table-scroll">
+            <table class="tbl-compact">
+              <thead>
+                <tr><th>ULTG</th><th>Lokasi</th><th>No Seri Alat</th><th>Jenis Alat</th><th>Mengandung SF6</th></tr>
+              </thead>
+              <tbody>
+                ${gudangFilt.length ? gudangFilt.map(r=>`<tr>
+                  <td><span class="badge" style="background:#E8F2FC;color:#005BAA">${escapeHtml(r.ultg.replace(/^ULTG\s+/,""))}</span></td>
+                  <td><b>${escapeHtml(r.lokasi)}</b></td>
+                  <td>${escapeHtml(r.noSeri || "–")}</td>
+                  <td>${escapeHtml(r.jenisAlat)}</td>
+                  <td><span class="badge" style="background:#E6F8F1;color:#047857">${escapeHtml(r.mengandung)}</span></td>
+                </tr>`).join("") : `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--muted)">Belum ada data alat SF6 masuk gudang pada filter ini.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    } else {
+      tblHtml = `
+        <div class="table-wrap">
+          ${tableToolbar("Cari ULTG atau waktu pembelian…", beliFilt.length)}
+          <div class="table-scroll">
+            <table class="tbl-compact">
+              <thead>
+                <tr><th>ULTG</th><th>Jumlah (Bar / Kg)</th><th>Waktu Pembelian</th></tr>
+              </thead>
+              <tbody>
+                ${beliFilt.length ? beliFilt.map(r=>`<tr>
+                  <td><span class="badge" style="background:#E8F2FC;color:#005BAA">${escapeHtml(r.ultg.replace(/^ULTG\s+/,""))}</span></td>
+                  <td><b>${escapeHtml(r.jumlah)}</b></td>
+                  <td>${escapeHtml(r.waktu || "–")}</td>
+                </tr>`).join("") : `<tr><td colspan="3" style="text-align:center;padding:24px;color:var(--muted)">Belum ada data pembelian / refill SF6 pada filter ini.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    bodyHtml = `
+      <div class="charts-row">
+        <div class="panel">
+          <div class="panel-head">
+            <div><h3>Pengisian / Kebocoran SF6 per ULTG</h3></div>
+            <span class="panel-tag">${fTahun==="Semua"?"Semua Tahun":"Tahun "+escapeHtml(fTahun)}</span>
+          </div>
+          <div class="chart-box" style="height:215px"><canvas id="c_sf6Ultg"></canvas></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div><h3>Tren Kejadian Pengisian SF6 per Tahun</h3></div>
+            <span class="panel-tag">${fUltg==="Semua"?"6 ULTG":escapeHtml(fUltg)}</span>
+          </div>
+          <div class="chart-box" style="height:215px"><canvas id="c_sf6Year"></canvas></div>
+        </div>
+      </div>
+
+      <div class="em-view-bar" style="margin-bottom:10px">
+        <div class="em-tabs">
+          <button type="button" class="em-tab ${secTab==='bocor'?'active':''}" onclick="setSf6Field('secTab','bocor')">Alat Bocor / Pengisian <span class="cnt">${bocorFilt.length}</span></button>
+          <button type="button" class="em-tab ${secTab==='tabung'?'active':''}" onclick="setSf6Field('secTab','tabung')">Tabung Eksisting <span class="cnt">${tabungFilt.length}</span></button>
+          <button type="button" class="em-tab ${secTab==='gudang'?'active':''}" onclick="setSf6Field('secTab','gudang')">Masuk Gudang <span class="cnt">${gudangFilt.length}</span></button>
+          <button type="button" class="em-tab ${secTab==='pembelian'?'active':''}" onclick="setSf6Field('secTab','pembelian')">Pembelian / Refill <span class="cnt">${beliFilt.length}</span></button>
+        </div>
+      </div>
+      ${tblHtml}`;
+  }
+
+  const html = `
+    <div class="section-head"><div class="icon-badge" style="background:#E8F2FC;color:#005BAA">${icon("wind",20,2.1)}</div>
+      <div><h2>Inventarisasi &amp; Penggunaan Gas SF6</h2></div></div>
+
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        <div class="em-tabs" style="margin:0">
+          <button type="button" class="em-tab ${subTab==='rekap'?'active':''}" onclick="setSf6Field('subTab','rekap')">Data &amp; Rekap SF6</button>
+          <button type="button" class="em-tab ${subTab==='input'?'active':''}" onclick="setSf6Field('subTab','input')">+ Input Data SF6</button>
+        </div>
+        ${subTab === "rekap" ? `
+          <select class="em-select" onchange="setSf6Field('filterUltg', this.value)" title="Filter ULTG">
+            <option value="Semua" ${fUltg==="Semua"?"selected":""}>Semua ULTG (6 ULTG)</option>
+            ${SF6_ULTG_SHEETS.map(u=>`<option value="${escapeHtml(u.ultg)}" ${fUltg===u.ultg?"selected":""}>${escapeHtml(u.ultg)}</option>`).join("")}
+          </select>
+          <select class="em-select" onchange="setSf6Field('filterTahun', this.value)" title="Filter Tahun">
+            <option value="Semua" ${fTahun==="Semua"?"selected":""}>Semua Tahun</option>
+            ${years.map(y=>`<option value="${escapeHtml(y)}" ${fTahun===y?"selected":""}>Tahun ${escapeHtml(y)}</option>`).join("")}
+          </select>` : ""}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn" onclick="loadSf6(true, true)" ${isLoading?"disabled":""}>${icon("refresh",13,2.2)} ${isLoading ? "Memuat…" : "Segarkan"}</button>
+      </div>
+    </div>
+
+    ${bodyHtml}`;
+
+  return {
+    html,
+    draw:()=>{
+      if(subTab !== "rekap") return;
+      const el1 = document.getElementById("c_sf6Ultg");
+      if(el1){
+        const opts1 = barOpts(ctx=>{
+          const item = ultgChartData[ctx.dataIndex];
+          return ` ${item.count} kejadian (total +${fmt1(item.totalBar)} Bar)`;
+        }, false, true);
+        opts1.scales.x.beginAtZero = true;
+        opts1.scales.x.ticks = { ...(opts1.scales.x.ticks||{}), precision:0 };
+        charts.c_sf6Ultg = new Chart(el1, {
+          type:"bar",
+          data:{
+            labels: ultgChartData.map(x=>x.ultg),
+            datasets:[{
+              label:"Jumlah Kejadian",
+              data: ultgChartData.map(x=>x.count),
+              backgroundColor: ultgChartData.map(x=>x.count>0 ? "#005BAA" : "#CBD5E1"),
+              borderRadius:5,
+              maxBarThickness:20
+            }]
+          },
+          options: opts1
+        });
+      }
+
+      const el2 = document.getElementById("c_sf6Year");
+      if(el2){
+        const opts2 = barOpts(ctx=>{
+          const item = yearChartData[ctx.dataIndex];
+          return ` ${item.count} kejadian (+${fmt1(item.totalBar)} Bar)`;
+        }, false, false);
+        opts2.scales.y.beginAtZero = true;
+        opts2.scales.y.ticks = { ...(opts2.scales.y.ticks||{}), precision:0 };
+        charts.c_sf6Year = new Chart(el2, {
+          type:"bar",
+          data:{
+            labels: yearChartData.map(x=>x.year),
+            datasets:[{
+              label:"Pengisian / Kebocoran SF6",
+              data: yearChartData.map(x=>x.count),
+              backgroundColor:"#0284C7",
+              borderRadius:5,
+              maxBarThickness:32
+            }]
+          },
+          options: opts2
+        });
+      }
+    }
+  };
+}
 function lap_b3(){
   if(state.b3Inv.status==="idle") setTimeout(()=>loadB3Inv(false, false), 15);
   const st = state.b3Inv;
@@ -11422,7 +12017,8 @@ loadDokumen(false, false);
 loadKehati(false, false);
 loadSml(false, false);
 loadB3Inv(false, false);
-if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, false); loadSertifikasi(true, false); loadMsds(true, false); loadEnergi(true, false); loadLb3(true, false); loadDokumen(true, false); loadKehati(true, false); loadSml(true, false); loadB3Inv(true, false); }, CONFIG.REFRESH_MINUTES*60000);
+loadSf6(false, false);
+if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, false); loadSertifikasi(true, false); loadMsds(true, false); loadEnergi(true, false); loadLb3(true, false); loadDokumen(true, false); loadKehati(true, false); loadSml(true, false); loadB3Inv(true, false); loadSf6(true, false); }, CONFIG.REFRESH_MINUTES*60000);
 </script>
 </body>
 </html>

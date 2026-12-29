@@ -8,6 +8,15 @@
 const DEFAULT_ROOT_FOLDER_ID = "1uuq1nrO53UdSIElmG9iV6FWcIQ8-tdcs";
 const B3_INV_SHEET_ID = "1seHZEpx60ha51EpbTd8VI1XCAMjhg90yHC4LWfS2G2Y";
 const B3_INV_GIDS = { inv: "1763485009", penyimpanan: "784345591", penggunaan: "305948670" };
+const SF6_SHEET_ID = "17LeOkQ-0G2BCLw92e5y6y4tpiELoHS55AC23Xb5ENx0";
+const SF6_TABS = [
+  { ultg: "ULTG Keramasan", sheet: "Keramasan", gid: "0" },
+  { ultg: "ULTG Borang", sheet: "Borang", gid: "913240738" },
+  { ultg: "ULTG Boom Baru", sheet: "Boombaru", gid: "750034443" },
+  { ultg: "ULTG Betung", sheet: "Betung", gid: "1479470438" },
+  { ultg: "ULTG Bangka", sheet: "Bangka", gid: "184040148" },
+  { ultg: "ULTG Belitung", sheet: "Belitung", gid: "1874881744" },
+];
 
 // Master daftar 21 Gardu Induk (4 ULTG) PLN UPT Palembang sesuai rekap resmi MSDS
 const MASTER_GI = [
@@ -598,9 +607,246 @@ async function handleB3Inv(req, res) {
   }
 }
 
+function extractYearFromText(txt) {
+  const m = String(txt || "").match(/\b(20\d{2})\b/);
+  return m ? m[1] : "";
+}
+
+function parseSf6TabGrid(grid, tabInfo) {
+  const tabung = [];
+  const bocor = [];
+  const gudang = [];
+  const pembelian = [];
+  let sec = 0;
+
+  for (let i = 0; i < grid.length; i++) {
+    const r = grid[i];
+    const c0 = cleanB3(r[0]);
+    const c1 = cleanB3(r[1]);
+    const lineJoined = r.map((x) => cleanB3(x)).join(" ");
+
+    if (/^1\.\s*jumlah\s*tabung/i.test(c0)) { sec = 1; continue; }
+    if (/^2\.\s*jumlah\s*alat.*bocor/i.test(c0)) { sec = 2; continue; }
+    if (/^3\.\s*jumlah\s*alat.*gudang/i.test(c0)) { sec = 3; continue; }
+    if (/^[45]\.\s*pembelian/i.test(c0)) { sec = 4; continue; }
+
+    // Lewati baris header, catatan bintang, atau sub-header dimensi
+    if (!sec) continue;
+    if (/^\*/.test(c0) || /^no\.?$/i.test(c0) || /tinggi\s*\(m\)/i.test(lineJoined) || /data\s*tidak\s*wajib/i.test(lineJoined)) {
+      continue;
+    }
+
+    if (sec === 1) {
+      const lokasi = c1;
+      const noSeri = cleanB3(r[2]);
+      const noId = cleanB3(r[3]);
+      const tekanan = parseNumB3(r[4]);
+      const tinggi = parseNumB3(r[5]);
+      const diameter = parseNumB3(r[6]);
+      const luas = parseNumB3(r[7]);
+      const volume = parseNumB3(r[8]);
+      const berat = parseNumB3(r[9]);
+      const ket = cleanB3(r[10]);
+      if (!lokasi && !noSeri && !noId && tekanan === null && berat === null && !ket) continue;
+      tabung.push({
+        ultg: tabInfo.ultg,
+        sheet: tabInfo.sheet,
+        no: parseInt(c0, 10) || tabung.length + 1,
+        lokasi: lokasi || "–",
+        noSeri,
+        noId,
+        tekanan,
+        tinggi,
+        diameter,
+        luas,
+        volume,
+        berat,
+        keterangan: ket,
+        tahun: extractYearFromText(lokasi + " " + ket),
+      });
+    } else if (sec === 2) {
+      const lokasi = c1;
+      const waktu = cleanB3(r[2]);
+      const noSeri = cleanB3(r[3]);
+      const jenisAlat = cleanB3(r[4]);
+      const tekSebelum = parseNumB3(r[5]);
+      const tekSesudah = parseNumB3(r[6]);
+      let selisih = parseNumB3(r[7]);
+      if (selisih === null && tekSebelum !== null && tekSesudah !== null) {
+        selisih = Number((tekSesudah - tekSebelum).toFixed(3));
+      }
+      const tinggi = parseNumB3(r[8]);
+      const diameter = parseNumB3(r[9]);
+      const luas = parseNumB3(r[10]);
+      const volume = parseNumB3(r[11]);
+      const berat = parseNumB3(r[12]);
+      const ket = cleanB3(r[13]);
+      if (!lokasi && !waktu && !jenisAlat && tekSebelum === null && tekSesudah === null) continue;
+      bocor.push({
+        ultg: tabInfo.ultg,
+        sheet: tabInfo.sheet,
+        no: parseInt(c0, 10) || bocor.length + 1,
+        lokasi: lokasi || "–",
+        waktu,
+        tahun: extractYearFromText(waktu),
+        noSeri,
+        jenisAlat: jenisAlat || "–",
+        tekSebelum,
+        tekSesudah,
+        selisih,
+        tinggi,
+        diameter,
+        luas,
+        volume,
+        berat,
+        keterangan: ket,
+      });
+    } else if (sec === 3) {
+      const lokasi = c1;
+      const noSeri = cleanB3(r[2]);
+      const jenisAlat = cleanB3(r[3]);
+      const mengandung = cleanB3(r[4]);
+      if (!lokasi && !noSeri && !jenisAlat && !mengandung) continue;
+      gudang.push({
+        ultg: tabInfo.ultg,
+        sheet: tabInfo.sheet,
+        no: parseInt(c0, 10) || gudang.length + 1,
+        lokasi: lokasi || "–",
+        noSeri,
+        jenisAlat: jenisAlat || "–",
+        mengandung: mengandung || "Ya",
+      });
+    } else if (sec === 4) {
+      const jumlah = c1;
+      const waktu = cleanB3(r[2]);
+      if (!jumlah && !waktu) continue;
+      pembelian.push({
+        ultg: tabInfo.ultg,
+        sheet: tabInfo.sheet,
+        no: parseInt(c0, 10) || pembelian.length + 1,
+        jumlah,
+        waktu,
+        tahun: extractYearFromText(waktu),
+      });
+    }
+  }
+
+  return { tabung, bocor, gudang, pembelian };
+}
+
+async function handleSf6(req, res) {
+  const sheetId = process.env.SF6_SHEET_ID || SF6_SHEET_ID;
+  const appsScriptUrl = (process.env.SF6_APPS_SCRIPT_URL || "").trim();
+
+  if (req.method === "POST") {
+    if (!appsScriptUrl) {
+      return res.status(503).json({
+        ok: false,
+        needsSetup: true,
+        error: "Webhook pengisian SF6 belum aktif. Pasang scripts/sf6_apps_script.gs sebagai Web App dan simpan URL-nya pada Vercel Environment Variable SF6_APPS_SCRIPT_URL.",
+      });
+    }
+    try {
+      const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
+      const ultgSheet = cleanB3(body.sheet || body.ultg);
+      const bagian = cleanB3(body.bagian || "bocor").toLowerCase();
+      if (!ultgSheet) return res.status(400).json({ ok: false, error: "ULTG tujuan wajib dipilih." });
+
+      const upstream = await fetch(appsScriptUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ ...body, sheet: ultgSheet, bagian }),
+        redirect: "follow",
+      });
+      const txt = await upstream.text();
+      let parsed;
+      try {
+        parsed = JSON.parse(txt);
+      } catch (_) {
+        return res.status(502).json({
+          ok: false,
+          error: "Respons Apps Script SF6 bukan JSON valid. Pastikan Deploy Web App diatur ke 'Anyone'.",
+          detail: txt.slice(0, 240),
+        });
+      }
+      if (!parsed.ok) return res.status(400).json(parsed);
+      return res.status(200).json(parsed);
+    } catch (err) {
+      return res.status(500).json({
+        ok: false,
+        error: "Gagal menyimpan data SF6 ke Google Sheets.",
+        detail: err?.message || String(err),
+      });
+    }
+  }
+
+  const nocache = req.query && (req.query.nocache === "1" || req.query.nocache === "true");
+  try {
+    const grids = await Promise.all(SF6_TABS.map((t) => fetchB3InvGrid(sheetId, t.gid)));
+    const allTabung = [];
+    const allBocor = [];
+    const allGudang = [];
+    const allPembelian = [];
+    const perUltg = [];
+
+    SF6_TABS.forEach((tab, idx) => {
+      const parsed = parseSf6TabGrid(grids[idx], tab);
+      allTabung.push(...parsed.tabung);
+      allBocor.push(...parsed.bocor);
+      allGudang.push(...parsed.gudang);
+      allPembelian.push(...parsed.pembelian);
+      const totalBar = Number(
+        parsed.bocor.reduce((s, x) => s + (x.selisih || 0), 0).toFixed(2)
+      );
+      perUltg.push({
+        ultg: tab.ultg,
+        sheet: tab.sheet,
+        gid: tab.gid,
+        tabungCount: parsed.tabung.length,
+        bocorCount: parsed.bocor.length,
+        bocor2026Count: parsed.bocor.filter((x) => x.tahun === "2026").length,
+        gudangCount: parsed.gudang.length,
+        pembelianCount: parsed.pembelian.length,
+        totalSelisihBar: totalBar,
+      });
+    });
+
+    const years = [
+      ...new Set([
+        "2026",
+        ...allBocor.map((x) => x.tahun).filter(Boolean),
+        ...allPembelian.map((x) => x.tahun).filter(Boolean),
+      ]),
+    ].sort((a, b) => Number(b) - Number(a));
+
+    res.setHeader("Cache-Control", nocache ? "no-store, max-age=0" : "s-maxage=120, stale-while-revalidate=300");
+    return res.status(200).json({
+      source: "google_sheets",
+      canWrite: Boolean(appsScriptUrl),
+      spreadsheetUrl: `https://docs.google.com/spreadsheets/d/${sheetId}/edit#gid=1874881744`,
+      updatedAt: new Date().toISOString(),
+      tabs: SF6_TABS,
+      availableYears: years,
+      perUltg,
+      tabung: allTabung,
+      bocor: allBocor,
+      gudang: allGudang,
+      pembelian: allPembelian,
+    });
+  } catch (err) {
+    return res.status(500).json({
+      error: "Gagal memuat data Penggunaan Gas SF6 dari Google Sheets.",
+      detail: err?.message || String(err),
+    });
+  }
+}
+
 export default async function handler(req, res) {
   if (req.query && req.query.mode === "inv") {
     return handleB3Inv(req, res);
+  }
+  if (req.query && req.query.mode === "sf6") {
+    return handleSf6(req, res);
   }
   const rootFolderId = process.env.MSDS_DRIVE_FOLDER_ID || DEFAULT_ROOT_FOLDER_ID;
   const rootFolderUrl = `https://drive.google.com/drive/folders/${rootFolderId}`;
