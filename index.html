@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NADI — Navigasi Data dan Informasi Lingkungan · PLN UPT Palembang</title>
+<link rel="icon" type="image/png" href="assets/logo-nadi-favicon.png">
+<link rel="apple-touch-icon" href="assets/logo-nadi-favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -87,12 +89,29 @@
     background:rgba(0,0,0,.14);
   }
   #sidebar .brand .logo{
-    width:42px; height:42px; border-radius:12px;
-    background:linear-gradient(135deg,#FFD100 0%,#F59E0B 100%);
+    width:44px; height:44px; border-radius:12px;
+    background:linear-gradient(145deg,#FFFFFF 0%,#F0F7FF 100%);
     display:flex; align-items:center; justify-content:center;
-    color:#00264D; flex-shrink:0;
-    box-shadow:0 4px 16px rgba(255,209,0,.35);
+    flex-shrink:0; padding:4px; overflow:hidden;
+    box-shadow:0 4px 16px rgba(0,0,0,.28), 0 0 0 1px rgba(255,255,255,.22);
   }
+  #sidebar .brand .logo img{
+    width:100%; height:100%; object-fit:contain; display:block;
+  }
+  .hero-brand-row{ display:flex; align-items:center; gap:14px; margin-bottom:14px; }
+  .hero-logo-badge{
+    width:56px; height:56px; border-radius:15px; flex-shrink:0;
+    background:linear-gradient(145deg,#FFFFFF 0%,#F0F8FF 100%);
+    padding:5px; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 8px 24px rgba(0,16,38,.32), 0 0 0 1px rgba(255,255,255,.35);
+  }
+  .hero-logo-badge img{ width:100%; height:100%; object-fit:contain; display:block; }
+  .title-row .icon-badge.nadi-badge{
+    background:linear-gradient(145deg,#FFFFFF 0%,#F0F7FF 100%);
+    padding:4px; border:1px solid #D5E4F4;
+    box-shadow:0 2px 8px rgba(0,38,77,.10);
+  }
+  .title-row .icon-badge.nadi-badge img{ width:100%; height:100%; object-fit:contain; display:block; }
   #sidebar .brand .name{
     color:#fff; font-family:'Space Grotesk',sans-serif;
     font-weight:700; font-size:15px; line-height:1.2; letter-spacing:-.01em;
@@ -1128,7 +1147,7 @@
   <div id="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
   <aside id="sidebar">
     <div class="brand">
-      <div class="logo" id="brand-logo"></div>
+      <div class="logo" id="brand-logo"><img src="assets/logo-nadi-icon.png" alt="Logo NADI"></div>
       <div>
         <div class="name">NADI</div>
         <div class="sub">Navigasi Data &amp; Informasi Lingkungan</div>
@@ -5419,7 +5438,7 @@ function renderNav(){
     return header + subs;
   }).join("");
   document.getElementById("navlist").innerHTML = html;
-  document.getElementById("brand-logo").innerHTML=icon("zap",21,2.4);
+  document.getElementById("brand-logo").innerHTML='<img src="assets/logo-nadi-icon.png" alt="Logo NADI">';
   document.getElementById("sidebar-foot").innerHTML=icon("shield",14,2,"#FFD100")+"<span>PLN UPT Palembang · UIP3B Sumatera</span>";
   document.getElementById("open-mob-btn").innerHTML=icon("menu",18,2.1);
   document.getElementById("close-mob-btn").innerHTML=icon("close",16,2.2);
@@ -5732,8 +5751,13 @@ function beranda(){
     <!-- RINGKASAN EKSEKUTIF TENANG & BERSIH -->
     <section class="hero-exec" style="margin-bottom:18px">
       <div>
-        <div class="hero-eyebrow">${icon("zap",13,2.3)} PT PLN (Persero) UPT Palembang · UIP3B Sumatera</div>
-        <h2>NADI — Navigasi Data &amp; Informasi Lingkungan</h2>
+        <div class="hero-brand-row">
+          <div class="hero-logo-badge"><img src="assets/logo-nadi-icon.png" alt="Logo NADI"></div>
+          <div>
+            <div class="hero-eyebrow" style="margin-bottom:6px">${icon("zap",13,2.3)} PT PLN (Persero) UPT Palembang · UIP3B Sumatera</div>
+            <h2 style="margin:0">NADI — Navigasi Data &amp; Informasi Lingkungan</h2>
+          </div>
+        </div>
         <p class="hero-desc">Gambaran singkat seluruh kegiatan tata kelola, kepatuhan lingkungan, serta efisiensi energi & air di PLN UPT Palembang. Klik item mana saja untuk melihat detailnya.</p>
         <div class="hero-actions">
           <button class="hero-btn gold" onclick="jumpToCalendar()">${icon("calendar",15,2.2)} Kalender Lingkungan</button>
@@ -11997,7 +12021,14 @@ function render(){
   const tab=TAB_INFO[state.active];
   document.getElementById("page-title").textContent=tab.label;
   document.getElementById("page-crumb").textContent=tab.crumb;
-  document.getElementById("title-icon").innerHTML=icon(tab.icon,18,2.1,"#FFD100");
+  const titleIcEl=document.getElementById("title-icon");
+  if(state.active==="beranda"){
+    titleIcEl.classList.add("nadi-badge");
+    titleIcEl.innerHTML='<img src="assets/logo-nadi-icon.png" alt="Logo NADI">';
+  }else{
+    titleIcEl.classList.remove("nadi-badge");
+    titleIcEl.innerHTML=icon(tab.icon,18,2.1,"#FFD100");
+  }
   destroyCharts();
   const {html,draw}=VIEWS[state.active]();
   document.getElementById("content").innerHTML=html;
