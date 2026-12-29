@@ -180,20 +180,28 @@ function parseDetailHtml(html) {
   const kabKota = matchLabel(/KAB\s*\/\s*KOTA\s*:\s*([^\n:]+?)(?=\s+(?:Kecamatan|Kelurahan|DATA\s+PENGUKURAN|$))/i);
   const kecamatan = matchLabel(/Kecamatan\s*:\s*([^\n:]+?)(?=\s+(?:Kelurahan|DATA\s+PENGUKURAN|$))/i);
   const kondisiLingkungan = matchLabel(/KONDISI\s+LINGKUNGAN\s*:\s*([^\n:]+?)(?=\s+(?:KONDISI\s+UDARA|KONFIGURASI|$))/i);
+  const teganganRaw = matchLabel(/TEGANGAN\s*\/\s*SALURAN\s*:\s*([^\n:]+?)(?=\s+(?:KONDISI\s+LINGKUNGAN|KONDISI\s+UDARA|$))/i);
+  const tegMatch = teganganRaw.match(/(500|275|150|70)\s*kV/i);
+  const tegangan = tegMatch ? `${tegMatch[1]} kV` : "";
 
-  // Parse tabel 21 titik (+20 m s.d. -20 m) untuk rata-rata dan cadangan maksimum
+  // Parse tabel 21 titik jarak ROW (+20 m s.d. -20 m) sesuai grafik Monaling
+  const distVals = [];
   const mlVals = [];
   const mmVals = [];
   const trMatches = String(html || "").match(/<tr[\s\S]*?<\/tr>/gi) || [];
   for (const tr of trMatches) {
     const tds = tr.match(/<td[\s\S]*?<\/td>/gi);
     if (!tds || tds.length !== 3) continue;
-    const dist = stripTags(tds[0]);
-    if (!/^[+\-]?\d+$/.test(dist)) continue;
+    const distRaw = stripTags(tds[0]);
+    if (!/^[+\-]?\d+$/.test(distRaw)) continue;
+    const distNum = parseInt(distRaw, 10);
     const ml = parseNum(stripTags(tds[1]));
     const mm = parseNum(stripTags(tds[2]));
-    if (ml !== null) mlVals.push(ml);
-    if (mm !== null) mmVals.push(mm);
+    if (ml !== null || mm !== null) {
+      distVals.push(distNum);
+      mlVals.push(ml !== null ? ml : 0);
+      mmVals.push(mm !== null ? mm : 0);
+    }
   }
 
   if (maxML === null && mlVals.length) maxML = Math.max(...mlVals);
@@ -209,6 +217,8 @@ function parseDetailHtml(html) {
     avgMM: avgMM ?? 0,
     kabKota: [kabKota, kecamatan].filter(Boolean).join(" · "),
     kondisiLingkungan,
+    tegangan,
+    profile: distVals.length ? { dist: distVals, ml: mlVals, mm: mmVals } : null,
     loaded: maxML !== null || maxMM !== null || mlVals.length > 0,
   };
 }
@@ -720,6 +730,8 @@ export default async function handler(req, res) {
         r.avgMM = d.avgMM;
         r.kabKota = d.kabKota;
         r.kondisiLingkungan = d.kondisiLingkungan;
+        r.tegangan = d.tegangan || "";
+        r.profile = d.profile || null;
         if (d.kabKota) r.lokasi = `${r.lokasi} · ${d.kabKota}`;
         r.loaded = true;
       } else if (r.id) {

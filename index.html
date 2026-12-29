@@ -1351,7 +1351,7 @@ let state = {
   calView: "month",
   calSelectedDay: null,
   sampah:{status:"idle", rows:[], demo:false, err:null, ultg:"Semua", lokasi:"Semua", tahun:"Semua"},
-  monaling:{status:"idle", rows:[], source:"demo", tahun:"2026", availableYears:["2026"], pendingIds:[], loadingDetails:false, updatedAt:null, err:null, segmen:"Semua", zona:"Semua", dateFrom:"", dateTo:"", chartScope:"top10", subTab:"rapor", zipBusy:false, zipProgress:"", zipToast:null},
+  monaling:{status:"idle", rows:[], source:"demo", tahun:"2026", availableYears:["2026"], pendingIds:[], loadingDetails:false, updatedAt:null, err:null, segmen:"Semua", zona:"Semua", dateFrom:"", dateTo:"", chartScope:"top10", subTab:"rapor", rowSpanId:"all", rowAgg:"max", zipBusy:false, zipProgress:"", zipToast:null},
   airUji:{status:"idle", rows:[], source:"demo", spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1mkEyj_WaX37HWQ0V2Aj6U-lYiHS-pmkUmQ7uUFutxYE/edit#gid=1919135371", updatedAt:null, err:null, mode:"limbah", ultg:"Semua", lokasi:"Semua", bulan:"Semua", param:"pH", subTab:"lokasi"},
   airBersih:{status:"idle", items:[], monthly:[], summary:null, source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1no6SP6Ng2XBwi1es0BxIaldsb3laAeXLtD2VfJCMC4g/edit#gid=1859266602", updatedAt:null, err:null, ultg:"Semua", selectedGI:"Semua", sumber:"Semua", chartMode:"total", tableMode:"usage", formSarana:"", formMonth:Math.min(11, NOW_INIT.getMonth()), formMode:"meter", formBusy:false, toast:null},
   bbm:{status:"idle", source:"demo", canWrite:false, spreadsheetUrl:"https://docs.google.com/spreadsheets/d/1jcqZuqs-My9Icg8XxxJnRe7xujN-19KfXBwpjqvcKS4/edit#gid=1047201986", summary:null, monthly:[], genset:[], kendaraan:[], updatedAt:null, err:null, showForm:false, formType:"genset", formTarget:"", formMonth:Math.min(11, NOW_INIT.getMonth()), formMode:"add", formBusy:false, toast:null, subTab:"genset", rankMode:"genset", filterBbm:"Semua"},
@@ -1759,6 +1759,8 @@ async function fetchRemainingMonalingDetails(){
           row.avgMM = d.avgMM;
           row.kabKota = d.kabKota;
           row.kondisiLingkungan = d.kondisiLingkungan;
+          if(d.tegangan) row.tegangan = d.tegangan;
+          if(d.profile) row.profile = d.profile;
           if(d.kabKota && !String(row.lokasi||"").includes(d.kabKota)){
             row.lokasi = `${row.lokasi} · ${d.kabKota}`;
           }
@@ -1852,6 +1854,117 @@ function resetMedanDates(){
   state.monaling.dateTo = "";
   state.monaling.zipToast = null;
   render();
+}
+
+const MONALING_ROW_DISTS = [20,18,16,14,12,10,8,6,4,2,0,-2,-4,-6,-8,-10,-12,-14,-16,-18,-20];
+
+function setMedanRowSpan(id, scroll){
+  state.monaling.rowSpanId = id || "all";
+  render();
+  if(scroll){
+    setTimeout(()=>{
+      const el = document.getElementById("medan-row-panel");
+      if(el) el.scrollIntoView({ behavior:"smooth", block:"start" });
+    }, 50);
+  }
+}
+
+function setMedanRowAgg(agg){
+  state.monaling.rowAgg = agg === "avg" ? "avg" : "max";
+  render();
+}
+
+function inferRowSpec(rows, activeSeg){
+  const textPool = [
+    activeSeg && activeSeg !== "Semua" ? activeSeg : "",
+    ...(rows || []).slice(0, 12).map(r=>`${r.tegangan||""} ${r.segmen||""} ${r.titik||""}`)
+  ].join(" ");
+  if(/500\s*kV/i.test(textPool)) return { halfM:17, label:"SUTET 500 kV", std:"±17 m" };
+  if(/275\s*kV|SUTET/i.test(textPool)) return { halfM:13, label:"SUTET 275 kV", std:"±13 m" };
+  if(/70\s*kV/i.test(textPool) && !/150\s*kV/i.test(textPool)) return { halfM:7, label:"SUTT 70 kV", std:"±7 m" };
+  return { halfM:10, label:"SUTT 150 kV", std:"±10 m" };
+}
+
+function buildMedanRowProfile(measuredRows, spanId, aggMode, activeSeg){
+  const withProf = (measuredRows || []).filter(r=>r.profile && Array.isArray(r.profile.dist) && r.profile.dist.length);
+  const picked = (spanId && spanId !== "all") ? withProf.find(r=>r.id === spanId) : null;
+  const sourceRows = picked ? [picked] : withProf;
+  const isFallback = sourceRows.length === 0;
+  const spec = inferRowSpec(picked ? [picked] : measuredRows, activeSeg);
+
+  const mlArr = [];
+  const mmArr = [];
+
+  if(!isFallback){
+    MONALING_ROW_DISTS.forEach(d=>{
+      const mls = [];
+      const mms = [];
+      sourceRows.forEach(r=>{
+        const idx = r.profile.dist.indexOf(d);
+        if(idx >= 0){
+          const vml = Number(r.profile.ml[idx]);
+          const vmm = Number(r.profile.mm[idx]);
+          if(!isNaN(vml)) mls.push(vml);
+          if(!isNaN(vmm)) mms.push(vmm);
+        }
+      });
+      if(mls.length){
+        const val = aggMode === "avg"
+          ? mls.reduce((a,b)=>a+b,0) / mls.length
+          : Math.max(...mls);
+        mlArr.push(Number(val.toFixed(3)));
+      } else {
+        mlArr.push(null);
+      }
+      if(mms.length){
+        const val = aggMode === "avg"
+          ? mms.reduce((a,b)=>a+b,0) / mms.length
+          : Math.max(...mms);
+        mmArr.push(Number(val.toFixed(3)));
+      } else {
+        mmArr.push(null);
+      }
+    });
+  } else {
+    // Profil pratinjau proporsional saat menunggu data live Monaling
+    const baseML = (measuredRows && measuredRows.length) ? Math.max(...measuredRows.map(r=>r.ml||0)) : 2.1;
+    const baseMM = (measuredRows && measuredRows.length) ? Math.max(...measuredRows.map(r=>r.mm||0)) : 8.5;
+    MONALING_ROW_DISTS.forEach(d=>{
+      const decay = Math.exp(-(d * d) / 180);
+      mlArr.push(Number((baseML * (0.35 + 0.65 * decay)).toFixed(2)));
+      mmArr.push(Number((baseMM * (0.3 + 0.7 * decay)).toFixed(2)));
+    });
+  }
+
+  const idxZero = MONALING_ROW_DISTS.indexOf(0);
+  const centerML = mlArr[idxZero] != null ? mlArr[idxZero] : 0;
+  const centerMM = mmArr[idxZero] != null ? mmArr[idxZero] : 0;
+
+  // Nilai maksimum di luar batas ROW (|jarak| >= halfM)
+  let outerMaxML = 0, outerMaxMM = 0;
+  MONALING_ROW_DISTS.forEach((d, i)=>{
+    if(Math.abs(d) >= spec.halfM){
+      if(mlArr[i] != null && mlArr[i] > outerMaxML) outerMaxML = mlArr[i];
+      if(mmArr[i] != null && mmArr[i] > outerMaxMM) outerMaxMM = mmArr[i];
+    }
+  });
+
+  return {
+    labels: MONALING_ROW_DISTS.map(d=>d > 0 ? `+${d}` : String(d)),
+    dists: MONALING_ROW_DISTS,
+    ml: mlArr,
+    mm: mmArr,
+    spec,
+    picked,
+    withProf,
+    countUsed: sourceRows.length,
+    isFallback,
+    centerML,
+    centerMM,
+    outerMaxML,
+    outerMaxMM,
+    safeOuter: outerMaxML <= 5 && outerMaxMM <= 100
+  };
 }
 
 function normalizeMedanIsoDate(raw){
@@ -2403,6 +2516,67 @@ async function downloadMedanZip(){
 }
 
 // Inline Chart.js plugin untuk garis batas aman (1 atau 2 garis batas) dengan label jelas
+const rowCorridorPlugin = {
+  id: "rowCorridor",
+  beforeDatasetsDraw(chart, args, opts){
+    if(!opts || typeof opts.halfM !== "number") return;
+    const { ctx, chartArea, scales } = chart;
+    const xScale = scales.x;
+    if(!xScale || !chartArea) return;
+    // Skala kategori +20, +18, ..., 0, ..., -20 -> indeks fraksional = (20 - d) / 2
+    const idxLeft = (20 - opts.halfM) / 2;
+    const idxRight = (20 + opts.halfM) / 2;
+    const idxZero = 10;
+    const xLeft = xScale.getPixelForValue(idxLeft);
+    const xRight = xScale.getPixelForValue(idxRight);
+    const xZero = xScale.getPixelForValue(idxZero);
+
+    ctx.save();
+    // Area bayangan koridor ROW (±halfM)
+    ctx.fillStyle = "rgba(0, 91, 170, 0.08)";
+    ctx.fillRect(xLeft, chartArea.top, xRight - xLeft, chartArea.bottom - chartArea.top);
+
+    // Garis batas kiri & kanan ROW
+    ctx.strokeStyle = "#005BAA";
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 4]);
+    [xLeft, xRight].forEach(px=>{
+      ctx.beginPath();
+      ctx.moveTo(px, chartArea.top);
+      ctx.lineTo(px, chartArea.bottom);
+      ctx.stroke();
+    });
+
+    // Garis tengah As Tower (0 m)
+    ctx.strokeStyle = "rgba(100, 116, 139, 0.45)";
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(xZero, chartArea.top);
+    ctx.lineTo(xZero, chartArea.bottom);
+    ctx.stroke();
+
+    // Label zona ROW di bagian atas koridor
+    ctx.setLineDash([]);
+    const lbl = opts.label || `ZONA ROW (±${opts.halfM} m)`;
+    ctx.font = "700 10.5px 'Plus Jakarta Sans', sans-serif";
+    const tw = ctx.measureText(lbl).width + 14;
+    const bx = Math.max(chartArea.left + 4, Math.min(chartArea.right - tw - 4, xZero - tw / 2));
+    const by = chartArea.top + 6;
+    ctx.fillStyle = "#E8F2FC";
+    ctx.strokeStyle = "#93C5FD";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(bx, by, tw, 20, 6);
+    else ctx.rect(bx, by, tw, 20);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#004684";
+    ctx.fillText(lbl, bx + 7, by + 13.5);
+    ctx.restore();
+  }
+};
+
 const thresholdLinePlugin = {
   id: "thresholdLine",
   afterDatasetsDraw(chart, args, opts){
@@ -7868,6 +8042,10 @@ function medan(){
   const useHoriz = chartRowsCount > 4;
   const chartHeight = useHoriz ? Math.max(270, Math.min(540, chartRowsCount * 36 + 56)) : 270;
 
+  const rowAgg = state.monaling.rowAgg || "max";
+  const rowProf = buildMedanRowProfile(measuredRows, state.monaling.rowSpanId, rowAgg, activeSeg);
+  const activeRowSpanId = rowProf.picked ? rowProf.picked.id : "all";
+
   const zonaBadge = z => {
     if(z==="melebihi") return `<span class="badge" style="background:#FEE2E2;color:#B91C1C">${icon("xcircle",12,2.4)}Melebihi</span>`;
     if(z==="pantau") return `<span class="badge" style="background:#FEF3C7;color:#B45309">${icon("alert",12,2.4)}Pantau (50–100%)</span>`;
@@ -7924,7 +8102,7 @@ function medan(){
           <td class="num" style="font-weight:700;color:${!r._loaded?'#94A3B8':r.mm<=100?'#047857':'#B91C1C'}">${r._loaded ? fmt1(r.mm) : "Memuat…"}</td>
           <td>${fmtTgl(r.tanggal)}</td>
           <td>${zonaBadge(getMedanZone(r.ml, r.mm))}</td>
-          ${isLive ? `<td>${r.detailUrl?`<a class="link-cell" href="${escapeHtml(r.detailUrl)}" target="_blank" rel="noopener">${icon("external",12,2)} Form</a>`:"–"}</td>` : ""}
+          ${isLive ? `<td><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${r.profile ? `<button type="button" class="dok-mini-btn" data-id="${escapeHtml(r.id)}" onclick="setMedanRowSpan(this.dataset.id, true)">Grafik ROW</button>` : ""}${r.detailUrl?`<a class="link-cell" href="${escapeHtml(r.detailUrl)}" target="_blank" rel="noopener">${icon("external",12,2)} Form</a>`:"–"}</div></td>` : ""}
         </tr>`).join("")}</tbody>
       </table></div>
     </div>`;
@@ -8086,6 +8264,39 @@ function medan(){
       </div>
     </div>
 
+    <div class="panel" id="medan-row-panel" style="margin-bottom:16px">
+      <div class="panel-head" style="flex-wrap:wrap;gap:10px">
+        <div>
+          <h3>${icon("wave",15,2.2,"#005BAA")} Grafik Jarak Aman ROW (+20 m s.d. -20 m · Monaling)</h3>
+          <div class="panel-sub">${rowProf.picked
+            ? `Profil 21 titik jarak lateral Span <b>${escapeHtml(rowProf.picked.lokasi)}</b> (${escapeHtml(shortSegmenLabel(rowProf.picked.segmen))}) · ${fmtTgl(rowProf.picked.tanggal)}`
+            : `Profil lateral ${rowAgg==="avg"?"rata-rata":"maksimum"} dari ${rowProf.countUsed || rows.length} titik pengukuran Monaling terhadap jarak aman ROW ${escapeHtml(rowProf.spec.label)} (${escapeHtml(rowProf.spec.std)})`}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          ${rowProf.withProf.length ? `
+            <select class="em-select" onchange="setMedanRowSpan(this.value, false)" style="max-width:290px" title="Pilih Gabungan atau 1 Span Pengukuran Monaling">
+              <option value="all" ${activeRowSpanId==="all"?"selected":""}>Gabungan Terfilter (${rowProf.withProf.length} titik)</option>
+              ${rowProf.withProf.slice(0, 80).map(r=>`<option value="${escapeHtml(r.id)}" ${activeRowSpanId===r.id?"selected":""}>${escapeHtml(shortSegmenLabel(r.segmen))} · ${escapeHtml(r.spanA && r.spanB ? r.spanA+"-"+r.spanB : r.lokasi)} (${fmtTgl(r.tanggal)})</option>`).join("")}
+            </select>` : ""}
+          ${activeRowSpanId==="all" ? `
+            <div class="em-tabs" style="margin:0">
+              <button type="button" class="em-tab ${rowAgg==='max'?'active':''}" onclick="setMedanRowAgg('max')">Maksimum</button>
+              <button type="button" class="em-tab ${rowAgg==='avg'?'active':''}" onclick="setMedanRowAgg('avg')">Rata-rata</button>
+            </div>` : `<button type="button" class="src-btn" onclick="setMedanRowSpan('all', false)">← Gabungan</button>`}
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <span class="badge" style="background:#E8F2FC;color:#004684">${icon("shield",12,2.2)} Lebar ROW ${escapeHtml(rowProf.spec.label)}: ${escapeHtml(rowProf.spec.std)}</span>
+        <span class="badge" style="background:#F1F5F9;color:#334155">As Tower (0 m): ML ${fmt1(rowProf.centerML)} kV/m · MM ${fmt1(rowProf.centerMM)} µT</span>
+        <span class="badge" style="background:${rowProf.safeOuter?'#E6F8F1':'#FEE2E2'};color:${rowProf.safeOuter?'#047857':'#B91C1C'}">
+          ${icon(rowProf.safeOuter?"check":"alert",12,2.4)} Luar ROW (${escapeHtml(rowProf.spec.std)}–20 m): ML maks ${fmt1(rowProf.outerMaxML)} kV/m · MM maks ${fmt1(rowProf.outerMaxMM)} µT
+        </span>
+      </div>
+
+      <div class="chart-box" style="height:290px"><canvas id="c_medanRow"></canvas></div>
+    </div>
+
     <div class="em-view-bar" style="margin-top:6px">
       <div class="em-tabs">
         ${isAll ? `<button class="em-tab ${subTab==='rapor'?'active':''}" onclick="setMedanSubTab('rapor')">Rapor per Segmen <span class="cnt">${segStats.length}</span></button>` : ""}
@@ -8146,6 +8357,93 @@ function medan(){
         valAxisMM.suggestedMax = Math.max(108, ...mmMaxData) * 1.08;
         valAxisMM.beginAtZero = true;
         charts.mm = new Chart(elMM, { type:"bar", data:{ labels:labelsMM, datasets:dsMM }, options:optsMM, plugins:[thresholdLinePlugin] });
+      }
+
+      const elRow = document.getElementById("c_medanRow");
+      if(elRow){
+        const maxValRow = Math.max(
+          5.6,
+          ...rowProf.ml.filter(v=>v!==null),
+          ...rowProf.mm.filter(v=>v!==null)
+        );
+        charts.rowProfile = new Chart(elRow, {
+          type:"line",
+          data:{
+            labels: rowProf.labels,
+            datasets:[
+              {
+                label:"Medan Magnet (µT)",
+                data: rowProf.mm,
+                borderColor:"#006AEC",
+                backgroundColor:"rgba(0,106,236,0.10)",
+                borderWidth:2.2,
+                pointRadius:3,
+                pointHoverRadius:5,
+                fill:false,
+                tension:0.2
+              },
+              {
+                label:"Medan Listrik (kV/m)",
+                data: rowProf.ml,
+                borderColor:"#EC7500",
+                backgroundColor:"rgba(236,117,0,0.10)",
+                borderWidth:2.2,
+                pointRadius:3,
+                pointHoverRadius:5,
+                fill:false,
+                tension:0.2
+              }
+            ]
+          },
+          options:{
+            responsive:true,
+            maintainAspectRatio:false,
+            interaction:{ mode:"index", intersect:false },
+            plugins:{
+              legend:{ display:true, position:"top", labels:{ usePointStyle:true, boxWidth:8, font:{ size:11.5, weight:"600" } } },
+              tooltip:{
+                backgroundColor:"#0F172A",
+                padding:10,
+                callbacks:{
+                  title:(items)=>{
+                    const lbl = items[0] ? items[0].label : "";
+                    const dNum = parseInt(lbl, 10);
+                    const zoneTxt = Math.abs(dNum) <= rowProf.spec.halfM ? "Dalam Area ROW" : "Luar ROW (Area Aman)";
+                    return `Jarak ${lbl} m dari As Tower · ${zoneTxt}`;
+                  },
+                  label:(ctx)=>{
+                    const unit = ctx.datasetIndex === 0 ? " µT (batas ≤100)" : " kV/m (batas ≤5)";
+                    return ` ${ctx.dataset.label.split(" (")[0]}: ${ctx.parsed.y != null ? Number(ctx.parsed.y).toFixed(3) : "–"}${unit}`;
+                  }
+                }
+              },
+              rowCorridor:{
+                halfM: rowProf.spec.halfM,
+                label: `AREA ROW ${rowProf.spec.label} (${rowProf.spec.std})`
+              },
+              thresholdLine:{
+                value: 5,
+                label: "BATAS AMAN ML 5,0 kV/m",
+                color: "#DC2626"
+              }
+            },
+            scales:{
+              x:{
+                grid:{ display:false },
+                title:{ display:true, text:"Jarak Pengukuran dari As Transmisi / ROW (meter)", color:"#475569", font:{ size:11.5, weight:"700" } },
+                ticks:{ color:"#475569", font:{ size:11, family:"'IBM Plex Mono', monospace" } }
+              },
+              y:{
+                beginAtZero:true,
+                suggestedMax: Math.ceil(maxValRow * 1.15),
+                grid:{ color:"#EEF2F6" },
+                title:{ display:true, text:"Nilai Hasil Pengukuran (kV/m & µT)", color:"#475569", font:{ size:11.5, weight:"700" } },
+                ticks:{ color:"#475569", font:{ size:11 } }
+              }
+            }
+          },
+          plugins:[rowCorridorPlugin, thresholdLinePlugin]
+        });
       }
     }
   };
