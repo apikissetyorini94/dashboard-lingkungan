@@ -7837,14 +7837,9 @@ function lap_air(){
       <div><h2>Laporan Rutin — Input Penggunaan Air Bersih (2026)</h2><p>Input bacaan meteran atau pemakaian air bersih bulanan per GI langsung ke Google Sheets <b>Air 2026</b>.</p></div></div>
 
     <div class="em-filter-bar">
-      <div class="em-filter-group">
-        ${srcBadge}
-        <span style="font-size:12.5px;color:var(--muted)">Data yang diinput di sini otomatis memperbarui grafik pada menu <b>Pengurangan Pencemaran Air → Penggunaan Air Bersih</b>.</span>
-      </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <button class="src-btn primary" onclick="setActive('air')">${icon("trend",13,2.2)} Lihat Grafik Air Bersih →</button>
+        <button class="src-btn primary" onclick="setActive('air')">${icon("trend",13,2.2)} Grafik Air Bersih</button>
         <button class="src-btn" onclick="loadAirBersih(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
-        <a class="src-btn" href="${escapeHtml(ab.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Sheet Air 2026</a>
       </div>
     </div>
 
@@ -7866,7 +7861,7 @@ function lap_air(){
             <select name="sarana" onchange="setAirBersihFilter('formSarana',this.value)">
               ${items.map(x=>`<option value="${escapeHtml(x.sarana)}" ${defSarana===x.sarana?"selected":""}>${escapeHtml(x.sarana)} (${escapeHtml(x.ultg.replace(/^ULTG\s+/,""))})</option>`).join("")}
             </select>
-            ${selItem ? `<div class="bbm-cur-hint">Sumber: ${escapeHtml(selItem.sumber)} · Flowmeter: ${selItem.flowmeter?"Ya":"Tidak"}</div>` : ""}
+            ${selItem ? `<div class="bbm-cur-hint">Sumber: ${escapeHtml(selItem.sumber)}</div>` : ""}
           </div>
 
           <div class="bbm-field">
@@ -7895,21 +7890,12 @@ function lap_air(){
             <label>Sumber Air (Opsional)</label>
             <input type="text" name="sumber" placeholder="(Biarkan tetap: ${selItem?escapeHtml(selItem.sumber):'PDAM/Sumur'})">
           </div>
-
-          <div class="bbm-field">
-            <label>Flowmeter (Opsional)</label>
-            <select name="flowmeter">
-              <option value="">(Biarkan tetap)</option>
-              <option value="Ya">Ya</option>
-              <option value="Tidak">Tidak</option>
-            </select>
-          </div>
         </div>
 
         <div class="bbm-form-foot">
           <span style="font-size:12px;color:var(--muted)">${ab.formMode==="usage" ? "Sistem otomatis menjumlahkan volume pemakaian ke bacaan meteran bulan sebelumnya saat menyimpan ke sheet." : "Masukkan angka kumulatif yang terbaca pada meteran air (selisih bulanan untuk grafik dihitung otomatis)."}</span>
           <button type="submit" class="src-btn primary" ${ab.formBusy?"disabled":""}>
-            ${icon("check",14,2.4)} ${ab.formBusy ? "Menyimpan ke Sheet Air 2026…" : "Simpan ke Google Sheets & Update Grafik"}
+            ${icon("check",14,2.4)} ${ab.formBusy ? "Menyimpan…" : "Simpan"}
           </button>
         </div>
       </form>
