@@ -7710,14 +7710,9 @@ function lap_energi(){
       <div><h2>Laporan Rutin — Input Bulanan Pemakaian Sendiri (kWh)</h2><p>Form pengisian konsumsi Pemakaian Sendiri (PS) bulanan per Gardu Induk & Kantor yang langsung tersimpan ke Google Sheets <b>Pemakaian Sendiri</b>.</p></div></div>
 
     <div class="em-filter-bar">
-      <div class="em-filter-group">
-        ${srcBadge}
-        <span style="font-size:12.5px;color:var(--muted)">Setiap angka yang disimpan otomatis memperbarui grafik pada menu <b>Efisiensi Energi → Pemakaian Sendiri</b>.</span>
-      </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <button class="src-btn primary" onclick="setActive('energi')">${icon("trend",13,2.2)} Lihat Grafik Pemakaian Sendiri →</button>
+        <button class="src-btn primary" onclick="setActive('energi')">${icon("trend",13,2.2)} Grafik Pemakaian Sendiri</button>
         <button class="src-btn" onclick="loadEnergi(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
-        <a class="src-btn" href="${escapeHtml(el.spreadsheetUrl)}" target="_blank" rel="noopener">${icon("external",13,2.2)} Buka Sheet Pemakaian Sendiri</a>
       </div>
     </div>
 
@@ -7776,7 +7771,7 @@ function lap_energi(){
 
         <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:14px">
           <button type="submit" class="src-btn primary" style="padding:9px 18px;font-size:13px" ${el.formBusy?"disabled":""}>
-            ${icon(el.formBusy?"clock":"check",14,2.3)} ${el.formBusy ? "Menyimpan ke Google Sheets…" : "Simpan ke Sheet Pemakaian Sendiri"}
+            ${icon(el.formBusy?"clock":"check",14,2.3)} ${el.formBusy ? "Menyimpan…" : "Simpan"}
           </button>
         </div>
       </form>
