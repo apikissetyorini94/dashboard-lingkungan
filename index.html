@@ -1362,6 +1362,7 @@ let state = {
   dokLive:{status:"idle", source:"demo", updatedAt:null, err:null, data:null, subTab:"matriks", filterDoc:"Semua", filterJenis:"Semua", filterWilayah:"Semua", filterKat:"Semua", previewPdfUrl:"", previewPdfTitle:""},
   kehatiLive:{status:"idle", source:"demo", canWrite:false, updatedAt:null, err:null, data:null, selectedYear:"2026", formTahun:"2026", formSpesies:"", formJumlah:"", formMode:"add", formBusy:false, toast:null},
   smlLive:{status:"idle", source:"demo", canWrite:false, hasFolder2027:false, initBusy:false, updatedAt:null, err:null, data:null, selectedYear:"2026", availableYears:["2027","2026","2025","2024","2023"], byYear:{}, subTab:"matriks", filterClause:"Semua", filterStatus:"Semua", expanded:"", formYear:"2026", formKlausul:"5.2", formItem:"", formKet:"", formFiles:[], formBusy:false, uploadProgress:"", toast:null},
+  b3Inv:{status:"idle", source:"demo", canWrite:false, updatedAt:null, err:null, data:null, subTab:"penyimpanan", year:"2026", month:Math.min(11, NOW_INIT.getMonth()), unit:"ton", formBusy:false, toast:null},
   lapCheck:{ month:"all", scope:"gi", ultg:"Semua", status:"Semua" }
 };
 
@@ -1618,7 +1619,7 @@ async function loadSheets(){
   render();
 }
 
-function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, true); loadSertifikasi(true, true); loadMsds(true, true); loadEnergi(true, true); loadLb3(true, true); loadDokumen(true, true); loadKehati(true, true); loadSml(true, true); }
+function manualRefresh(){ sheetsStatus="idle"; loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, true); loadSertifikasi(true, true); loadMsds(true, true); loadEnergi(true, true); loadLb3(true, true); loadDokumen(true, true); loadKehati(true, true); loadSml(true, true); loadB3Inv(true, true); }
 
 function updateSyncPill(){
   const el=document.getElementById("sync-status");
@@ -4969,6 +4970,157 @@ async function submitSmlUpload(ev){
   }
 }
 
+/* ---------- LIVE INVENTARISASI, PENYIMPANAN & PENGGUNAAN B3 (GOOGLE SHEETS) ---------- */
+const B3_INV_SHEET_URL = "https://docs.google.com/spreadsheets/d/1seHZEpx60ha51EpbTd8VI1XCAMjhg90yHC4LWfS2G2Y/edit";
+
+async function loadB3Inv(force, nocache){
+  if(state.b3Inv.status==="loading") return;
+  if(!force && state.b3Inv.status==="ready" && state.b3Inv.source==="google_sheets") return;
+  state.b3Inv = { ...state.b3Inv, status:"loading", err:null };
+  if(state.active==="lap_b3") render();
+  try{
+    const qs = nocache ? "?nocache=1" : "";
+    const r = await fetch(`/api/b3-inv${qs}`);
+    if(!r.ok){
+      let msg = "HTTP "+r.status;
+      try{ const j = await r.json(); if(j.error) msg = j.error + (j.detail ? " — "+j.detail : ""); }catch(_){}
+      throw new Error(msg);
+    }
+    const data = await r.json();
+    if(!data || !data.penyimpanan || !data.penggunaan){
+      throw new Error("Format respons Inventarisasi B3 tidak dikenali.");
+    }
+    state.b3Inv = {
+      ...state.b3Inv,
+      status:"ready",
+      source:"google_sheets",
+      canWrite: Boolean(data.canWrite),
+      data,
+      updatedAt: data.updatedAt || new Date().toISOString(),
+      err: null
+    };
+  }catch(e){
+    state.b3Inv = {
+      ...state.b3Inv,
+      status:"ready",
+      source:"demo",
+      err: e.message
+    };
+  }
+  render();
+}
+
+function buildFallbackB3Inv(){
+  const master = [
+    [1,"Minyak Isolasi Trafo","Mudah menyala (flammable)","NYNAS","Isolasi pengoperasian & pemeliharaan Trafo Daya",0.07],
+    [2,"Cairan Elektrolit/Air Baterai","Korosif (corrosive)","SAFT","Baterai catu daya DC di Gardu Induk",0.08],
+    [3,"Tabung SF6","Berbahaya (harmful)","SIG","Pemeliharaan PMT",0],
+    [4,"Hydranal Coulumat A","Sangat mudah menyala (highly flammable)","Sigma-Aldrich","Reagen Lab",0],
+    [5,"Hydranal Coulumat CG","Sangat mudah menyala (highly flammable)","Sigma-Aldrich","Reagen Lab",0],
+    [6,"Hexane Teknis","Mudah menyala, iritasi & bahaya lingkungan","Sciencelab","Reagen Lab",0],
+    [7,"N-Heptane","Mudah menyala, iritasi, beracun & bahaya lingkungan","Sciencelab","Reagen Lab",0],
+    [8,"Toluena","Mudah menyala, iritasi & bahaya lingkungan","Sciencelab","Reagen Lab",0],
+    [9,"TAN Solvent","Mudah menyala, iritasi & bahaya lingkungan","Carl Roth Germany","Reagen Lab",0],
+    [10,"LiCl Solution","Iritasi, beracun","Sciencelab","Reagen Lab",0],
+    [11,"KOH in Propanal 0,1 N","Mudah menyala","PT. Smart Lab Indonesia","Reagen Lab",0],
+    [12,"Buffer PH 11","Iritasi, beracun","Carolina","Reagen Lab",0],
+    [13,"Methanol for HPLC","Mudah menyala, iritasi, bahaya lingkungan, beracun","Sciencelab","Reagen Lab",0],
+    [14,"Hexane for HPLC","Mudah menyala, iritasi, bahaya lingkungan","Sciencelab","Reagen Lab",0],
+    [15,"Asetonitril for HPLC","Mudah menyala","Sciencelab","Reagen Lab",0]
+  ];
+  const inventarisasi = master.map(([no,nama,sifat,produsen,penggunaan,kebutuhan])=>({
+    no, nama, sifat, produsen, penggunaan, kebutuhan, pengelolaan:"", msdsUrls:[]
+  }));
+  const makeBlankYear = (yr) => ({
+    year: yr,
+    items: inventarisasi.map(x=>({ no:x.no, nama:x.nama, info:x.sifat, months:Array(12).fill(null), total:0, filledCount:0 })),
+    monthlyTotals: Array(12).fill(0),
+    totalTon: 0
+  });
+  return {
+    isLive:false,
+    canWrite:false,
+    spreadsheetUrl: B3_INV_SHEET_URL,
+    inventarisasi,
+    penyimpanan:{ years:["2026","2025"], byYear:{ "2026":makeBlankYear("2026"), "2025":makeBlankYear("2025") }, checklist:[] },
+    penggunaan:{ years:["2026","2025"], byYear:{ "2026":makeBlankYear("2026"), "2025":makeBlankYear("2025") }, checklist:[] }
+  };
+}
+
+function getB3InvLive(){
+  const isLive = state.b3Inv.source==="google_sheets" && !!state.b3Inv.data;
+  if(!isLive) return buildFallbackB3Inv();
+  return { isLive:true, ...state.b3Inv.data };
+}
+
+function setB3InvField(field, val){
+  state.b3Inv[field] = val;
+  state.b3Inv.toast = null;
+  render();
+}
+
+function fmtTon(v){
+  if(v === null || v === undefined || isNaN(v)) return "–";
+  const n = Number(v);
+  if(n === 0) return "0";
+  return n.toLocaleString("id-ID", { maximumFractionDigits:6 });
+}
+
+async function submitB3InvTable(ev){
+  if(ev) ev.preventDefault();
+  if(state.b3Inv.formBusy) return;
+  const form = ev.target;
+  const tipe = state.b3Inv.subTab === "penggunaan" ? "penggunaan" : "penyimpanan";
+  const tahun = String(state.b3Inv.year || "2026");
+  const bulanIdx = Number(state.b3Inv.month);
+  const unit = state.b3Inv.unit || "ton";
+
+  const inputs = Array.from(form.querySelectorAll("input[data-b3-nama]"));
+  const entries = [];
+  for(const inp of inputs){
+    const raw = String(inp.value || "").trim().replace(",", ".");
+    if(raw === "") continue;
+    const num = parseFloat(raw);
+    if(isNaN(num) || num < 0){
+      state.b3Inv.toast = { ok:false, msg:`Nilai tidak valid pada "${inp.dataset.b3Nama}". Masukkan angka ≥ 0.` };
+      render(); return;
+    }
+    const nilaiTon = unit === "kg" ? Number((num / 1000).toFixed(6)) : Number(num.toFixed(6));
+    entries.push({ nama: inp.dataset.b3Nama, nilaiTon });
+  }
+
+  if(!entries.length){
+    state.b3Inv.toast = { ok:false, msg:"Isi minimal 1 baris B3 terlebih dahulu sebelum menekan Simpan." };
+    render(); return;
+  }
+
+  state.b3Inv.formBusy = true;
+  state.b3Inv.toast = null;
+  render();
+
+  try{
+    const r = await fetch("/api/b3-inv", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ tipe, tahun, bulanIdx, entries })
+    });
+    const j = await r.json().catch(()=>({ ok:false, error:"Respons server tidak valid." }));
+    if(!r.ok || !j.ok){
+      throw new Error(j.error || "Gagal menyimpan data B3 ke Google Sheets.");
+    }
+    state.b3Inv.formBusy = false;
+    state.b3Inv.toast = {
+      ok:true,
+      msg: j.message || `${entries.length} data ${tipe==="penggunaan"?"Penggunaan":"Penyimpanan"} B3 berhasil disimpan!`
+    };
+    await loadB3Inv(true, true);
+  }catch(err){
+    state.b3Inv.formBusy = false;
+    state.b3Inv.toast = { ok:false, msg: err.message || String(err) };
+    render();
+  }
+}
+
 let charts={};
 function destroyCharts(){ Object.values(charts).forEach(c=>c&&c.destroy()); charts={}; }
 
@@ -7925,7 +8077,224 @@ function lap_air(){
   return { html, draw:()=>{} };
 }
 function lap_sf6(){ return laporanView("sf6"); }
-function lap_b3(){ return laporanView("b3"); }
+function lap_b3(){
+  if(state.b3Inv.status==="idle") setTimeout(()=>loadB3Inv(false, false), 15);
+  const st = state.b3Inv;
+  const live = getB3InvLive();
+  const isLoading = st.status === "loading";
+  const canWrite = Boolean(live.canWrite || st.canWrite);
+  const subTab = st.subTab || "penyimpanan";
+  const isGuna = subTab === "penggunaan";
+  const selYear = String(st.year || "2026");
+  const mIdx = typeof st.month === "number" ? st.month : Math.min(11, NOW_INIT.getMonth());
+  const unit = st.unit || "ton";
+
+  const invItems = live.inventarisasi || [];
+  const block = isGuna ? live.penggunaan : live.penyimpanan;
+  const yearChoices = [...new Set(["2026", "2025", "2027", ...((block && block.years) || [])])].sort((a,b)=>Number(b)-Number(a));
+  const yData = (block && block.byYear && block.byYear[selYear]) ? block.byYear[selYear] : {
+    year: selYear,
+    items: invItems.map(x=>({ no:x.no, nama:x.nama, info:isGuna?x.penggunaan:x.sifat, months:Array(12).fill(null), total:0, filledCount:0 })),
+    monthlyTotals: Array(12).fill(0),
+    totalTon: 0
+  };
+  const yItems = yData.items || [];
+  const prevIdx = mIdx > 0 ? mIdx - 1 : -1;
+  const prevLbl = prevIdx >= 0 ? `${MONTHS[prevIdx]} ${selYear}` : "–";
+  const filledMonthCnt = yItems.filter(it=>it.months && it.months[mIdx] !== null).length;
+
+  const toastHtml = st.toast ? `
+    <div style="margin-top:12px;padding:10px 14px;border-radius:10px;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:8px;background:${st.toast.ok?'#E6F8F1':'#FEF2F2'};color:${st.toast.ok?'#047857':'#B91C1C'};border:1px solid ${st.toast.ok?'#6EE7B7':'#FCA5A5'}">
+      ${icon(st.toast.ok?"check":"alert",15,2.2)} <span>${escapeHtml(st.toast.msg)}</span>
+    </div>` : "";
+
+  const setupHtml = !canWrite ? `
+    <div class="note" style="margin-top:12px">
+      ${icon("alert",15,2)}
+      <div><b>Aktivasi Simpan Otomatis ke Google Sheets (1 Menit):</b> Pasang skrip <code>scripts/b3_inv_apps_script.gs</code> di <i>Ekstensi → Apps Script</i> pada spreadsheet Inventarisasi B3 → <b>Deploy → Web app (Anyone)</b> → simpan URL <code>/exec</code> pada Vercel Environment Variable <code>B3_INV_APPS_SCRIPT_URL</code> lalu Redeploy.</div>
+    </div>` : "";
+
+  let mainBody = "";
+  if(subTab === "daftar"){
+    mainBody = `
+      <div class="table-wrap">
+        ${tableToolbar("Cari nama dagang B3, sifat, atau produsen…", invItems.length)}
+        <div class="table-scroll">
+          <table class="tbl-compact">
+            <thead>
+              <tr>
+                <th style="width:40px">No</th>
+                <th>Nama Dagang B3</th>
+                <th>Sifat B3 (MSDS)</th>
+                <th>Produsen</th>
+                <th>Penggunaan (Proses)</th>
+                <th class="num" style="width:110px">Kebutuhan (ton/bln)</th>
+                <th style="width:95px">MSDS</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${invItems.map(x=>`<tr>
+                <td style="font-family:'IBM Plex Mono',monospace;color:#64748B">${x.no}</td>
+                <td><b>${escapeHtml(x.nama)}</b></td>
+                <td style="color:#475569">${escapeHtml(x.sifat || "–")}</td>
+                <td>${escapeHtml(x.produsen || "–")}</td>
+                <td style="color:#475569">${escapeHtml(x.penggunaan || "–")}</td>
+                <td class="num" style="font-family:'IBM Plex Mono',monospace;font-weight:700">${fmtTon(x.kebutuhan)}</td>
+                <td>${(x.msdsUrls && x.msdsUrls.length)
+                  ? x.msdsUrls.map((u,i)=>`<a class="dok-mini-btn" href="${escapeHtml(u)}" target="_blank" rel="noopener">${icon("external",10,2.2)} MSDS${x.msdsUrls.length>1?" "+(i+1):""}</a>`).join(" ")
+                  : "–"}</td>
+              </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  } else {
+    const modeTitle = isGuna ? "Penggunaan B3" : "Penyimpanan B3";
+    mainBody = `
+      <div class="bbm-form-card" id="b3-inv-form-card" style="margin-bottom:16px">
+        <div class="bbm-form-head" style="flex-wrap:wrap;gap:10px">
+          <h3>${icon("flask",16,2.2,isGuna?"#005BAA":"#059669")} Tabel Pengisian ${modeTitle} — ${MONTH_FULL[mIdx]} ${escapeHtml(selYear)}</h3>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <select class="em-select" onchange="setB3InvField('year', this.value)" title="Tahun Pencatatan">
+              ${yearChoices.map(y=>`<option value="${escapeHtml(y)}" ${selYear===y?'selected':''}>Tahun ${escapeHtml(y)}</option>`).join("")}
+            </select>
+            <select class="em-select" onchange="setB3InvField('month', parseInt(this.value,10))" title="Bulan Pencatatan">
+              ${MONTH_FULL.map((nm, idx)=>`<option value="${idx}" ${mIdx===idx?'selected':''}>${nm} ${escapeHtml(selYear)}</option>`).join("")}
+            </select>
+            <select class="em-select" onchange="setB3InvField('unit', this.value)" title="Satuan Input">
+              <option value="ton" ${unit==="ton"?"selected":""}>Satuan: ton</option>
+              <option value="kg" ${unit==="kg"?"selected":""}>Satuan: kg (otomatis → ton)</option>
+            </select>
+          </div>
+        </div>
+
+        <form onsubmit="submitB3InvTable(event)">
+          <div class="table-scroll" style="border:1px solid var(--line);border-radius:10px;margin-top:8px">
+            <table class="tbl-compact">
+              <thead>
+                <tr>
+                  <th style="width:40px">No</th>
+                  <th>Nama Dagang B3</th>
+                  <th class="num" style="width:125px">${prevIdx>=0 ? prevLbl+" (ton)" : "Bln Sblmnya"}</th>
+                  <th class="num" style="width:130px">Tercatat ${MONTHS[mIdx]} (ton)</th>
+                  <th style="width:185px">Input ${MONTHS[mIdx]} ${escapeHtml(selYear)} (${escapeHtml(unit)})</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${yItems.map(it=>{
+                  const curVal = it.months ? it.months[mIdx] : null;
+                  const prevVal = (prevIdx >= 0 && it.months) ? it.months[prevIdx] : null;
+                  const prefill = curVal !== null ? (unit === "kg" ? Number((curVal * 1000).toFixed(4)) : curVal) : "";
+                  return `<tr>
+                    <td style="font-family:'IBM Plex Mono',monospace;color:#64748B">${it.no}</td>
+                    <td>
+                      <div style="font-weight:700;color:var(--navy)">${escapeHtml(it.nama)}</div>
+                      <div class="dok-sub">${escapeHtml(it.info || "")}</div>
+                    </td>
+                    <td class="num" style="font-family:'IBM Plex Mono',monospace;color:#64748B">${fmtTon(prevVal)}</td>
+                    <td class="num" style="font-family:'IBM Plex Mono',monospace;font-weight:700;color:${curVal!==null?'#005BAA':'#94A3B8'}">${fmtTon(curVal)}</td>
+                    <td>
+                      <input type="number" step="any" min="0" data-b3-nama="${escapeHtml(it.nama)}" value="${prefill}" placeholder="${unit==='kg'?'0 (kg)':'0,0000'}"
+                        style="width:100%;padding:6px 9px;border:1px solid var(--line-strong);border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:12px;background:#fff;color:var(--ink)" />
+                    </td>
+                  </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="bbm-form-foot">
+            <span style="font-size:12px;color:var(--muted)">Terisi ${MONTH_FULL[mIdx]} ${escapeHtml(selYear)}: <b>${filledMonthCnt}/${yItems.length} B3</b>${unit==="kg"?" · Nilai kg otomatis dibagi 1.000 menjadi ton saat disimpan":""}</span>
+            <button type="submit" class="src-btn primary" style="padding:9px 20px;font-weight:700" ${st.formBusy?"disabled":""}>
+              ${icon(st.formBusy?"clock":"check",14,2.3)} ${st.formBusy ? "Menyimpan…" : "Simpan"}
+            </button>
+          </div>
+        </form>
+        ${toastHtml}
+        ${setupHtml}
+      </div>
+
+      <div class="panel" style="margin-bottom:16px">
+        <div class="panel-head">
+          <div>
+            <h3>Total ${modeTitle} per Bulan — ${escapeHtml(selYear)} (ton)</h3>
+          </div>
+          <span class="panel-tag">Total ${escapeHtml(selYear)}: ${fmtTon(yData.totalTon)} ton</span>
+        </div>
+        <div class="chart-box" style="height:210px"><canvas id="c_b3InvMonthly"></canvas></div>
+      </div>
+
+      <div class="table-wrap">
+        ${tableToolbar(`Cari nama B3 pada rekap ${modeTitle} ${selYear}…`, yItems.length)}
+        <div class="table-scroll">
+          <table class="tbl-compact" style="min-width:1180px">
+            <thead>
+              <tr>
+                <th style="width:36px">No</th>
+                <th style="min-width:170px">Nama Dagang B3</th>
+                ${MONTHS.map(m=>`<th class="num">${m}</th>`).join("")}
+                <th class="num">Total (ton)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${yItems.map(it=>`<tr>
+                <td style="font-family:'IBM Plex Mono',monospace;color:#64748B">${it.no}</td>
+                <td><b>${escapeHtml(it.nama)}</b></td>
+                ${(it.months || Array(12).fill(null)).map(v=>`<td class="num" style="font-family:'IBM Plex Mono',monospace;font-size:11.2px;color:${v===null?'#CBD5E1':(v>0?'var(--ink)':'#94A3B8')}">${fmtTon(v)}</td>`).join("")}
+                <td class="num" style="font-family:'IBM Plex Mono',monospace;font-weight:700;color:${isGuna?'#005BAA':'#059669'}">${fmtTon(it.total)}</td>
+              </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  const html = `
+    <div class="section-head"><div class="icon-badge" style="background:#E8F2FC;color:#005BAA">${icon("flask",20,2.1)}</div>
+      <div><h2>Inventarisasi B3 — Penyimpanan &amp; Penggunaan B3</h2></div></div>
+
+    <div class="em-filter-bar">
+      <div class="em-filter-group">
+        <div class="em-tabs" style="margin:0">
+          <button type="button" class="em-tab ${subTab==='penyimpanan'?'active':''}" onclick="setB3InvField('subTab','penyimpanan')">Penyimpanan B3</button>
+          <button type="button" class="em-tab ${subTab==='penggunaan'?'active':''}" onclick="setB3InvField('subTab','penggunaan')">Penggunaan B3</button>
+          <button type="button" class="em-tab ${subTab==='daftar'?'active':''}" onclick="setB3InvField('subTab','daftar')">Daftar B3 <span class="cnt">${invItems.length}</span></button>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button class="src-btn" onclick="loadB3Inv(true, true)" ${isLoading?"disabled":""}>${icon("refresh",13,2.2)} ${isLoading ? "Memuat…" : "Segarkan"}</button>
+      </div>
+    </div>
+
+    ${mainBody}`;
+
+  return {
+    html,
+    draw:()=>{
+      if(subTab === "daftar") return;
+      const el = document.getElementById("c_b3InvMonthly");
+      if(el){
+        const vals = yData.monthlyTotals || Array(12).fill(0);
+        const opts = barOpts(v=>fmtTon(v)+" ton", false, false);
+        opts.scales.y.beginAtZero = true;
+        charts.c_b3InvMonthly = new Chart(el, {
+          type:"bar",
+          data:{
+            labels: MONTHS,
+            datasets:[{
+              label: `${isGuna ? "B3 Digunakan" : "B3 Disimpan"} (${selYear})`,
+              data: vals,
+              backgroundColor: isGuna ? "#005BAA" : "#059669",
+              borderRadius:5,
+              maxBarThickness:32
+            }]
+          },
+          options: opts
+        });
+      }
+    }
+  };
+}
 function lap_sampah(){
   const html = `
     <div class="section-head"><div class="icon-badge" style="background:#E6F8F1;color:#059669">${icon("recycle",20,2.1)}</div>
@@ -11052,7 +11421,8 @@ loadLb3(false, false);
 loadDokumen(false, false);
 loadKehati(false, false);
 loadSml(false, false);
-if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, false); loadSertifikasi(true, false); loadMsds(true, false); loadEnergi(true, false); loadLb3(true, false); loadDokumen(true, false); loadKehati(true, false); loadSml(true, false); }, CONFIG.REFRESH_MINUTES*60000);
+loadB3Inv(false, false);
+if(CONFIG.SPREADSHEET_ID) setInterval(()=>{ loadSheets(); loadMonaling(true); loadAirUji(true); loadAirBersih(true); loadBbm(true, false); loadSertifikasi(true, false); loadMsds(true, false); loadEnergi(true, false); loadLb3(true, false); loadDokumen(true, false); loadKehati(true, false); loadSml(true, false); loadB3Inv(true, false); }, CONFIG.REFRESH_MINUTES*60000);
 </script>
 </body>
 </html>
