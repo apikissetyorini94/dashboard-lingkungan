@@ -10397,9 +10397,7 @@ function lap_checklist(){
   const scoped = scopeSel === "gi" ? allUnits.filter(u=>!u.isKantor) : allUnits;
 
   const filtered = scoped.filter(u=>{
-    if(ultgSel === "Sumatera Selatan" && u.wilayah !== "Sumatera Selatan") return false;
-    if(ultgSel === "Bangka & Belitung" && u.wilayah === "Sumatera Selatan") return false;
-    if(ultgSel !== "Semua" && ultgSel !== "Sumatera Selatan" && ultgSel !== "Bangka & Belitung" && u.ultg !== ultgSel) return false;
+    if(ultgSel !== "Semua" && u.ultg !== ultgSel) return false;
     if(statusSel === "belum0" && u.doneCount > 0) return false;
     if(statusSel === "kurang" && u.doneCount >= u.totalReq) return false;
     if(statusSel === "lengkap" && u.doneCount < u.totalReq) return false;
@@ -10528,10 +10526,8 @@ function lap_checklist(){
           <option value="gi" ${scopeSel==="gi"?"selected":""}>Khusus Gardu Induk (31 GI)</option>
           <option value="all" ${scopeSel==="all"?"selected":""}>Semua GI + Kantor UPT/ULTG (36)</option>
         </select>
-        <select class="em-select" onchange="setLapCheckFilter('ultg', this.value)" title="Filter Wilayah / ULTG">
-          <option value="Semua" ${ultgSel==="Semua"?"selected":""}>Semua Wilayah (Sumsel, Bangka & Belitung)</option>
-          <option value="Sumatera Selatan" ${ultgSel==="Sumatera Selatan"?"selected":""}>Wilayah Sumatera Selatan (21 GI)</option>
-          <option value="Bangka & Belitung" ${ultgSel==="Bangka & Belitung"?"selected":""}>Wilayah Bangka & Belitung (10 GI)</option>
+        <select class="em-select" onchange="setLapCheckFilter('ultg', this.value)" title="Filter ULTG">
+          <option value="Semua" ${ultgSel==="Semua"?"selected":""}>Semua ULTG</option>
           <option value="ULTG Keramasan" ${ultgSel==="ULTG Keramasan"?"selected":""}>ULTG Keramasan (6 GI)</option>
           <option value="ULTG Boom Baru" ${ultgSel==="ULTG Boom Baru"?"selected":""}>ULTG Boom Baru (6 GI)</option>
           <option value="ULTG Borang" ${ultgSel==="ULTG Borang"?"selected":""}>ULTG Borang (6 GI)</option>
@@ -10582,7 +10578,7 @@ function lap_checklist(){
           <thead>
             <tr>
               <th style="width:38px">No</th>
-              <th style="width:155px">ULTG / Wilayah</th>
+              <th style="width:155px">ULTG</th>
               <th style="min-width:165px">Gardu Induk / Unit</th>
               ${CHECKLIST_REPORTS.map(r=>`<th style="text-align:center">${escapeHtml(r.short)}</th>`).join("")}
               <th style="width:110px">Progres</th>
@@ -10602,7 +10598,6 @@ function lap_checklist(){
                 <td style="font-family:'IBM Plex Mono',monospace;color:#64748B">${idx+1}</td>
                 <td>
                   <div style="font-weight:700;color:var(--ink);font-size:12px">${escapeHtml(u.ultg)}</div>
-                  <span class="chk-reg ${regClass(u.wilayah)}">${escapeHtml(regShort(u.wilayah))}</span>
                 </td>
                 <td>
                   <div style="font-weight:700;color:var(--navy)">${escapeHtml(u.nama)}</div>
