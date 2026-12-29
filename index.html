@@ -4979,8 +4979,8 @@ async function loadB3Inv(force, nocache){
   state.b3Inv = { ...state.b3Inv, status:"loading", err:null };
   if(state.active==="lap_b3") render();
   try{
-    const qs = nocache ? "?nocache=1" : "";
-    const r = await fetch(`/api/b3-inv${qs}`);
+    const qs = nocache ? "&nocache=1" : "";
+    const r = await fetch(`/api/msds?mode=inv${qs}`);
     if(!r.ok){
       let msg = "HTTP "+r.status;
       try{ const j = await r.json(); if(j.error) msg = j.error + (j.detail ? " — "+j.detail : ""); }catch(_){}
@@ -5099,7 +5099,7 @@ async function submitB3InvTable(ev){
   render();
 
   try{
-    const r = await fetch("/api/b3-inv", {
+    const r = await fetch("/api/msds?mode=inv", {
       method:"POST",
       headers:{ "Content-Type":"application/json" },
       body: JSON.stringify({ tipe, tahun, bulanIdx, entries })
