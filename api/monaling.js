@@ -160,6 +160,8 @@ function parsePengukuranRows(contentHtml, baseUrl) {
       avgMM: null,
       kabKota: "",
       kondisiLingkungan: "",
+      tegangan: "",
+      rangingMeter: null,
       loaded: false,
     });
   }
@@ -183,6 +185,16 @@ function parseDetailHtml(html) {
   const teganganRaw = matchLabel(/TEGANGAN\s*\/\s*SALURAN\s*:\s*([^\n:]+?)(?=\s+(?:KONDISI\s+LINGKUNGAN|KONDISI\s+UDARA|$))/i);
   const tegMatch = teganganRaw.match(/(500|275|150|70)\s*kV/i);
   const tegangan = tegMatch ? `${tegMatch[1]} kV` : "";
+
+  // Parse HASIL RANGING METER (jarak aman vertikal ROW dalam meter) langsung dari sel tabel form Monaling
+  const rmCellMatch = String(html || "").match(
+    /HASIL\s+RANGING\s+METER\s*<\/td>\s*<td[^>]*>\s*:?\s*<\/td>\s*<td[^>]*>([\s\S]*?)<\/td>/i
+  );
+  const rmRaw = rmCellMatch
+    ? stripTags(rmCellMatch[1])
+    : matchLabel(/HASIL\s+RANGING\s+METER\s*:\s*([0-9.,]+)/i);
+  const rmParsed = parseNum(rmRaw);
+  const rangingMeter = rmParsed !== null && rmParsed > 0 ? Number(rmParsed.toFixed(3)) : null;
 
   // Parse tabel 21 titik jarak ROW (+20 m s.d. -20 m) sesuai grafik Monaling
   const distVals = [];
@@ -218,6 +230,7 @@ function parseDetailHtml(html) {
     kabKota: [kabKota, kecamatan].filter(Boolean).join(" · "),
     kondisiLingkungan,
     tegangan,
+    rangingMeter,
     profile: distVals.length ? { dist: distVals, ml: mlVals, mm: mmVals } : null,
     loaded: maxML !== null || maxMM !== null || mlVals.length > 0,
   };
@@ -731,6 +744,7 @@ export default async function handler(req, res) {
         r.kabKota = d.kabKota;
         r.kondisiLingkungan = d.kondisiLingkungan;
         r.tegangan = d.tegangan || "";
+        r.rangingMeter = d.rangingMeter != null ? d.rangingMeter : null;
         r.profile = d.profile || null;
         if (d.kabKota) r.lokasi = `${r.lokasi} · ${d.kabKota}`;
         r.loaded = true;
