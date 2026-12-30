@@ -3486,7 +3486,20 @@ function buildFallbackEnergi(){
     "2026":{ year:"2026", totalKwh:e.summary.total2026, filledMonths:3, lastFilledMonth:"Mar", avgMonthly:Math.round(e.summary.avg2026), peakMonth:{bulan:"Mar",kwh:278912}, monthly:makeMonthly("y2026"), perLokasi:[] },
     "2025":{ year:"2025", totalKwh:e.summary.total2025, filledMonths:12, lastFilledMonth:"Des", avgMonthly:Math.round(e.summary.avg2025), peakMonth:{bulan:"Jul",kwh:289011}, monthly:makeMonthly("y2025"), perLokasi:e.top5_2025.map(x=>({ultg:"UPT Palembang",lokasi:x.lokasi,months:Array(12).fill(null),total:x.total,filledCount:12,avg:Math.round(x.total/12)})) }
   };
-  const locations = MSDS_MASTER_GI.map(m=>({ ultg:m.ultg, lokasi:m.gi }));
+  const locations = MSDS_MASTER_GI.map(m=>({ ultg:m.ultg, lokasi:m.gi })).concat([
+    { ultg:"ULTG Bangka", lokasi:"Kantor ULTG Bangka" },
+    { ultg:"ULTG Bangka", lokasi:"GI Pangkalpinang" },
+    { ultg:"ULTG Bangka", lokasi:"GI Air Anyir" },
+    { ultg:"ULTG Bangka", lokasi:"GI Sungailiat" },
+    { ultg:"ULTG Bangka", lokasi:"GI Kelapa" },
+    { ultg:"ULTG Bangka", lokasi:"GI Muntok" },
+    { ultg:"ULTG Bangka", lokasi:"GI Koba" },
+    { ultg:"ULTG Bangka", lokasi:"GI Toboali" },
+    { ultg:"ULTG Belitung", lokasi:"Kantor ULTG Belitung" },
+    { ultg:"ULTG Belitung", lokasi:"GI Suge" },
+    { ultg:"ULTG Belitung", lokasi:"GI Dukong" },
+    { ultg:"ULTG Belitung", lokasi:"GI Manggar" }
+  ]);
   const lampuItems = e.lampu.map(x=>({ tahun:"2025", ultg:"UPT Palembang", lokasi:x.lokasi, unitCount:0, kwh:x.efi, gj:Math.round(x.efi*0.0036*100)/100, rp:Math.round(x.hemat) }));
   const acItems = e.ac.map(x=>({ tahun:"2025", ultg:"", lokasi:x.unit, unitCount:x.jumlah, kwh:x.efi, gj:Math.round(x.efi*0.0036*100)/100, rp:Math.round(x.hemat) }));
   const p2025 = {
@@ -5939,7 +5952,11 @@ function energi(){
   const y25 = ps.byYear["2025"];
   const y26 = ps.byYear["2026"];
 
-  const ultgList = [...new Set((yCur.perLokasi||[]).map(x=>x.ultg))];
+  const psUltgOrder = ["UPT Palembang","ULTG Keramasan","ULTG Boom Baru","ULTG Borang","ULTG Betung","ULTG Bangka","ULTG Belitung"];
+  const ultgList = [...new Set((yCur.perLokasi||[]).map(x=>x.ultg))].sort((a,b)=>{
+    const ia = psUltgOrder.indexOf(a), ib = psUltgOrder.indexOf(b);
+    return (ia<0?99:ia) - (ib<0?99:ib);
+  });
   const selUltg = state.energiLive.psUltg || "Semua";
   const baseLocs = selUltg==="Semua" ? (yCur.perLokasi||[]) : (yCur.perLokasi||[]).filter(x=>x.ultg===selUltg);
 
@@ -8007,7 +8024,7 @@ function lap_energi(){
   const el = state.energiLive;
   const { isLive, pemakaianSendiri: ps } = getEnergiLive();
   const locations = ps.locations || [];
-  const ultgOrder = ["UPT Palembang","ULTG Keramasan","ULTG Boom Baru","ULTG Borang","ULTG Betung"];
+  const ultgOrder = ["UPT Palembang","ULTG Keramasan","ULTG Boom Baru","ULTG Borang","ULTG Betung","ULTG Bangka","ULTG Belitung"];
   const ultgList = ultgOrder.filter(u=>locations.some(x=>x.ultg===u));
   if(!ultgList.includes(el.formUltg) && ultgList.length) el.formUltg = ultgList[0];
 

@@ -122,9 +122,26 @@ function normUltg(raw) {
   if (/BOOM\s*BARU|BOOMBARU/.test(s)) return "ULTG Boom Baru";
   if (/BORANG/.test(s)) return "ULTG Borang";
   if (/BETUNG/.test(s)) return "ULTG Betung";
+  if (/BANGKA/.test(s)) return "ULTG Bangka";
+  if (/BELITUNG/.test(s)) return "ULTG Belitung";
   if (/UPT\s*PALEMBANG/.test(s)) return "UPT Palembang";
   return clean(raw) || "UPT Palembang";
 }
+
+const BABEL_MASTER_LOCATIONS = [
+  { ultg: "ULTG Bangka", lokasi: "Kantor ULTG Bangka", lokasiRaw: "KANTOR ULTG BANGKA" },
+  { ultg: "ULTG Bangka", lokasi: "GI Pangkalpinang", lokasiRaw: "GI PANGKALPINANG" },
+  { ultg: "ULTG Bangka", lokasi: "GI Air Anyir", lokasiRaw: "GI AIR ANYIR" },
+  { ultg: "ULTG Bangka", lokasi: "GI Sungailiat", lokasiRaw: "GI SUNGAILIAT" },
+  { ultg: "ULTG Bangka", lokasi: "GI Kelapa", lokasiRaw: "GI KELAPA" },
+  { ultg: "ULTG Bangka", lokasi: "GI Muntok", lokasiRaw: "GI MUNTOK" },
+  { ultg: "ULTG Bangka", lokasi: "GI Koba", lokasiRaw: "GI KOBA" },
+  { ultg: "ULTG Bangka", lokasi: "GI Toboali", lokasiRaw: "GI TOBOALI" },
+  { ultg: "ULTG Belitung", lokasi: "Kantor ULTG Belitung", lokasiRaw: "KANTOR ULTG BELITUNG" },
+  { ultg: "ULTG Belitung", lokasi: "GI Suge", lokasiRaw: "GI SUGE" },
+  { ultg: "ULTG Belitung", lokasi: "GI Dukong", lokasiRaw: "GI DUKONG" },
+  { ultg: "ULTG Belitung", lokasi: "GI Manggar", lokasiRaw: "GI MANGGAR" },
+];
 
 function niceLokasi(raw) {
   const s = clean(raw);
@@ -189,6 +206,22 @@ function parsePemakaianSendiri(csvText) {
     }
   }
 
+  // Pastikan seluruh lokasi ULTG Bangka & ULTG Belitung selalu tersedia (termasuk sebelum baris di sheet diisi)
+  for (const b of BABEL_MASTER_LOCATIONS) {
+    const locKey = b.lokasi.toUpperCase();
+    if (!locMasterMap.has(locKey)) {
+      locMasterMap.set(locKey, { ultg: b.ultg, lokasi: b.lokasi, lokasiRaw: b.lokasiRaw });
+    }
+    for (const yr of Object.keys(yearBuckets)) {
+      if (parseInt(yr, 10) >= 2026) {
+        const perLoc = yearBuckets[yr].perLoc;
+        if (!perLoc.has(locKey)) {
+          perLoc.set(locKey, { ultg: b.ultg, lokasi: b.lokasi, months: Array(12).fill(null) });
+        }
+      }
+    }
+  }
+
   const byYear = {};
   const availableYears = Object.keys(yearBuckets).sort((a, b) => b.localeCompare(a));
 
@@ -246,7 +279,15 @@ function parsePemakaianSendiri(csvText) {
     };
   }
 
-  const ultgOrder = { "UPT Palembang": 0, "ULTG Keramasan": 1, "ULTG Boom Baru": 2, "ULTG Borang": 3, "ULTG Betung": 4 };
+  const ultgOrder = {
+    "UPT Palembang": 0,
+    "ULTG Keramasan": 1,
+    "ULTG Boom Baru": 2,
+    "ULTG Borang": 3,
+    "ULTG Betung": 4,
+    "ULTG Bangka": 5,
+    "ULTG Belitung": 6,
+  };
   const locations = Array.from(locMasterMap.values()).sort((a, b) => {
     const oa = ultgOrder[a.ultg] ?? 9;
     const ob = ultgOrder[b.ultg] ?? 9;

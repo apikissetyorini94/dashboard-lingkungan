@@ -26,9 +26,82 @@ var MONTHS_EN = [
   "July", "August", "September", "October", "November", "December"
 ];
 
+var BABEL_LOCATIONS = [
+  ["ULTG BANGKA", "KANTOR ULTG BANGKA"],
+  ["ULTG BANGKA", "GI PANGKALPINANG"],
+  ["ULTG BANGKA", "GI AIR ANYIR"],
+  ["ULTG BANGKA", "GI SUNGAILIAT"],
+  ["ULTG BANGKA", "GI KELAPA"],
+  ["ULTG BANGKA", "GI MUNTOK"],
+  ["ULTG BANGKA", "GI KOBA"],
+  ["ULTG BANGKA", "GI TOBOALI"],
+  ["ULTG BELITUNG", "KANTOR ULTG BELITUNG"],
+  ["ULTG BELITUNG", "GI SUGE"],
+  ["ULTG BELITUNG", "GI DUKONG"],
+  ["ULTG BELITUNG", "GI MANGGAR"]
+];
+
+/**
+ * Jalankan fungsi ini SEKALI dari editor Apps Script (menu Run -> tambahkanBarisBangkaBelitung2026)
+ * untuk langsung menambahkan template baris Januari–Desember 2026 seluruh ULTG Bangka & ULTG Belitung
+ * ke sheet "Pemakaian Sendiri" (aman dijalankan ulang, tidak membuat duplikat).
+ */
+function tambahkanBarisBangkaBelitung2026() {
+  var res = seedBabelRows(2026);
+  Logger.log(JSON.stringify(res));
+  return res;
+}
+
+function seedBabelRows(targetYear) {
+  var tahun = parseInt(targetYear, 10) || 2026;
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(SHEET_NAME);
+  if (!sh) return { ok: false, error: 'Sheet "' + SHEET_NAME + '" tidak ditemukan.' };
+
+  var vals = sh.getDataRange().getValues();
+  var existing = {};
+  var lastDataRow = 6;
+  for (var r = 6; r < vals.length; r++) {
+    var rowYear = parseInt(String(vals[r][0] || "").trim(), 10);
+    var rowMonthIdx = parseMonthIdx(vals[r][1]);
+    var rowLok = normStr(vals[r][3]);
+    if (!isNaN(rowYear) && rowLok) {
+      lastDataRow = r + 1;
+      existing[rowYear + "|" + rowMonthIdx + "|" + rowLok] = true;
+    }
+  }
+
+  var toAppend = [];
+  for (var m = 0; m < 12; m++) {
+    for (var i = 0; i < BABEL_LOCATIONS.length; i++) {
+      var ultg = BABEL_LOCATIONS[i][0];
+      var lok = BABEL_LOCATIONS[i][1];
+      var key = tahun + "|" + m + "|" + normStr(lok);
+      if (!existing[key]) {
+        toAppend.push([tahun, " " + MONTHS_EN[m] + " ", ultg, lok, ""]);
+      }
+    }
+  }
+
+  if (toAppend.length > 0) {
+    sh.getRange(lastDataRow + 1, 1, toAppend.length, 5).setValues(toAppend);
+  }
+  return {
+    ok: true,
+    tahun: tahun,
+    addedRows: toAppend.length,
+    message: toAppend.length > 0
+      ? "Berhasil menambahkan " + toAppend.length + " baris ULTG Bangka & ULTG Belitung (" + tahun + ") ke sheet " + SHEET_NAME + "."
+      : "Seluruh baris ULTG Bangka & ULTG Belitung (" + tahun + ") sudah ada di sheet " + SHEET_NAME + "."
+  };
+}
+
 function doPost(e) {
   try {
     var data = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : "{}");
+    if (data.action === "seed_babel") {
+      return jsonOut(seedBabelRows(data.tahun || 2026));
+    }
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sh = ss.getSheetByName(SHEET_NAME);
     if (!sh) return jsonOut({ ok: false, error: 'Sheet "' + SHEET_NAME + '" tidak ditemukan.' });
