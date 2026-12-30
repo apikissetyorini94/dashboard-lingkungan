@@ -267,11 +267,11 @@
     position:relative; overflow:hidden;
     background:linear-gradient(135deg,#00244C 0%,#005BAA 52%,#008AD8 100%);
     border-radius:var(--radius-lg);
-    padding:26px 28px;
+    padding:20px 24px;
     margin-bottom:20px;
     color:#fff;
     box-shadow:var(--shadow-lg);
-    display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:24px; align-items:center;
+    display:grid; grid-template-columns:auto minmax(0,1fr); gap:20px; align-items:center;
   }
   .hero-exec::before{
     content:''; position:absolute; inset:0; pointer-events:none;
@@ -5746,16 +5746,9 @@ function beranda(){
   return { html:`
     <!-- RINGKASAN EKSEKUTIF TENANG & BERSIH -->
     <section class="hero-exec" style="margin-bottom:18px">
-      <div>
-        <div class="hero-brand-row">
-          <div class="hero-logo-badge"><img src="assets/logo-nadi-icon.png" alt="Logo NADI"></div>
-          <div class="hero-eyebrow" style="margin-bottom:0">${icon("zap",13,2.3)} PT PLN (Persero) UPT Palembang · UIP3B Sumatera</div>
-        </div>
-        <p class="hero-desc">Gambaran singkat seluruh kegiatan tata kelola, kepatuhan lingkungan, serta efisiensi energi & air di PLN UPT Palembang. Klik item mana saja untuk melihat detailnya.</p>
-        <div class="hero-actions">
-          <button class="hero-btn gold" onclick="jumpToCalendar()">${icon("calendar",15,2.2)} Kalender Lingkungan</button>
-          <a class="hero-btn glass" href="${hasKebijakan?escapeHtml(LINKS.kebijakan):'#'}" ${hasKebijakan?'target="_blank" rel="noopener"':'onclick="event.preventDefault();alert(\'Tautan dokumen Kebijakan Lingkungan belum diatur pada tab Pengaturan Google Sheets (kunci: kebijakan_url).\')"'}>${icon("scroll",15,2)} Kebijakan Lingkungan ${icon("external",12,2.2)}</a>
-        </div>
+      <div class="hero-actions">
+        <button class="hero-btn gold" onclick="jumpToCalendar()">${icon("calendar",15,2.2)} Kalender Lingkungan</button>
+        <a class="hero-btn glass" href="${hasKebijakan?escapeHtml(LINKS.kebijakan):'#'}" ${hasKebijakan?'target="_blank" rel="noopener"':'onclick="event.preventDefault();alert(\'Tautan dokumen Kebijakan Lingkungan belum diatur pada tab Pengaturan Google Sheets (kunci: kebijakan_url).\')"'}>${icon("scroll",15,2)} Kebijakan Lingkungan ${icon("external",12,2.2)}</a>
       </div>
 
       <div class="hero-impact-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
