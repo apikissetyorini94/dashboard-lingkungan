@@ -39,6 +39,123 @@ const FETCH_HEADERS = {
   Accept: "text/csv,text/plain;q=0.9,*/*;q=0.8",
 };
 
+const TARIF_RP_PER_KWH = 1677;
+const KWH_TO_GJ = 0.0036;
+
+// Hari Libur Nasional Indonesia (untuk perhitungan Hari Kerja Efektif Senin–Jumat)
+const ID_HOLIDAYS = {
+  "2026": [
+    "2026-01-01", "2026-01-16", "2026-02-17", "2026-03-19", "2026-03-20",
+    "2026-03-23", "2026-04-03", "2026-05-01", "2026-05-14", "2026-05-27",
+    "2026-06-01", "2026-06-16", "2026-08-17", "2026-08-25", "2026-12-25",
+  ],
+  "2027": [
+    "2027-01-01", "2027-01-05", "2027-02-06", "2027-03-09", "2027-03-10",
+    "2027-03-11", "2027-03-26", "2027-05-01", "2027-05-06", "2027-05-17",
+    "2027-05-20", "2027-06-01", "2027-06-06", "2027-08-15", "2027-08-17",
+    "2027-12-25",
+  ],
+};
+
+function getWibTodayParts() {
+  const wib = new Date(Date.now() + 7 * 3600 * 1000);
+  return {
+    y: wib.getUTCFullYear(),
+    m: wib.getUTCMonth() + 1,
+    d: wib.getUTCDate(),
+  };
+}
+
+function pad2(n) {
+  return n < 10 ? "0" + n : String(n);
+}
+
+function computeRunningDays(yearStr) {
+  const y = parseInt(yearStr, 10);
+  const isLeap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const totalYearDays = isLeap ? 366 : 365;
+  const holidays = new Set(ID_HOLIDAYS[String(y)] || []);
+
+  const countWorkDays = (endM, endD) => {
+    let cnt = 0;
+    const cur = new Date(Date.UTC(y, 0, 1));
+    const end = new Date(Date.UTC(y, endM - 1, endD));
+    while (cur <= end) {
+      const dow = cur.getUTCDay();
+      if (dow >= 1 && dow <= 5) {
+        const iso = `${cur.getUTCFullYear()}-${pad2(cur.getUTCMonth() + 1)}-${pad2(cur.getUTCDate())}`;
+        if (!holidays.has(iso)) cnt++;
+      }
+      cur.setUTCDate(cur.getUTCDate() + 1);
+    }
+    return cnt;
+  };
+
+  const totalWorkDays = countWorkDays(12, 31);
+  const now = getWibTodayParts();
+  const startUtc = Date.UTC(y, 0, 1);
+  const endYearUtc = Date.UTC(y, 11, 31);
+  const todayUtc = Date.UTC(now.y, now.m - 1, now.d);
+
+  if (todayUtc < startUtc) {
+    return {
+      year: String(y),
+      status: "upcoming",
+      asOfIso: `${y}-01-01`,
+      asOfLabel: `Belum mulai (mulai 1 Jan ${y})`,
+      calendarDays: 0,
+      workDays: 0,
+      totalYearDays,
+      totalWorkDays,
+      progressPct: 0,
+    };
+  }
+
+  const clampedUtc = Math.min(todayUtc, endYearUtc);
+  const clampedDate = new Date(clampedUtc);
+  const em = clampedDate.getUTCMonth() + 1;
+  const ed = clampedDate.getUTCDate();
+  const calendarDays = Math.floor((clampedUtc - startUtc) / 86400000) + 1;
+  const workDays = countWorkDays(em, ed);
+  const monthNamesId = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Ags", "Sep", "Okt", "Nov", "Des"];
+
+  return {
+    year: String(y),
+    status: todayUtc >= endYearUtc ? "final" : "running",
+    asOfIso: `${y}-${pad2(em)}-${pad2(ed)}`,
+    asOfLabel: `${ed} ${monthNamesId[em - 1]} ${y}`,
+    calendarDays,
+    workDays,
+    totalYearDays,
+    totalWorkDays,
+    progressPct: Math.round((calendarDays / totalYearDays) * 100),
+  };
+}
+
+function is24HourLocation(lokasi, ruang, jamSebelum, sheetDays) {
+  const lok = clean(lokasi).toUpperCase();
+  const rng = clean(ruang).toUpperCase();
+  if (/^(GI|GIS|GITET)\b/.test(lok)) return true;
+  if (jamSebelum != null && jamSebelum >= 24) return true;
+  if (/SERVER|MCC|KONTROL|SCADA|MATERIAL IT|GUDANG ALAT UJI|POS\s*SATPAM|SECURITY|24\s*JAM/.test(rng)) return true;
+  // Jika pada sheet sebelumnya sudah diisi pola hari kalender (151 = Jan-Mei, 304 = Jan-Okt, >= 300)
+  if (sheetDays != null && (sheetDays === 151 || sheetDays >= 300)) return true;
+  return false;
+}
+
+async function fetchGvizSheetByName(sheetId, sheetName, signatureRegex) {
+  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}`;
+  const r = await fetch(url, { headers: FETCH_HEADERS, redirect: "follow" });
+  if (!r.ok) return "";
+  const txt = await r.text();
+  if (!txt || /^\s*<!doctype\s+html/i.test(txt)) return "";
+  const head = txt.slice(0, 600);
+  // Google gviz mengembalikan tab pertama ("Grafik" / Pemakaian Sendiri) jika nama sheet belum ada
+  if (/SUM of PEMAKAIAN SENDIRI/i.test(head)) return "";
+  if (signatureRegex && !signatureRegex.test(head)) return "";
+  return txt;
+}
+
 function parseCsv(text) {
   const rows = [];
   let row = [];
@@ -298,27 +415,51 @@ function parsePemakaianSendiri(csvText) {
   return { availableYears, locations, byYear };
 }
 
-function parseLampuSheet(csvText, fallbackYear) {
+function parseLampuSheet(csvText, fallbackYear, runningMeta) {
   const rows = parseCsv(csvText);
   const byLoc = new Map();
   let totalKwh = 0;
   let totalGj = 0;
   let totalRp = 0;
   let totalUnit = 0;
+  const dynamic = Boolean(runningMeta && parseInt(fallbackYear, 10) >= 2026);
 
-  for (let i = 4; i < rows.length; i++) {
+  for (let i = 1; i < rows.length; i++) {
     const r = rows[i];
     if (!r || r.length < 12) continue;
     const yr = clean(r[0]);
     if (!/^20\d{2}$/.test(yr)) continue;
+    if (yr !== String(fallbackYear)) continue;
     const ultg = normUltg(r[1]);
     const lokasi = niceLokasi(r[2]);
     if (!lokasi) continue;
+    const watt = parseNum(r[4]) || 0;
     const qty = parseNum(r[5]) || 0;
-    const kwh = parseNum(r[9]) || 0;
-    const gj = parseNum(r[10]) || (kwh * 0.0036);
-    const rp = parseNum(r[11]) || 0;
-    if (kwh <= 0 && rp <= 0) continue;
+    const jamBefore = parseNum(r[6]) || 0;
+    const jamAfter = parseNum(r[7]) || 0;
+    const sheetDays = parseNum(r[8]) || 0;
+    const sheetKwh = parseNum(r[9]) || 0;
+    const sheetGj = parseNum(r[10]) || (sheetKwh * KWH_TO_GJ);
+    const sheetRp = parseNum(r[11]) || 0;
+
+    const is24h = is24HourLocation(lokasi, "", jamBefore, sheetDays);
+    const effDays = dynamic ? (is24h ? runningMeta.calendarDays : runningMeta.workDays) : sheetDays;
+
+    let kwh = sheetKwh;
+    let gj = sheetGj;
+    let rp = sheetRp;
+    if (dynamic) {
+      if (watt > 0 && qty > 0 && jamBefore > jamAfter) {
+        kwh = (watt * qty * (jamBefore - jamAfter) * effDays) / 1000;
+      } else if (sheetKwh > 0 && sheetDays > 0) {
+        kwh = sheetKwh * (effDays / sheetDays);
+      } else {
+        kwh = 0;
+      }
+      gj = kwh * KWH_TO_GJ;
+      rp = kwh * TARIF_RP_PER_KWH;
+    }
+    if (kwh <= 0 && rp <= 0 && !(dynamic && runningMeta.status === "upcoming" && watt > 0 && qty > 0)) continue;
 
     totalKwh += kwh;
     totalGj += gj;
@@ -327,21 +468,39 @@ function parseLampuSheet(csvText, fallbackYear) {
 
     const key = lokasi.toUpperCase();
     if (!byLoc.has(key)) {
-      byLoc.set(key, { tahun: yr || fallbackYear, ultg, lokasi, unitCount: 0, kwh: 0, gj: 0, rp: 0 });
+      byLoc.set(key, {
+        tahun: yr || fallbackYear,
+        ultg,
+        lokasi,
+        unitCount: 0,
+        kwh: 0,
+        gj: 0,
+        rp: 0,
+        has24h: false,
+        hasWork: false,
+        effectiveDays: effDays,
+      });
     }
     const cur = byLoc.get(key);
     cur.unitCount += qty;
     cur.kwh += kwh;
     cur.gj += gj;
     cur.rp += rp;
+    if (is24h) cur.has24h = true; else cur.hasWork = true;
+    cur.effectiveDays = Math.max(cur.effectiveDays, effDays);
   }
 
   const items = Array.from(byLoc.values())
     .map((x) => ({
-      ...x,
+      tahun: x.tahun,
+      ultg: x.ultg,
+      lokasi: x.lokasi,
+      unitCount: x.unitCount,
       kwh: Math.round(x.kwh * 100) / 100,
       gj: Math.round(x.gj * 1000) / 1000,
       rp: Math.round(x.rp),
+      scheduleMode: x.has24h && x.hasWork ? "Campuran" : (x.has24h ? "24 Jam" : "Hari Kerja"),
+      effectiveDays: x.effectiveDays,
     }))
     .sort((a, b) => b.kwh - a.kwh);
 
@@ -358,15 +517,16 @@ function parseLampuSheet(csvText, fallbackYear) {
   };
 }
 
-function parseAcSheet(csvText, targetYear) {
+function parseAcSheet(csvText, targetYear, runningMeta) {
   const rows = parseCsv(csvText);
   const byUnit = new Map();
   let totalKwh = 0;
   let totalGj = 0;
   let totalRp = 0;
   let totalAc = 0;
+  const dynamic = Boolean(runningMeta && parseInt(targetYear, 10) >= 2026);
 
-  for (let i = 4; i < rows.length; i++) {
+  for (let i = 1; i < rows.length; i++) {
     const r = rows[i];
     if (!r || r.length < 16) continue;
     const no = parseNum(r[0]);
@@ -374,10 +534,33 @@ function parseAcSheet(csvText, targetYear) {
     const unitRaw = clean(r[1]);
     if (!unitRaw) continue;
     const unit = niceLokasi(unitRaw);
-    const kwh = parseNum(r[13]) || 0;
-    const gj = parseNum(r[14]) || (kwh * 0.0036);
-    const rp = parseNum(r[15]) || 0;
-    if (kwh <= 0 && rp <= 0) continue;
+    const watt = parseNum(r[4]) || 0;
+    const jamBefore = parseNum(r[5]) || 0;
+    const jamAfter = parseNum(r[6]) || 0;
+    const sheetDays = parseNum(r[8]) || 0;
+    const ruang = clean(r[9]);
+    const sheetKwh = parseNum(r[13]) || 0;
+    const sheetGj = parseNum(r[14]) || (sheetKwh * KWH_TO_GJ);
+    const sheetRp = parseNum(r[15]) || 0;
+
+    const is24h = is24HourLocation(unit, ruang, jamBefore, sheetDays);
+    const effDays = dynamic ? (is24h ? runningMeta.calendarDays : runningMeta.workDays) : sheetDays;
+
+    let kwh = sheetKwh;
+    let gj = sheetGj;
+    let rp = sheetRp;
+    if (dynamic) {
+      if (watt > 0 && jamBefore > jamAfter) {
+        kwh = (watt * (jamBefore - jamAfter) * effDays) / 1000;
+      } else if (sheetKwh > 0 && sheetDays > 0) {
+        kwh = sheetKwh * (effDays / sheetDays);
+      } else {
+        kwh = 0;
+      }
+      gj = kwh * KWH_TO_GJ;
+      rp = kwh * TARIF_RP_PER_KWH;
+    }
+    if (kwh <= 0 && rp <= 0 && !(dynamic && runningMeta.status === "upcoming" && watt > 0 && jamBefore > jamAfter)) continue;
 
     totalKwh += kwh;
     totalGj += gj;
@@ -386,21 +569,39 @@ function parseAcSheet(csvText, targetYear) {
 
     const key = unit.toUpperCase();
     if (!byUnit.has(key)) {
-      byUnit.set(key, { tahun: targetYear, ultg: "", lokasi: unit, unitCount: 0, kwh: 0, gj: 0, rp: 0 });
+      byUnit.set(key, {
+        tahun: targetYear,
+        ultg: "",
+        lokasi: unit,
+        unitCount: 0,
+        kwh: 0,
+        gj: 0,
+        rp: 0,
+        has24h: false,
+        hasWork: false,
+        effectiveDays: effDays,
+      });
     }
     const cur = byUnit.get(key);
     cur.unitCount += 1;
     cur.kwh += kwh;
     cur.gj += gj;
     cur.rp += rp;
+    if (is24h) cur.has24h = true; else cur.hasWork = true;
+    cur.effectiveDays = Math.max(cur.effectiveDays, effDays);
   }
 
   const items = Array.from(byUnit.values())
     .map((x) => ({
-      ...x,
+      tahun: x.tahun,
+      ultg: x.ultg,
+      lokasi: x.lokasi,
+      unitCount: x.unitCount,
       kwh: Math.round(x.kwh * 100) / 100,
       gj: Math.round(x.gj * 1000) / 1000,
       rp: Math.round(x.rp),
+      scheduleMode: x.has24h && x.hasWork ? "Campuran" : (x.has24h ? "24 Jam" : "Hari Kerja"),
+      effectiveDays: x.effectiveDays,
     }))
     .sort((a, b) => b.kwh - a.kwh);
 
@@ -417,23 +618,48 @@ function parseAcSheet(csvText, targetYear) {
   };
 }
 
-function parseLedSheet(csvText) {
+function parseLedSheet(csvText, runningByYear, forceYear) {
   const rows = parseCsv(csvText);
   const byYear = {};
 
-  for (let i = 4; i < rows.length; i++) {
+  for (let i = 1; i < rows.length; i++) {
     const r = rows[i];
     if (!r || r.length < 13) continue;
-    const yr = clean(r[0]);
+    const yr = forceYear || clean(r[0]);
     if (!/^20\d{2}$/.test(yr)) continue;
+    if (forceYear && clean(r[0]) && clean(r[0]) !== String(forceYear)) continue;
     const ultg = normUltg(r[1]);
     const lokasi = niceLokasi(r[2]);
     if (!lokasi) continue;
     const qty = parseNum(r[5]) || 0;
-    const kwh = parseNum(r[10]) || 0;
-    const gj = parseNum(r[11]) || (kwh * 0.0036);
-    const rp = parseNum(r[12]) || 0;
-    if (kwh <= 0 && rp <= 0) continue;
+    const wattBefore = parseNum(r[6]) || 0;
+    const wattAfter = parseNum(r[7]) || 0;
+    const jamOp = parseNum(r[8]) || 0;
+    const sheetDays = parseNum(r[9]) || 0;
+    const sheetKwh = parseNum(r[10]) || 0;
+    const sheetGj = parseNum(r[11]) || (sheetKwh * KWH_TO_GJ);
+    const sheetRp = parseNum(r[12]) || 0;
+
+    const rMeta = runningByYear && runningByYear[yr];
+    const dynamic = Boolean(rMeta && parseInt(yr, 10) >= 2026);
+    const is24h = is24HourLocation(lokasi, "", jamOp, sheetDays);
+    const effDays = dynamic ? (is24h ? rMeta.calendarDays : rMeta.workDays) : sheetDays;
+
+    let kwh = sheetKwh;
+    let gj = sheetGj;
+    let rp = sheetRp;
+    if (dynamic) {
+      if (wattBefore > wattAfter && qty > 0 && jamOp > 0) {
+        kwh = ((wattBefore - wattAfter) * qty * jamOp * effDays) / 1000;
+      } else if (sheetKwh > 0 && sheetDays > 0) {
+        kwh = sheetKwh * (effDays / sheetDays);
+      } else {
+        kwh = 0;
+      }
+      gj = kwh * KWH_TO_GJ;
+      rp = kwh * TARIF_RP_PER_KWH;
+    }
+    if (kwh <= 0 && rp <= 0 && !(dynamic && rMeta.status === "upcoming" && wattBefore > wattAfter && qty > 0)) continue;
 
     if (!byYear[yr]) byYear[yr] = [];
     byYear[yr].push({
@@ -445,6 +671,8 @@ function parseLedSheet(csvText) {
       kwh: Math.round(kwh * 100) / 100,
       gj: Math.round(gj * 1000) / 1000,
       rp: Math.round(rp),
+      scheduleMode: is24h ? "24 Jam" : "Hari Kerja",
+      effectiveDays: effDays,
     });
   }
 
@@ -466,23 +694,48 @@ function parseLedSheet(csvText) {
   return out;
 }
 
-function parsePcSheet(csvText) {
+function parsePcSheet(csvText, runningByYear, forceYear) {
   const rows = parseCsv(csvText);
   const byYear = {};
 
-  for (let i = 4; i < rows.length; i++) {
+  for (let i = 1; i < rows.length; i++) {
     const r = rows[i];
     if (!r || r.length < 11) continue;
-    const yr = clean(r[0]);
+    const yr = forceYear || clean(r[0]);
     if (!/^20\d{2}$/.test(yr)) continue;
+    if (forceYear && clean(r[0]) && clean(r[0]) !== String(forceYear)) continue;
     const ultg = normUltg(r[1]);
     const lokasi = niceLokasi(r[2]);
     if (!lokasi) continue;
     const qty = parseNum(r[3]) || 0;
-    const kwh = parseNum(r[8]) || 0;
-    const gj = parseNum(r[9]) || (kwh * 0.0036);
-    const rp = parseNum(r[10]) || 0;
-    if (kwh <= 0 && rp <= 0) continue;
+    const wattBefore = parseNum(r[4]) || 0;
+    const wattAfter = parseNum(r[5]) || 0;
+    const jamOp = parseNum(r[6]) || 0;
+    const sheetDays = parseNum(r[7]) || 0;
+    const sheetKwh = parseNum(r[8]) || 0;
+    const sheetGj = parseNum(r[9]) || (sheetKwh * KWH_TO_GJ);
+    const sheetRp = parseNum(r[10]) || 0;
+
+    const rMeta = runningByYear && runningByYear[yr];
+    const dynamic = Boolean(rMeta && parseInt(yr, 10) >= 2026);
+    const is24h = is24HourLocation(lokasi, "", jamOp, sheetDays);
+    const effDays = dynamic ? (is24h ? rMeta.calendarDays : rMeta.workDays) : sheetDays;
+
+    let kwh = sheetKwh;
+    let gj = sheetGj;
+    let rp = sheetRp;
+    if (dynamic) {
+      if (wattBefore > wattAfter && qty > 0 && jamOp > 0) {
+        kwh = ((wattBefore - wattAfter) * qty * jamOp * effDays) / 1000;
+      } else if (sheetKwh > 0 && sheetDays > 0) {
+        kwh = sheetKwh * (effDays / sheetDays);
+      } else {
+        kwh = 0;
+      }
+      gj = kwh * KWH_TO_GJ;
+      rp = kwh * TARIF_RP_PER_KWH;
+    }
+    if (kwh <= 0 && rp <= 0 && !(dynamic && rMeta.status === "upcoming" && wattBefore > wattAfter && qty > 0)) continue;
 
     if (!byYear[yr]) byYear[yr] = [];
     byYear[yr].push({
@@ -494,6 +747,8 @@ function parsePcSheet(csvText) {
       kwh: Math.round(kwh * 100) / 100,
       gj: Math.round(gj * 1000) / 1000,
       rp: Math.round(rp),
+      scheduleMode: is24h ? "24 Jam" : "Hari Kerja",
+      effectiveDays: effDays,
     });
   }
 
@@ -592,6 +847,10 @@ export default async function handler(req, res) {
       csvLed26,
       csvPc,
       csvAbs26,
+      csvLampu27,
+      csvAc27,
+      csvLed27,
+      csvPc27,
     ] = await Promise.all([
       fetchCsvSheet(sheetId, GIDS.ps),
       fetchCsvSheet(sheetId, GIDS.lampu2026),
@@ -601,6 +860,10 @@ export default async function handler(req, res) {
       fetchCsvSheet(sheetId, GIDS.led2026),
       fetchCsvSheet(sheetId, GIDS.pc),
       fetchCsvSheet(sheetId, GIDS.abs2026),
+      fetchGvizSheetByName(sheetId, "2027 Optimalisasi Jam Lampu", /OPTIMALISASI JAM OPERASIONAL LAMPU/i),
+      fetchGvizSheetByName(sheetId, "2027 Optimalisasi Jam AC", /OPTIMALISASI JAM OPERASIONAL AC/i),
+      fetchGvizSheetByName(sheetId, "2027 Penggantian Lampu LED", /LAMPU LED/i),
+      fetchGvizSheetByName(sheetId, "2027 Penggantian PC", /PC KE LAPTOP/i),
     ]);
 
     if (!csvPs) {
@@ -612,25 +875,48 @@ export default async function handler(req, res) {
 
     const pemakaianSendiri = parsePemakaianSendiri(csvPs);
 
-    const lampu26 = parseLampuSheet(csvLampu26, "2026");
-    const lampu25 = parseLampuSheet(csvLampu25, "2025");
-    const ac26 = parseAcSheet(csvAc26, "2026");
-    const ac25 = parseAcSheet(csvAc25, "2025");
-    const ledByYear = parseLedSheet(csvLed26);
-    const pcByYear = parsePcSheet(csvPc);
+    const runningByYear = {
+      "2026": computeRunningDays("2026"),
+      "2027": computeRunningDays("2027"),
+    };
+
+    const lampu26 = parseLampuSheet(csvLampu26, "2026", runningByYear["2026"]);
+    const lampu25 = parseLampuSheet(csvLampu25, "2025", null);
+    const ac26 = parseAcSheet(csvAc26, "2026", runningByYear["2026"]);
+    const ac25 = parseAcSheet(csvAc25, "2025", null);
+    const ledByYear = parseLedSheet(csvLed26, runningByYear, null);
+    const pcByYear = parsePcSheet(csvPc, runningByYear, null);
     const absolut = parseAbsolutSummary(csvAbs26);
 
-    const progYears = ["2026", "2025", "2024"];
+    // Deteksi otomatis sheet Program Penghematan 2027 bila sudah dibuat di spreadsheet
+    const lampu27 = csvLampu27 ? parseLampuSheet(csvLampu27, "2027", runningByYear["2027"]) : null;
+    const ac27 = csvAc27 ? parseAcSheet(csvAc27, "2027", runningByYear["2027"]) : null;
+    const led27Map = csvLed27 ? parseLedSheet(csvLed27, runningByYear, "2027") : {};
+    const pc27Map = csvPc27 ? parsePcSheet(csvPc27, runningByYear, "2027") : {};
+    const has2027Sheets = Boolean(
+      (lampu27 && lampu27.locationCount > 0) ||
+      (ac27 && ac27.locationCount > 0) ||
+      (led27Map["2027"] && led27Map["2027"].locationCount > 0) ||
+      (pc27Map["2027"] && pc27Map["2027"].locationCount > 0)
+    );
+
+    const progYears = has2027Sheets ? ["2027", "2026", "2025", "2024"] : ["2026", "2025", "2024"];
     const programsByYear = {};
 
     for (const yr of progYears) {
       const list = [];
+      if (yr === "2027") {
+        if (lampu27 && lampu27.locationCount > 0) list.push(lampu27);
+        if (ac27 && ac27.locationCount > 0) list.push(ac27);
+        if (led27Map["2027"] && led27Map["2027"].locationCount > 0) list.push(led27Map["2027"]);
+        if (pc27Map["2027"] && pc27Map["2027"].locationCount > 0) list.push(pc27Map["2027"]);
+      }
       if (yr === "2026" && lampu26.totalKwh > 0) list.push(lampu26);
       if (yr === "2025" && lampu25.totalKwh > 0) list.push(lampu25);
       if (yr === "2026" && ac26.totalKwh > 0) list.push(ac26);
       if (yr === "2025" && ac25.totalKwh > 0) list.push(ac25);
-      if (ledByYear[yr] && ledByYear[yr].totalKwh > 0) list.push(ledByYear[yr]);
-      if (pcByYear[yr] && pcByYear[yr].totalKwh > 0) list.push(pcByYear[yr]);
+      if (yr !== "2027" && ledByYear[yr] && ledByYear[yr].totalKwh > 0) list.push(ledByYear[yr]);
+      if (yr !== "2027" && pcByYear[yr] && pcByYear[yr].totalKwh > 0) list.push(pcByYear[yr]);
 
       const totalKwh = Math.round(list.reduce((s, p) => s + p.totalKwh, 0) * 100) / 100;
       const totalGj = Math.round(list.reduce((s, p) => s + p.totalGj, 0) * 1000) / 1000;
@@ -675,6 +961,7 @@ export default async function handler(req, res) {
         programCount: list.length,
         programs: list,
         topLocations,
+        runningMeta: runningByYear[yr] || null,
       };
     }
 
@@ -692,6 +979,8 @@ export default async function handler(req, res) {
       pemakaianSendiri,
       programs: {
         availableYears: progYears,
+        has2027Sheets,
+        runningByYear,
         byYear: programsByYear,
         absolut,
       },

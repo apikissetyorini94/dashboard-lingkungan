@@ -6203,14 +6203,18 @@ function program(){
 
   const progColors = { "Jam AC":"#00AEEF", "Jam Lampu":"#005BAA", "Lampu LED":"#059669", "PC ke Laptop":"#D97706" };
   const activeProgObj = progTab==="ringkasan" ? null : progs.find(p=>p.shortName===progTab);
+  const runMeta = pYear && pYear.runningMeta ? pYear.runningMeta : null;
+  const runBadge = runMeta
+    ? `<span class="badge" style="background:#EFF6FF;color:#005BAA;border:1px solid #BFDBFE">${icon("calendar",12,2.2)} Hari Berjalan ${selYear}: <b>${runMeta.workDays} hr kerja</b> · <b>${runMeta.calendarDays} hr (24 jam)</b> · s.d. ${escapeHtml(runMeta.asOfLabel)}</span>`
+    : "";
 
   const html = `
     <div class="section-head"><div class="icon-badge" style="background:#E6F8F1;color:#059669">${icon("bulb",20,2.1)}</div>
-      <div><h2>Program Penghematan Energi — PLN UPT Palembang</h2><p>Konsolidasi seluruh program efisiensi energi (<b>Optimalisasi Jam Lampu, Optimalisasi Jam AC, Penggantian Lampu LED, dan Penggantian PC ke Laptop</b>) langsung dari Google Sheets Efisiensi Energi.</p></div></div>
+      <div><h2>Program Penghematan Energi — PLN UPT Palembang</h2><p>Konsolidasi seluruh program efisiensi energi (<b>Optimalisasi Jam Lampu, Optimalisasi Jam AC, Penggantian Lampu LED, dan Penggantian PC ke Laptop</b>) dengan perhitungan hari berjalan otomatis (Hari Kerja vs Aktif 24 Jam).</p></div></div>
 
     <div class="em-hero">
       <div>
-        <div class="em-hero-eyebrow">${icon("bulb",14,2.2,"#FFD100")} Rekapitulasi Seluruh Program Penghematan · Tahun ${selYear}</div>
+        <div class="em-hero-eyebrow">${icon("bulb",14,2.2,"#FFD100")} Rekapitulasi Seluruh Program Penghematan · Tahun ${selYear}${runMeta ? ` (s.d. ${escapeHtml(runMeta.asOfLabel)})` : ""}</div>
         <h3>HEMAT ${fmt(pYear.totalKwh)} kWh (${rpJt(pYear.totalRp)}) — TAHUN ${selYear}</h3>
         <p>Dari <b>${progs.length} program penghematan energi</b> yang berjalan di tahun ${selYear}, PLN UPT Palembang berhasil menghemat energi setara <b>${fmt1(pYear.totalGj)} Giga Joule</b> dan mencegah estimasi emisi gas rumah kaca sebesar <b>${fmt1(pYear.co2Ton)} ton CO₂e</b> (setara <b>${fmt(treesEq)} pohon</b> per tahun).</p>
       </div>
@@ -6235,10 +6239,10 @@ function program(){
 
     <div class="em-filter-bar">
       <div class="em-filter-group">
-        ${srcBadge}
         <div class="em-tabs" style="margin:0">
           ${availYears.map(yr=>`<button class="em-tab ${selYear===yr?'active':''}" onclick="setEnergiFilter('progYear','${yr}')">Tahun ${yr} <span class="cnt">${progRoot.byYear[yr]?progRoot.byYear[yr].programCount:0}</span></button>`).join("")}
         </div>
+        ${runBadge}
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <button class="src-btn" onclick="loadEnergi(true, true)">${icon("refresh",13,2.2)} Segarkan</button>
@@ -6265,7 +6269,7 @@ function program(){
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h3>${icon("trend",15,2.2,"#059669")} Pertumbuhan Penghematan Energi (2024–2026)</h3>
+            <h3>${icon("trend",15,2.2,"#059669")} Pertumbuhan Penghematan Energi (${trendYears[0]}–${trendYears[trendYears.length-1]})</h3>
             <div class="panel-sub">Perbandingan total penghematan (kWh/tahun) antar tahun berdasarkan masing-masing program</div>
           </div>
           <span class="panel-tag">kWh / tahun</span>
@@ -6315,13 +6319,18 @@ function program(){
       </table></div></div>
     ` : `
       <div class="table-wrap">${tableToolbar(`Cari lokasi pada ${activeProgObj.program} (${selYear})…`, activeProgObj.items.length)}<div class="table-scroll"><table>
-        <thead><tr><th>Lokasi / Unit</th><th>ULTG / Keterangan</th><th class="num">Jumlah Unit</th><th class="num">Efisiensi (kWh/th)</th><th class="num">Efisiensi (GJ/th)</th><th class="num">Penghematan (Rp/th)</th></tr></thead>
+        <thead><tr><th>Lokasi / Unit</th><th>ULTG / Keterangan</th><th>Pola &amp; Hari</th><th class="num">Jumlah Unit</th><th class="num">Efisiensi (kWh/th)</th><th class="num">Efisiensi (GJ/th)</th><th class="num">Penghematan (Rp/th)</th></tr></thead>
         <tbody>${activeProgObj.items.map(it=>{
           const maxK = Math.max(1, activeProgObj.items[0].kwh);
           const col = progColors[activeProgObj.shortName] || "#005BAA";
+          const sm = it.scheduleMode || "";
+          const smBg = sm==="24 Jam" ? "#E8F2FC" : (sm==="Campuran" ? "#F3E8FF" : "#FEF3C7");
+          const smCol = sm==="24 Jam" ? "#005BAA" : (sm==="Campuran" ? "#6D28D9" : "#B45309");
+          const daysTxt = it.effectiveDays ? ` · ${it.effectiveDays} hr` : "";
           return `<tr>
             <td><b>${escapeHtml(it.lokasi)}</b><div class="barbg"><div style="width:${(it.kwh/maxK*100).toFixed(1)}%;background:${col}"></div></div></td>
             <td style="font-size:12.5px;color:var(--muted)">${escapeHtml(it.detail || it.ultg || "UPT Palembang")}</td>
+            <td>${sm ? `<span class="badge" style="background:${smBg};color:${smCol}">${escapeHtml(sm)}${daysTxt}</span>` : "–"}</td>
             <td class="num">${it.unitCount ? fmt(it.unitCount) : "–"}</td>
             <td class="num" style="font-weight:700;color:#005BAA">${fmt1(it.kwh)}</td>
             <td class="num">${fmt1(it.gj)}</td>
